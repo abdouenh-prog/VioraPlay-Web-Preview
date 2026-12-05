@@ -187,7 +187,7 @@ textarea.field{min-height:110px;resize:vertical;font-family:ui-monospace,monospa
   <div class="card">
    <h3>Data</h3>
    <button class="secondary" onclick="clearHistory()">Clear watch history</button>
-   <button class="secondary danger" onclick="logout()">Sign out</button>
+   <button class="secondary danger" id="logoutBtn" onclick="logout()">Sign out</button>
   </div>
   <p class="demo">VioraPlay web preview · v2.0</p>
  </main>
@@ -284,7 +284,9 @@ function enterApp(){
  loadLive();render();show('home');
 }
 function logout(){
- if(!confirm('Sign out of VioraPlay?'))return;
+ const b=document.getElementById('logoutBtn');
+ if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to sign out';setTimeout(()=>{delete b.dataset.armed;b.textContent='Sign out'},3000);return}
+ delete b.dataset.armed;b.textContent='Sign out';
  stopVideo();store.del('code');
  document.getElementById('app').classList.add('hidden');
  document.getElementById('login').classList.remove('hidden');
@@ -453,7 +455,7 @@ function toast(t){const e=document.getElementById('toast');if(!t){e.style.displa
 
 /* ---------- Boot ---------- */
 if(store.get('code',null))enterApp();
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch{}
 </script>
 </body>
 </html>
