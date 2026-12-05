@@ -3,73 +3,193 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>VioraPlay — iOS Preview</title>
+<meta name="theme-color" content="#070b18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VioraPlay">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>VioraPlay</title>
 <style>
 :root{--bg:#070b18;--card:#111a31;--card2:#17213d;--text:#f6f7fb;--muted:#9da8c2;--accent:#7567ff;--accent2:#c34cff;--line:#263252}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#070b18,#101631 55%,#190d2b);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text)}
-button,input{font:inherit}.app{max-width:430px;min-height:100vh;margin:auto;position:relative;padding-bottom:92px}.screen{padding:22px 16px}.hidden{display:none}
-.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.brand{font-weight:800;font-size:25px;letter-spacing:-.7px}.brand span{color:#a56cff}.small{color:var(--muted);font-size:13px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:linear-gradient(160deg,#070b18,#101631 55%,#190d2b) fixed;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+a{color:#b6aaff;cursor:pointer;text-decoration:none}
+.app{max-width:430px;min-height:100vh;margin:auto;position:relative;padding-bottom:96px}
+.screen{padding:calc(22px + env(safe-area-inset-top)) 16px 22px}
+.hidden{display:none!important}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:10px}
+.brand{font-weight:800;font-size:25px;letter-spacing:-.7px}.brand span{color:#a56cff}
+.small{color:var(--muted);font-size:13px}
+.iconbtn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 11px;cursor:pointer;font-size:13px}
 .hero{padding:18px;border:1px solid #303b63;border-radius:22px;background:linear-gradient(135deg,#172346,#21133b);box-shadow:0 14px 40px #0005;margin-bottom:18px}
 .hero h1{margin:0 0 7px;font-size:27px}.hero p{margin:0;color:#c5cce0;line-height:1.45}
-.section{display:flex;justify-content:space-between;align-items:center;margin:20px 2px 10px}.section h2{font-size:18px;margin:0}.section a{font-size:13px;color:#b6aaff}
-.search{display:flex;gap:8px;background:#111a30;border:1px solid var(--line);padding:10px 12px;border-radius:14px}.search input{flex:1;background:transparent;border:0;outline:0;color:white}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer}.poster{height:118px;background:linear-gradient(135deg,#293761,#6c3c91);display:flex;align-items:end;padding:10px;font-weight:700}.tile p{margin:9px 10px 12px;font-size:14px}.pill{display:inline-block;background:#251e50;color:#c9c0ff;border-radius:20px;padding:5px 9px;font-size:11px;margin-top:4px}
-.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(430px,100%);background:#0c1224eF;backdrop-filter:blur(18px);border-top:1px solid #273150;padding:10px 7px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);z-index:10}.nav button{border:0;background:transparent;color:#8792ad;font-size:11px}.nav button.active{color:#b9adff}.nav b{display:block;font-size:20px;margin-bottom:2px}
-.login{min-height:100vh;display:flex;align-items:center;padding:25px}.loginbox{width:100%;background:#111a31;border:1px solid var(--line);border-radius:25px;padding:25px;box-shadow:0 25px 70px #0008}.logo{font-size:38px;font-weight:900;margin-bottom:8px}.logo span{color:#a56cff}.loginbox p{color:var(--muted);line-height:1.5}.field{width:100%;background:#0a1020;border:1px solid #2d395d;color:#fff;padding:14px;border-radius:13px;margin:8px 0;outline:0}.primary{width:100%;border:0;padding:14px;border-radius:13px;color:#fff;font-weight:700;background:linear-gradient(100deg,var(--accent),var(--accent2));cursor:pointer;margin-top:9px}.demo{font-size:12px;color:#77839e;text-align:center;margin-top:14px}
-.player{aspect-ratio:16/9;background:#000;border-radius:17px;border:1px solid #2b3657;display:flex;align-items:center;justify-content:center;text-align:center;color:#aeb7cb;margin-bottom:14px}.player strong{display:block;color:#fff;font-size:18px;margin-bottom:5px}.back{border:0;background:transparent;color:#b9adff;padding:0;margin-bottom:15px}.list{display:flex;flex-direction:column;gap:9px}.row{display:flex;gap:11px;align-items:center;background:var(--card);border:1px solid var(--line);padding:10px;border-radius:14px;cursor:pointer}.thumb{width:55px;height:42px;border-radius:9px;background:linear-gradient(135deg,#293761,#7d3c9d)}.row .name{font-weight:650}.row .meta{font-size:11px;color:var(--muted);margin-top:3px}
-.empty{padding:35px 10px;text-align:center;color:var(--muted)}
-.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:#182443;border:1px solid #38466e;padding:11px 16px;border-radius:14px;z-index:20;display:none}
+.section{display:flex;justify-content:space-between;align-items:center;margin:22px 2px 10px}.section h2{font-size:18px;margin:0}.section a{font-size:13px}
+.search{display:flex;gap:8px;align-items:center;background:#111a30;border:1px solid var(--line);padding:10px 12px;border-radius:14px}
+.search input{flex:1;background:transparent;border:0;outline:0;min-width:0}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;color:var(--muted)}
+.chip.active{background:#2a2160;border-color:#5a4fd0;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;position:relative;transition:transform .15s}
+.tile:active{transform:scale(.97)}
+.poster{height:118px;display:flex;align-items:end;padding:10px;font-weight:700;background-size:cover;background-position:center;position:relative;text-shadow:0 2px 8px #0009}
+.tile p{margin:9px 10px 12px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-block;background:#251e50;color:#c9c0ff;border-radius:20px;padding:4px 9px;font-size:11px;margin-top:4px}
+.heart{position:absolute;top:7px;right:7px;width:30px;height:30px;border-radius:50%;border:0;background:#0008;cursor:pointer;font-size:15px;line-height:30px;padding:0;z-index:2}
+.heart.on{color:#ff5c93}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(430px,100%);background:#0c1224ef;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid #273150;padding:10px 7px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);z-index:10}
+.nav button{border:0;background:transparent;color:#8792ad;font-size:11px;cursor:pointer}.nav button.active{color:#b9adff}.nav b{display:block;font-size:20px;margin-bottom:2px}
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:25px}
+.loginbox{width:100%;max-width:400px;background:#111a31;border:1px solid var(--line);border-radius:25px;padding:25px;box-shadow:0 25px 70px #0008}
+.logo{font-size:38px;font-weight:900;margin-bottom:8px}.logo span{color:#a56cff}.loginbox p{color:var(--muted);line-height:1.5}
+.field{width:100%;background:#0a1020;border:1px solid #2d395d;padding:14px;border-radius:13px;margin:8px 0;outline:0}
+.field:focus{border-color:#6a5df0}
+textarea.field{min-height:110px;resize:vertical;font-family:ui-monospace,monospace;font-size:12px}
+.primary{width:100%;border:0;padding:14px;border-radius:13px;color:#fff;font-weight:700;background:linear-gradient(100deg,var(--accent),var(--accent2));cursor:pointer;margin-top:9px}
+.primary:disabled{opacity:.5}
+.secondary{width:100%;border:1px solid var(--line);padding:13px;border-radius:13px;background:var(--card);cursor:pointer;margin-top:9px;font-weight:600}
+.danger{color:#ff7d9c}
+.demo{font-size:12px;color:#77839e;text-align:center;margin-top:14px}
+.player{aspect-ratio:16/9;background:#000;border-radius:17px;border:1px solid #2b3657;overflow:hidden;margin-bottom:14px;position:relative}
+.player video{width:100%;height:100%;display:block;background:#000}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#aeb7cb;padding:20px;background:#000c;pointer-events:none}
+.overlay strong{display:block;color:#fff;font-size:17px;margin-bottom:5px}
+.back{border:0;background:transparent;color:#b9adff;padding:0;margin-bottom:15px;cursor:pointer}
+.list{display:flex;flex-direction:column;gap:9px}
+.row{display:flex;gap:11px;align-items:center;background:var(--card);border:1px solid var(--line);padding:10px;border-radius:14px;cursor:pointer}
+.thumb{width:55px;height:42px;flex:none;border-radius:9px;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+.row .info{flex:1;min-width:0}.row .name{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .meta{font-size:11px;color:var(--muted);margin-top:3px}
+.row .heart{position:static;flex:none;background:transparent}
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff4d6d;margin-right:5px;animation:pulse 1.5s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.empty{padding:35px 10px;text-align:center;color:var(--muted);line-height:1.6}
+.toast{position:fixed;top:calc(18px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#182443;border:1px solid #38466e;padding:11px 16px;border-radius:14px;z-index:30;display:none;max-width:90vw;text-align:center;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:16px}
+.actions{display:flex;gap:8px}.actions>*{flex:1}
+.stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.stat:last-child{border:0}
+.desc{color:#c5cce0;line-height:1.55;font-size:14px}
 </style>
 </head>
 <body>
-<div id="toast" class="toast"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- Activation -->
 <div id="login" class="login">
- <div class="loginbox">
+ <form class="loginbox" onsubmit="event.preventDefault();activate()">
   <div class="logo">Viora<span>Play</span></div>
-  <p>iOS Web Preview<br>Test the customer experience before App Store development.</p>
-  <input id="code" class="field" inputmode="numeric" maxlength="6" placeholder="Activation Code (5–6 digits)" value="12345">
-  <button class="primary" onclick="activate()">Activate</button>
-  <div class="demo">Preview mode — no real subscription is created.</div>
- </div>
+  <p>Enter your activation code to start watching.</p>
+  <input id="code" class="field" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Activation code (5–6 digits)" value="12345">
+  <button class="primary" type="submit">Activate</button>
+  <div class="demo">Preview mode — any 5 or 6 digit code works.</div>
+ </form>
 </div>
 
 <div id="app" class="app hidden">
+ <!-- Home -->
  <main id="home" class="screen">
-  <div class="top"><div class="brand">Viora<span>Play</span></div><div class="small">Active</div></div>
-  <div class="hero"><h1>Welcome back</h1><p>Your entertainment, organized in one place.</p></div>
-  <div class="search"><span>⌕</span><input placeholder="Search channels, movies, series" oninput="searchAll(this.value)"></div>
+  <div class="top"><div class="brand">Viora<span>Play</span></div><button class="iconbtn" onclick="show('settings')" aria-label="Settings">⚙︎ Settings</button></div>
+  <div class="hero"><h1 id="greet">Welcome back</h1><p id="heroText">Your entertainment, organized in one place.</p></div>
+  <div class="search"><span>⌕</span><input id="homeSearch" placeholder="Search channels, movies, series" onfocus="openSearch()" readonly></div>
+  <div id="continueBlock" class="hidden">
+   <div class="section"><h2>Continue watching</h2></div>
+   <div id="homeRecent" class="list"></div>
+  </div>
   <div class="section"><h2>Live TV</h2><a onclick="show('live')">See all</a></div>
   <div id="homeLive" class="grid"></div>
   <div class="section"><h2>Movies</h2><a onclick="show('movies')">See all</a></div>
   <div id="homeMovies" class="grid"></div>
  </main>
 
+ <!-- Search -->
+ <main id="search" class="screen hidden">
+  <button class="back" onclick="show('home')">‹ Back</button>
+  <div class="search"><span>⌕</span><input id="searchInput" placeholder="Search channels, movies, series" oninput="renderSearch()" autocomplete="off"></div>
+  <div id="searchResults" class="list" style="margin-top:14px"></div>
+ </main>
+
+ <!-- Live -->
  <main id="live" class="screen hidden">
-  <div class="top"><div><div class="brand">Live TV</div><div class="small">Channels</div></div></div>
+  <div class="top"><div><div class="brand">Live TV</div><div class="small" id="liveCount">Channels</div></div></div>
+  <div id="liveChips" class="chips"></div>
   <div id="liveList" class="list"></div>
  </main>
 
+ <!-- Movies -->
  <main id="movies" class="screen hidden">
   <div class="top"><div><div class="brand">Movies</div><div class="small">Latest content</div></div></div>
   <div id="movieGrid" class="grid"></div>
  </main>
 
+ <!-- Series -->
  <main id="series" class="screen hidden">
   <div class="top"><div><div class="brand">Series</div><div class="small">Your library</div></div></div>
   <div id="seriesGrid" class="grid"></div>
  </main>
 
+ <!-- Favorites -->
  <main id="favorites" class="screen hidden">
   <div class="top"><div><div class="brand">Favorites</div><div class="small">Saved for later</div></div></div>
-  <div class="empty">No favorites yet.<br>Tap a title to add it.</div>
+  <div id="favList" class="list"></div>
  </main>
 
+ <!-- Details -->
+ <main id="details" class="screen hidden">
+  <button class="back" onclick="goBack()">‹ Back</button>
+  <div id="detailPoster" class="poster" style="height:200px;border-radius:18px;font-size:24px;margin-bottom:14px"></div>
+  <div class="top" style="margin-bottom:8px"><div><div class="brand" id="detailTitle" style="font-size:22px"></div><div class="small" id="detailMeta"></div></div></div>
+  <p class="desc" id="detailDesc"></p>
+  <div class="actions"><button class="primary" onclick="openPlayer(current)">▶ Play</button><button class="secondary" id="detailFav" onclick="toggleFav(current.id);renderDetails()"></button></div>
+  <div id="episodesBlock" class="hidden"><div class="section"><h2>Episodes</h2></div><div id="episodes" class="list"></div></div>
+ </main>
+
+ <!-- Player -->
  <main id="player" class="screen hidden">
-   <button class="back" onclick="show(lastSection||'live')">‹ Back to Channels</button>
-   <div class="player"><div><strong id="playerTitle">VioraPlay Player</strong><span>16:9 player preview<br>Fullscreen • PiP • Retry</span></div></div>
-   <div class="section"><h2 id="nowTitle">Now Playing</h2></div>
-   <p class="small">In the production iOS app this area connects to the assigned M3U/HLS stream and native AVPlayer.</p>
-   <button class="primary" onclick="toast('Retry requested')">Retry Stream</button>
+  <button class="back" onclick="closePlayer()">‹ Back</button>
+  <div class="player">
+   <video id="video" controls playsinline webkit-playsinline></video>
+   <div id="overlay" class="overlay"><div><strong id="overlayTitle">Loading…</strong><span id="overlayText"></span></div></div>
+  </div>
+  <div class="top" style="margin-bottom:6px"><div><div class="brand" id="nowTitle" style="font-size:20px">Now Playing</div><div class="small" id="nowMeta"></div></div>
+   <button class="heart" id="playerFav" style="position:static;background:var(--card);border:1px solid var(--line)" onclick="toggleFav(current.id);updatePlayerFav()">♡</button></div>
+  <div class="actions" style="margin-top:12px">
+   <button class="secondary" onclick="retry()">↻ Retry</button>
+   <button class="secondary" onclick="pip()">⧉ PiP</button>
+   <button class="secondary" onclick="fullscreen()">⛶ Full</button>
+  </div>
+  <div id="upNextBlock"><div class="section"><h2>Up next</h2></div><div id="upNext" class="list"></div></div>
+ </main>
+
+ <!-- Settings -->
+ <main id="settings" class="screen hidden">
+  <button class="back" onclick="show('home')">‹ Back</button>
+  <div class="top"><div class="brand">Settings</div></div>
+  <div class="card">
+   <h3>Account</h3>
+   <div class="stat"><span>Status</span><span style="color:#6be3a4">● Active</span></div>
+   <div class="stat"><span>Activation code</span><span id="setCode"></span></div>
+   <div class="stat"><span>Channels loaded</span><span id="setCount"></span></div>
+  </div>
+  <div class="card">
+   <h3>Load M3U playlist</h3>
+   <p class="small">Paste a playlist URL, upload a .m3u file, or paste its contents. Channels replace the demo list.</p>
+   <input id="m3uUrl" class="field" placeholder="https://example.com/playlist.m3u">
+   <button class="primary" onclick="loadM3UUrl()">Load from URL</button>
+   <input id="m3uFile" type="file" accept=".m3u,.m3u8,audio/x-mpegurl,application/x-mpegurl,text/plain" class="hidden" onchange="loadM3UFile(this.files[0])">
+   <button class="secondary" onclick="m3uFile.click()">Upload .m3u file</button>
+   <textarea id="m3uText" class="field" placeholder="#EXTM3U&#10;#EXTINF:-1 group-title=&quot;News&quot;,My Channel&#10;https://…/stream.m3u8"></textarea>
+   <button class="secondary" onclick="loadM3UText(m3uText.value)">Use pasted playlist</button>
+   <button class="secondary" onclick="resetPlaylist()">Restore demo channels</button>
+  </div>
+  <div class="card">
+   <h3>Data</h3>
+   <button class="secondary" onclick="clearHistory()">Clear watch history</button>
+   <button class="secondary danger" onclick="logout()">Sign out</button>
+  </div>
+  <p class="demo">VioraPlay web preview · v2.0</p>
  </main>
 
  <nav class="nav">
@@ -81,63 +201,259 @@ button,input{font:inherit}.app{max-width:430px;min-height:100vh;margin:auto;posi
  </nav>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 <script>
-document.addEventListener('DOMContentLoaded',()=>{
- const input=document.getElementById('code');
- input.addEventListener('input',()=>{
-   input.value=input.value.replace(/\\D/g,'').slice(0,6);
- });
-});
-const live=[
- ["World News","News","Live"],["Viora Sports","Sports","Live"],["Cinema One","Entertainment","Live"],["Global Music","Music","Live"],["Travel HD","Travel","Live"],["Nature World","Documentary","Live"]
-];
-const movies=["The Last Horizon","Midnight City","Beyond the Sea","Hidden Signal","The Long Road","Final Chapter"];
-const series=["North Station","The Detectives","After Midnight","Code Zero","The Family"];
-let lastSection='live';
+/* ---------- Storage ---------- */
+const store={
+ get(k,d){try{const v=localStorage.getItem('vp_'+k);return v==null?d:JSON.parse(v)}catch{return d}},
+ set(k,v){try{localStorage.setItem('vp_'+k,JSON.stringify(v))}catch{toast('Storage is full')}},
+ del(k){localStorage.removeItem('vp_'+k)}
+};
 
+/* ---------- Demo catalogue (public test streams) ---------- */
+const S={
+ mux:'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+ tears:'https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8',
+ bbb:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+ ele:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+ sintel:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',
+ joy:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',
+ esc:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+ fun:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+ blaze:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+ melt:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4',
+ sub:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4',
+ bull:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4',
+ tos:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4'
+};
+const DEMO_LIVE=[
+ ['World News','News',S.mux],['Viora Sports','Sports',S.tears],['Cinema One','Entertainment',S.bbb],
+ ['Global Music','Music',S.joy],['Travel HD','Travel',S.esc],['Nature World','Documentary',S.ele],
+ ['Auto Channel','Sports',S.sub],['Kids Zone','Kids',S.fun]
+];
+const MOVIES=[
+ ['The Last Horizon','Sci‑Fi · 2025 · 1h 52m','A salvage crew finds a signal at the edge of the solar system that should not exist.',S.tos],
+ ['Midnight City','Thriller · 2024 · 1h 41m','One night, one city, and a courier who carries the wrong package.',S.sintel],
+ ['Beyond the Sea','Drama · 2023 · 2h 04m','Two sisters reunite to sail their late father\'s boat across the Atlantic.',S.ele],
+ ['Hidden Signal','Mystery · 2025 · 1h 38m','A radio host starts receiving calls from a listener who knows tomorrow\'s news.',S.bbb],
+ ['The Long Road','Adventure · 2022 · 1h 57m','A road trip across three countries with a car that refuses to die.',S.bull],
+ ['Final Chapter','Action · 2025 · 2h 10m','A retired agent is pulled back for one last impossible job.',S.blaze]
+];
+const SERIES=[
+ ['North Station','Drama · 2 seasons','Life and secrets at the busiest train station in the north.',[S.joy,S.esc,S.fun]],
+ ['The Detectives','Crime · 3 seasons','A rookie and a veteran solve cases nobody else will touch.',[S.melt,S.blaze,S.sub]],
+ ['After Midnight','Comedy · 1 season','A late‑night radio show where everything goes wrong, live.',[S.fun,S.joy]],
+ ['Code Zero','Sci‑Fi · 2 seasons','Hackers discover the city\'s AI has been rewriting history.',[S.tos,S.sintel,S.ele]],
+ ['The Family','Drama · 4 seasons','Three generations, one restaurant, endless arguments.',[S.bull,S.bbb]]
+];
+const GRADS=[['#293761','#6c3c91'],['#1d4a5f','#2e7d6b'],['#5f1d3a','#9c3c5a'],['#3a2a6b','#7567ff'],['#5a3b14','#b06a2a'],['#163b5f','#3c7dbd'],['#3f1d5f','#c34cff'],['#22343b','#4f7a83']];
+function hash(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)}
+function grad(s){const g=GRADS[hash(s)%GRADS.length];return `linear-gradient(135deg,${g[0]},${g[1]})`}
+function slug(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||String(hash(s))}
+
+let live=[],catalog={};
+function buildCatalog(){
+ catalog={};
+ live.forEach(x=>catalog[x.id]=x);
+ MOVIES.forEach(([t,m,d,u])=>catalog['m-'+slug(t)]={id:'m-'+slug(t),type:'movie',name:t,group:m.split(' · ')[0],meta:m,desc:d,url:u});
+ SERIES.forEach(([t,m,d,eps])=>catalog['s-'+slug(t)]={id:'s-'+slug(t),type:'series',name:t,group:m.split(' · ')[0],meta:m,desc:d,url:eps[0],
+  episodes:eps.map((u,i)=>({id:'s-'+slug(t)+'-e'+(i+1),type:'episode',name:`${t} · Episode ${i+1}`,group:'Episode',meta:`Season 1 · Episode ${i+1}`,url:u,parent:'s-'+slug(t)}))});
+ Object.values(catalog).forEach(x=>x.episodes&&x.episodes.forEach(e=>catalog[e.id]=e));
+}
+function loadLive(){
+ const custom=store.get('playlist',null);
+ live=(custom&&custom.length?custom:DEMO_LIVE.map(([n,g,u])=>({name:n,group:g,url:u}))).map((x,i)=>({
+  id:'l-'+i+'-'+slug(x.name),type:'live',name:x.name,group:x.group||'Uncategorized',meta:(x.group||'Live')+' · Live',url:x.url,logo:x.logo||''}));
+ buildCatalog();
+}
+
+/* ---------- State ---------- */
+let favs=store.get("favs",[]), hist=store.get("history",[]);
+let current=null, lastSection='home', liveFilter='All', hls=null;
+
+/* ---------- Activation ---------- */
+document.getElementById('code').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)});
 function activate(){
  const c=document.getElementById('code').value.trim();
- if(!/^\\d{5,6}$/.test(c)){
-   toast('Enter a 5 or 6 digit activation code');
-   document.getElementById('code').focus();
-   return;
- }
- const loginScreen=document.getElementById('login');
- const appScreen=document.getElementById('app');
- if(loginScreen && appScreen){
-   loginScreen.classList.add('hidden');
-   appScreen.classList.remove('hidden');
-   render();
-   window.scrollTo(0,0);
-   toast('Preview activated');
- }
+ if(!/^\d{5,6}$/.test(c)){toast('Enter a 5 or 6 digit activation code');document.getElementById('code').focus();return}
+ store.set('code',c);enterApp();toast('Activated — enjoy!');
 }
-function card(name,tag){return `<div class="tile" onclick="openPlayer('${name.replace(/'/g,"\\'")}')"><div class="poster">${name}</div><p>${name}<br><span class="pill">${tag}</span></p></div>`}
-function row(name,meta){return `<div class="row" onclick="openPlayer('${name.replace(/'/g,"\\'")}')"><div class="thumb"></div><div><div class="name">${name}</div><div class="meta">${meta}</div></div></div>`}
+function enterApp(){
+ document.getElementById('login').classList.add('hidden');
+ document.getElementById('app').classList.remove('hidden');
+ loadLive();render();show('home');
+}
+function logout(){
+ if(!confirm('Sign out of VioraPlay?'))return;
+ stopVideo();store.del('code');
+ document.getElementById('app').classList.add('hidden');
+ document.getElementById('login').classList.remove('hidden');
+}
+
+/* ---------- Rendering ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isFav=id=>favs.includes(id);
+function bg(x){return x.logo?`background:#111 url('${esc(x.logo)}') center/contain no-repeat`:`background-image:${grad(x.name)}`}
+function initials(n){return esc(n.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase())}
+function card(x){
+ return `<div class="tile" onclick="openItem('${x.id}')"><button class="heart ${isFav(x.id)?'on':''}" onclick="event.stopPropagation();toggleFav('${x.id}')" aria-label="Favorite">${isFav(x.id)?'♥':'♡'}</button>
+ <div class="poster" style="${bg(x)}">${x.logo?'':esc(x.name)}</div><p>${esc(x.name)}<br><span class="pill">${esc(x.group)}</span></p></div>`;
+}
+function row(x,extra=''){
+ return `<div class="row" onclick="openItem('${x.id}')"><div class="thumb" style="${bg(x)}">${x.logo?'':initials(x.name)}</div>
+ <div class="info"><div class="name">${esc(x.name)}</div><div class="meta">${x.type==='live'?'<span class="live-dot"></span>':''}${esc(extra||x.meta)}</div></div>
+ ${x.type!=='episode'?`<button class="heart ${isFav(x.id)?'on':''}" onclick="event.stopPropagation();toggleFav('${x.id}')" aria-label="Favorite">${isFav(x.id)?'♥':'♡'}</button>`:''}</div>`;
+}
+const byType=t=>Object.values(catalog).filter(x=>x.type===t);
 function render(){
- homeLive.innerHTML=live.slice(0,4).map(x=>card(x[0],x[1])).join('');
- homeMovies.innerHTML=movies.slice(0,4).map(x=>card(x,'Movie')).join('');
- liveList.innerHTML=live.map(x=>row(x[0],x[1]+' · '+x[2])).join('');
- movieGrid.innerHTML=movies.map(x=>card(x,'Movie')).join('');
- seriesGrid.innerHTML=series.map(x=>card(x,'Series')).join('');
+ const hour=new Date().getHours();
+ greet.textContent=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
+ heroText.textContent=`${live.length} channels, ${MOVIES.length} movies and ${SERIES.length} series ready to watch.`;
+ homeLive.innerHTML=live.slice(0,4).map(card).join('');
+ homeMovies.innerHTML=byType('movie').slice(0,4).map(card).join('');
+ const recent=hist.map(h=>catalog[h]).filter(Boolean).slice(0,3);
+ continueBlock.classList.toggle('hidden',!recent.length);
+ homeRecent.innerHTML=recent.map(x=>row(x)).join('');
+ renderLive();
+ movieGrid.innerHTML=byType('movie').map(card).join('');
+ seriesGrid.innerHTML=byType('series').map(card).join('');
+ const f=favs.map(id=>catalog[id]).filter(Boolean);
+ favList.innerHTML=f.length?f.map(x=>row(x)).join(''):'<div class="empty">No favorites yet.<br>Tap ♡ on any channel or title to save it here.</div>';
+ setCode.textContent=store.get('code','—');setCount.textContent=live.length;
 }
+function renderLive(){
+ const groups=['All',...new Set(live.map(x=>x.group))];
+ if(!groups.includes(liveFilter))liveFilter='All';
+ liveChips.innerHTML=groups.map(g=>`<button class="chip ${g===liveFilter?'active':''}" onclick="liveFilter=this.dataset.g;renderLive()" data-g="${esc(g)}">${esc(g)}</button>`).join('');
+ const list=live.filter(x=>liveFilter==='All'||x.group===liveFilter);
+ liveCount.textContent=`${list.length} channel${list.length===1?'':'s'}`;
+ liveList.innerHTML=list.slice(0,500).map(x=>row(x)).join('')||'<div class="empty">No channels.</div>';
+}
+
+/* ---------- Navigation ---------- */
+const TABS=['home','live','movies','series','favorites'];
 function show(id){
  document.querySelectorAll('main').forEach(x=>x.classList.add('hidden'));
  document.getElementById(id).classList.remove('hidden');
- document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.s===id));
- if(id==='player') return;
- lastSection=id;
+ if(TABS.includes(id))document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.s===id));
+ if(id!=='player')stopVideo();
+ if(!['player','details','search'].includes(id))lastSection=id;
+ if(id==='settings')render();
  window.scrollTo(0,0);
 }
-function openPlayer(name){lastSection=document.querySelector('main:not(.hidden)')?.id||'live';playerTitle.textContent=name;nowTitle.textContent=name;show('player')}
-function searchAll(q){
- q=q.toLowerCase();
- const all=[...live.map(x=>x[0]),...movies,...series].filter(x=>x.toLowerCase().includes(q));
- if(!q){toast('');return}
- toast(all.length?all.slice(0,3).join(' · '):'No results');
+function goBack(){show(lastSection||'home')}
+function openSearch(){show('search');searchInput.value='';renderSearch();setTimeout(()=>searchInput.focus(),50)}
+function renderSearch(){
+ const q=searchInput.value.trim().toLowerCase();
+ if(!q){searchResults.innerHTML='<div class="empty">Type to search channels, movies and series.</div>';return}
+ const r=Object.values(catalog).filter(x=>x.type!=='episode'&&(x.name.toLowerCase().includes(q)||x.group.toLowerCase().includes(q)));
+ searchResults.innerHTML=r.length?r.slice(0,100).map(x=>row(x,`${({live:'Live TV',movie:'Movie',series:'Series'})[x.type]} · ${x.group}`)).join(''):'<div class="empty">No results for “'+esc(q)+'”.</div>';
 }
-function toast(t){const e=document.getElementById('toast');if(!t){e.style.display='none';return}e.textContent=t;e.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>e.style.display='none',1800)}
-render();
+
+/* ---------- Favorites & history ---------- */
+function toggleFav(id){
+ favs=isFav(id)?favs.filter(x=>x!==id):[id,...favs];
+ store.set('favs',favs);toast(isFav(id)?'Added to Favorites':'Removed from Favorites');
+ render();if(!document.getElementById("search").classList.contains('hidden'))renderSearch();
+}
+function addHistory(id){hist=[id,...hist.filter(x=>x!==id)].slice(0,20);store.set("history",hist)}
+function clearHistory(){hist=[];store.set("history",hist);render();toast('Watch history cleared')}
+
+/* ---------- Details ---------- */
+function openItem(id){
+ const x=catalog[id];if(!x)return;
+ if(x.type==='live'||x.type==='episode')return openPlayer(x);
+ current=x;renderDetails();show('details');
+}
+function renderDetails(){
+ const x=current;
+ detailPoster.setAttribute('style',detailPoster.getAttribute('style').replace(/background[^;]*;?/g,'')+';'+bg(x));
+ detailPoster.textContent=x.name;detailTitle.textContent=x.name;detailMeta.textContent=x.meta;detailDesc.textContent=x.desc||'';
+ detailFav.textContent=isFav(x.id)?'♥ Saved':'♡ Save';
+ episodesBlock.classList.toggle('hidden',!x.episodes);
+ episodes.innerHTML=(x.episodes||[]).map(e=>row(e)).join('');
+}
+
+/* ---------- Player ---------- */
+function openPlayer(x){
+ current=x;addHistory(x.parent||x.id);
+ nowTitle.textContent=x.name;nowMeta.textContent=x.meta;updatePlayerFav();
+ const pool=x.type==='live'?live:x.parent?catalog[x.parent].episodes:byType(x.type);
+ const i=pool.findIndex(p=>p.id===x.id);
+ const next=[...pool.slice(i+1),...pool.slice(0,Math.max(i,0))].slice(0,4);
+ upNextBlock.classList.toggle('hidden',!next.length);upNext.innerHTML=next.map(n=>row(n)).join('');
+ show('player');play(x.url);render();
+}
+function updatePlayerFav(){const id=current.parent||current.id;playerFav.textContent=isFav(id)?'♥':'♡';playerFav.classList.toggle('on',isFav(id));playerFav.onclick=()=>{toggleFav(id);updatePlayerFav()}}
+function setOverlay(title,text){overlay.classList.toggle('hidden',!title);overlayTitle.textContent=title||'';overlayText.textContent=text||''}
+function stopVideo(){if(hls){hls.destroy();hls=null}video.pause();video.removeAttribute('src');video.load()}
+function play(url){
+ stopVideo();setOverlay('Loading…','Connecting to stream');
+ const isHls=/\.m3u8?(\?|$)/i.test(url)||/\/\.m3u8/.test(url);
+ if(isHls&&window.Hls&&Hls.isSupported()){
+  hls=new Hls({enableWorker:true});hls.loadSource(url);hls.attachMedia(video);
+  hls.on(Hls.Events.MANIFEST_PARSED,()=>video.play().catch(()=>setOverlay('Tap ▶ to play','')));
+  hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)setOverlay('Stream unavailable','The stream could not be loaded. Tap Retry or pick another channel.')});
+ }else{
+  video.src=url;video.play().catch(()=>{});
+ }
+}
+video.addEventListener('playing',()=>setOverlay(''));
+video.addEventListener('waiting',()=>setOverlay('Buffering…',''));
+video.addEventListener('pause',()=>{if(!video.ended&&video.currentSrc)setOverlay('')});
+video.addEventListener('error',()=>{if(video.getAttribute('src'))setOverlay('Stream unavailable','The stream could not be loaded. Tap Retry or pick another channel.')});
+function closePlayer(){stopVideo();show(current&&current.parent?'details':lastSection);if(current&&current.parent){current=catalog[current.parent];renderDetails()}}
+function retry(){if(current){toast('Retrying…');play(current.url)}}
+async function pip(){
+ try{
+  if(document.pictureInPictureElement)await document.exitPictureInPicture();
+  else if(video.requestPictureInPicture)await video.requestPictureInPicture();
+  else if(video.webkitSetPresentationMode)video.webkitSetPresentationMode('picture-in-picture');
+  else toast('Picture-in-Picture is not supported here');
+ }catch{toast('Start playback first')}
+}
+function fullscreen(){
+ const el=video;
+ if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});
+ else if(el.webkitEnterFullscreen)el.webkitEnterFullscreen();
+}
+
+/* ---------- M3U import ---------- */
+function parseM3U(text){
+ const lines=text.split(/\r?\n/).map(l=>l.trim());const out=[];let info=null;
+ for(const l of lines){
+  if(l.startsWith('#EXTINF')){
+   const attr=k=>(l.match(new RegExp(k+'="([^"]*)"','i'))||[])[1]||'';
+   const comma=l.lastIndexOf(',');
+   info={name:(comma>-1?l.slice(comma+1):'').trim()||attr('tvg-name')||'Channel',group:attr('group-title')||'Uncategorized',logo:attr('tvg-logo')};
+  }else if(l&&!l.startsWith('#')){
+   if(/^https?:\/\//i.test(l))out.push({...(info||{name:'Channel '+(out.length+1),group:'Uncategorized',logo:''}),url:l});
+   info=null;
+  }
+ }
+ return out;
+}
+function loadM3UText(text){
+ const list=parseM3U(text||'');
+ if(!list.length){toast('No channels found in that playlist');return}
+ store.set('playlist',list.slice(0,3000));loadLive();liveFilter='All';render();
+ toast(`Loaded ${Math.min(list.length,3000)} channels`);
+}
+async function loadM3UUrl(){
+ const url=m3uUrl.value.trim();if(!/^https?:\/\//i.test(url)){toast('Enter a valid http(s) URL');return}
+ toast('Downloading playlist…');
+ try{const r=await fetch(url);if(!r.ok)throw 0;loadM3UText(await r.text())}
+ catch{toast('Could not download (the server may block browser access). Try uploading the file.')}
+}
+function loadM3UFile(f){if(!f)return;const r=new FileReader();r.onload=()=>loadM3UText(r.result);r.readAsText(f);m3uFile.value=''}
+function resetPlaylist(){store.del('playlist');loadLive();liveFilter='All';render();toast('Demo channels restored')}
+
+/* ---------- Toast ---------- */
+function toast(t){const e=document.getElementById('toast');if(!t){e.style.display='none';return}e.textContent=t;e.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>e.style.display='none',2200)}
+
+/* ---------- Boot ---------- */
+if(store.get('code',null))enterApp();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
