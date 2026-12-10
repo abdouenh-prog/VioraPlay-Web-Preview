@@ -1,0 +1,49 @@
+# VioraPlay
+
+IPTV web app (installable on the phone home screen) with a real activation system and a control panel.
+
+```
+index.html, config.js, sw.js, manifest.webmanifest, icon.svg   ← the app
+admin/index.html                                                ← control panel
+api/                                                            ← PHP + SQLite server
+```
+
+## التثبيت (عربي)
+
+1. احصل على استضافة تدعم **PHP 8** مع **SQLite** و **cURL** وشهادة **HTTPS** (أغلب الاستضافات المشتركة الرخيصة تدعمها).
+2. افتح `api/config.php` وغيّر `SETUP_KEY` من `CHANGE-ME` إلى كلمة سرية خاصة بك.
+3. ارفع كل الملفات إلى الاستضافة (مثلاً إلى `public_html/`).
+4. افتح `https://موقعك/admin/` وأدخل مفتاح الإعداد، واختر اسم مستخدم وكلمة مرور للمدير.
+5. من **الأكواد** أنشئ كوداً وضع فيه رابط M3U أو بيانات Xtream.
+6. افتح `https://موقعك/` على الهاتف، أدخل الكود واضغط تفعيل. ثم من Safari: مشاركة ← إضافة إلى الشاشة الرئيسية.
+
+إذا كان التطبيق مستضافاً في مكان آخر (مثل GitHub Pages)، ضع عنوان الخادم في `config.js`:
+`window.VIORA_API = 'https://موقعك/api/';`
+
+## Setup (English)
+
+1. Hosting with **PHP 8**, **pdo_sqlite**, **cURL** and **HTTPS**.
+2. Edit `api/config.php`: set `SETUP_KEY` to your own secret.
+3. Upload everything (e.g. into `public_html/`).
+4. Open `https://your-site/admin/`, enter the setup key, create the admin login.
+5. Create a code under **Codes** with an M3U URL or Xtream login.
+6. Open `https://your-site/` on the phone, enter the code, Activate, then Add to Home Screen.
+
+If the app is hosted elsewhere, set `window.VIORA_API` in `config.js` to the full `https://your-site/api/` address.
+
+## How activation works
+
+- The app creates a **Device ID** (shown on the activation screen and in Settings).
+- **General code**: works on any device, up to *Max devices*. Blocked devices free their slot.
+- **Specific device code**: only the bound Device ID can use it.
+- **Activate by Device ID**: add a device in the panel (with its own server link), the customer taps *Activate by Device ID* — no code needed.
+- The app re-checks with the server on every launch: blocking or expiring a code/device in the panel signs the device out.
+- Playlists are fetched **by the server** (`api/playlist.php`), so customers never see the M3U/Xtream link.
+- Xtream playlists are split automatically into Live TV, Movies (`/movie/`) and Series (`/series/`).
+
+## Notes
+
+- **VPN blocking** uses the free ip-api.com service, which is for non-commercial use. For a paid service switch to a paid IP-intelligence API in `is_vpn()` (`api/lib.php`), or set `VPN_CHECK` to `false`.
+- **http streams**: if your provider's streams are `http://`, browsers block them inside an `https://` page. Use a provider with `https` streams.
+- The database is in `api/data/` with an unguessable name; for extra safety set `DB_PATH` to a folder outside `public_html`.
+- Activation attempts are rate-limited per IP (`ACTIVATE_LIMIT`), admin logins to 10 per 15 minutes.

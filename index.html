@@ -198,6 +198,14 @@ textarea.field{min-height:96px;font-family:ui-monospace,monospace;font-size:13px
 .opt{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);margin-top:8px;font-weight:600}
 .opt.on{border-color:var(--acc);color:var(--acc)}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
+.devid{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:18px;color:var(--muted);font-size:13px;flex-wrap:wrap}
+.devid b{color:var(--ink);letter-spacing:1px;font-variant-numeric:tabular-nums;font-size:15px}
+.devid button{border:0;background:none;color:var(--acc);width:40px;height:40px;display:grid;place-items:center}
+.acterr{margin-top:14px;padding:12px 14px;border-radius:14px;border:1px solid #ff5c6c66;background:#ff5c6c14;text-align:center;width:100%}
+.acterr .btn{margin-top:10px}
+.ann{margin:0 16px 14px;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);background:color-mix(in srgb,var(--acc) 8%,var(--panel));display:flex;gap:10px;white-space:pre-line}
+.ann svg{color:var(--acc);margin-top:2px}
+.pv.img{background-size:cover;background-position:center}
 .toast{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:50;background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:14px;max-width:90vw;text-align:center;font-size:14px;box-shadow:0 10px 30px #0008;display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -214,7 +222,9 @@ textarea.field{min-height:96px;font-family:ui-monospace,monospace;font-size:13px
  <p data-i="actTitle">Enter your activation code to start watching</p>
  <input id="code" class="field" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="• • • • •" value="12345" aria-label="Activation code">
  <button id="activateBtn" class="btn gold wide" type="button" onclick="activate()" data-i="activate">Activate</button>
- <p class="small" style="margin-top:12px" data-i="previewNote">Preview mode — any 5 or 6 digit code works.</p>
+ <button id="byDevBtn" class="btn wide" type="button" style="margin-top:10px" onclick="activate(true)" data-i="byDevice">Activate by Device ID</button>
+ <div id="actErr" class="acterr hidden" role="alert"></div>
+ <div class="devid"><span data-i="deviceId">Device ID</span><b id="devIdTxt"></b><button type="button" onclick="copyDev()" aria-label="Copy" data-ic="copy"></button></div>
  <div class="feat"><span data-ic="tv"></span><span data-i="f1">Live TV</span><span data-ic="movie"></span><span data-i="f2">Movies &amp; Series</span><span data-ic="lock"></span><span data-i="f3">Device activation</span></div>
 </section>
 
@@ -304,6 +314,7 @@ textarea.field{min-height:96px;font-family:ui-monospace,monospace;font-size:13px
  </nav>
 </div>
 
+<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 <script>
 /* ================= Helpers ================= */
@@ -336,7 +347,7 @@ const ICONS={
  lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4', user:'M20 21a8 8 0 0 0-16 0M8 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0',
  cal:'M4 5h16v16H4zM16 3v4M8 3v4M4 10h16', doc:'M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6',
  info:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 16v-4M12 8h.01', headset:'M3 18v-6a9 9 0 0 1 18 0v6M21 19a2 2 0 0 1-2 2h-1v-7h3zM3 19a2 2 0 0 0 2 2h1v-7H3z',
- upload:'M12 16V4M6 10l6-6 6 6M4 20h16', link:'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7',
+ upload:'M12 16V4M6 10l6-6 6 6M4 20h16',copy:'M8 8h12v12H8zM4 16V4h12',megaphone:'M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 8a5 5 0 0 1 0 8M18 5a9 9 0 0 1 0 14', link:'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7',
  trash:'M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15', logout:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
  clock:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3 3', check:'M20 6L9 17l-5-5', x:'M18 6L6 18M6 6l12 12', plus:'M12 5v14M5 12h14'
 };
@@ -345,7 +356,14 @@ function paintIcons(root=document){root.querySelectorAll('[data-ic]').forEach(e=
 
 /* ================= Language ================= */
 const T={
-en:{actTitle:'Enter your activation code to start watching',activate:'Activate',connecting:'Connecting… loading channels',previewNote:'Preview mode — any 5 or 6 digit code works.',f1:'Live TV',f2:'Movies & Series',f3:'Device activation',
+en:{deviceId:'Device ID',copied:'Copied',byDevice:'Activate by Device ID',serverDown:'The activation server cannot be reached.',tryDemo:'Try the demo instead',demoMode:'Demo mode',
+ unlimitedSub:'Unlimited subscription',never:'Unlimited',plan:'Plan',noMovies:'No movies in your subscription.',noSeries:'No series in your subscription.',pAuto:'Automatic',
+ err_invalid_code:'Invalid activation code',err_code_blocked:'This code has been blocked',err_code_expired:'This code has expired',err_wrong_device:'This code belongs to another device',
+ err_max_devices:'This code has reached its device limit',err_device_blocked:'This device has been blocked',err_device_expired:'Your subscription has expired',
+ err_device_unknown:'This device is not registered yet. Send your Device ID to your provider.',err_vpn_blocked:'Turn off your VPN or proxy to continue',
+ err_rate_limited:'Too many attempts — try again in 15 minutes',err_no_playlist:'No channel list is assigned to your account yet',err_signed_out:'You were signed out',
+ err_upstream:'The channel provider is not responding — try again later',err_server:'Server error — try again',err_bad_device:'Invalid Device ID',
+actTitle:'Enter your activation code to start watching',activate:'Activate',connecting:'Connecting… loading channels',previewNote:'Preview mode — any 5 or 6 digit code works.',f1:'Live TV',f2:'Movies & Series',f3:'Device activation',
  home:'Home',navLive:'Live TV',liveTv:'Live TV',movies:'Movies',series:'Series',favourites:'Favourites',settings:'Settings',search:'Search',
  subEnds:'Subscription ends in: {n} days',featured:'Featured',play:'Play',resume:'Resume',watchlist:'Watchlist',inList:'Saved',
  cont:'Continue watching',liveNow:'Live channels',moviesSug:'Movies suggested',seriesSug:'Series suggested',seeAll:'See all',
@@ -374,7 +392,14 @@ en:{actTitle:'Enter your activation code to start watching',activate:'Activate',
  importUsed:'Server channels updated (your imported playlist is in use)',pinSet:'Parental control on',pinOff:'Parental control off',
  g_action:'Action',g_drama:'Drama',g_comedy:'Comedy',g_scifi:'Sci‑Fi',g_thriller:'Thriller',g_family:'Family',g_documentary:'Documentary',g_adventure:'Adventure',
  noPip:'Picture-in-picture is not supported here',startFirst:'Start playback first',version:'VioraPlay · version 3.0'},
-ar:{actTitle:'أدخل كود التفعيل لبدء المشاهدة',activate:'تفعيل',connecting:'جارٍ الاتصال… تحميل القنوات',previewNote:'وضع المعاينة — أي كود من 5 أو 6 أرقام يعمل.',f1:'بث مباشر',f2:'أفلام ومسلسلات',f3:'تفعيل الجهاز',
+ar:{deviceId:'معرّف الجهاز',copied:'تم النسخ',byDevice:'التفعيل بمعرّف الجهاز',serverDown:'تعذر الوصول إلى خادم التفعيل.',tryDemo:'جرّب النسخة التجريبية',demoMode:'الوضع التجريبي',
+ unlimitedSub:'اشتراك غير محدود',never:'غير محدود',plan:'الباقة',noMovies:'لا توجد أفلام في اشتراكك.',noSeries:'لا توجد مسلسلات في اشتراكك.',pAuto:'تلقائي',
+ err_invalid_code:'كود التفعيل غير صحيح',err_code_blocked:'تم حظر هذا الكود',err_code_expired:'انتهت صلاحية هذا الكود',err_wrong_device:'هذا الكود مخصص لجهاز آخر',
+ err_max_devices:'وصل هذا الكود إلى الحد الأقصى للأجهزة',err_device_blocked:'تم حظر هذا الجهاز',err_device_expired:'انتهى اشتراكك',
+ err_device_unknown:'هذا الجهاز غير مسجل بعد. أرسل معرّف جهازك إلى مزود الخدمة.',err_vpn_blocked:'أوقف VPN أو البروكسي للمتابعة',
+ err_rate_limited:'محاولات كثيرة — حاول بعد 15 دقيقة',err_no_playlist:'لم تُخصص قائمة قنوات لحسابك بعد',err_signed_out:'تم تسجيل خروجك',
+ err_upstream:'مزود القنوات لا يستجيب — حاول لاحقاً',err_server:'خطأ في الخادم — حاول مرة أخرى',err_bad_device:'معرّف جهاز غير صالح',
+actTitle:'أدخل كود التفعيل لبدء المشاهدة',activate:'تفعيل',connecting:'جارٍ الاتصال… تحميل القنوات',previewNote:'وضع المعاينة — أي كود من 5 أو 6 أرقام يعمل.',f1:'بث مباشر',f2:'أفلام ومسلسلات',f3:'تفعيل الجهاز',
  home:'الرئيسية',navLive:'مباشر',liveTv:'البث المباشر',movies:'الأفلام',series:'المسلسلات',favourites:'المفضلة',settings:'الإعدادات',search:'بحث',
  subEnds:'ينتهي الاشتراك خلال: {n} يوم',featured:'مميز',play:'تشغيل',resume:'استئناف',watchlist:'قائمتي',inList:'محفوظ',
  cont:'تابع المشاهدة',liveNow:'القنوات المباشرة',moviesSug:'أفلام مقترحة',seriesSug:'مسلسلات مقترحة',seeAll:'عرض الكل',
@@ -404,7 +429,7 @@ ar:{actTitle:'أدخل كود التفعيل لبدء المشاهدة',activate
  g_action:'أكشن',g_drama:'دراما',g_comedy:'كوميديا',g_scifi:'خيال علمي',g_thriller:'إثارة',g_family:'عائلي',g_documentary:'وثائقي',g_adventure:'مغامرة',
  noPip:'وضع الصورة داخل الصورة غير مدعوم هنا',startFirst:'ابدأ التشغيل أولاً',version:'VioraPlay · الإصدار 3.0'}
 };
-let S=Object.assign({lang:'en',theme:'original',player:'hls',autoNext:true,parental:false,pin:null},store.get('settings',{}));
+let S=Object.assign({lang:'en',theme:'original',player:'auto',autoNext:true,parental:false,pin:null},store.get('settings',{}));
 const saveS=()=>store.set('settings',S);
 const t=(k,v={})=>(T[S.lang][k]??T.en[k]??k).replace(/\{(\w+)\}/g,(_,x)=>v[x]??'');
 function applyLang(){
@@ -460,23 +485,47 @@ function buildVod(){
   s.episodes=eps.map((v,i)=>catalog[id+'-e'+(i+1)]={id:id+'-e'+(i+1),type:'episode',n:i+1,parent:id,en,url:V.g(v)});
  });
 }
-const title=x=>x.type==='live'?x.name:x.type==='episode'?`${title(catalog[x.parent])} · ${t('episode',{n:x.n})}`:(S.lang==='ar'&&x.ar?x.ar:x.en);
-const gname=g=>t('g_'+g);
+const title=x=>x.type==='live'?x.name:x.type==='episode'?(x.label||`${title(catalog[x.parent])} · ${t('episode',{n:x.n})}`):(S.lang==='ar'&&x.ar?x.ar:x.en);
+const gname=g=>T.en['g_'+g]?t('g_'+g):g;
 const isAdult=x=>/adult|xxx|18\+|erotic|nsfw/i.test(x.group||'');
 const visible=x=>!(S.parental&&isAdult(x));
 const byType=ty=>Object.values(catalog).filter(x=>x.type===ty);
 
-/* ================= Live channels / playlist ================= */
-const PLAYLIST_URL='https://iptv-org.github.io/iptv/index.m3u';
+/* ================= Account & playlist ================= */
+const API=String(window.VIORA_API||'api/').replace(/\/?$/,'/');
+const DEMO_URL='https://iptv-org.github.io/iptv/index.m3u';
+let acct=store.get('acct',null);
+function deviceId(){
+ let d=store.get('device_id',null);
+ if(!d){const a=new Uint8Array(6);crypto.getRandomValues(a);const h=[...a].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();d=`${h.slice(0,4)}-${h.slice(4,8)}-${h.slice(8,12)}`;store.set('device_id',d)}
+ return d;
+}
+function copyDev(){const d=deviceId();(navigator.clipboard?navigator.clipboard.writeText(d):Promise.reject()).then(()=>toast(t('copied'))).catch(()=>toast(d))}
+async function callApi(path,data){
+ let r;try{r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),cache:'no-store'})}catch{return {down:true}}
+ const ct=r.headers.get('content-type')||'';
+ if(ct.includes('json')){try{return {status:r.status,j:await r.json()}}catch{return {down:true}}}
+ if(!r.ok)return {down:true,status:r.status};
+ return {status:r.status,text:await r.text()};
+}
+const isDemo=()=>!acct||acct.demo;
 function cachedRemote(){try{const c=JSON.parse(localStorage.getItem('vp_remote')||'null');return c&&c.map(([name,group,logo,url])=>({name,group,logo,url}))}catch{return null}}
 function loadLive(){
- Object.keys(catalog).forEach(k=>{if(catalog[k].type==='live')delete catalog[k]});
- const custom=store.get('playlist',null);
- const src=custom&&custom.length?custom:remote&&remote.length?remote:cachedRemote()||DEMO_LIVE.map(([n,g,u])=>({name:n,group:g,url:u}));
+ catalog={};if(isDemo())buildVod();
+ const src=remote&&remote.length?remote:cachedRemote()||(isDemo()?DEMO_LIVE.map(([n,g,u])=>({name:n,group:g,url:u})):[]);
  const seen=new Set(),cnt={};live=[];
+ const yr=n=>(n.match(/\((19|20)\d\d\)/)||[''])[0].slice(1,5);
  for(const x of src){
   if(!x.url||seen.has(x.url))continue;seen.add(x.url);
-  const c={id:'l-'+hash(x.url).toString(36),type:'live',name:x.name||'Channel',group:x.group||'Other',url:x.url,logo:/^https?:\/\//i.test(x.logo||'')?x.logo:''};
+  const lg=/^https?:\/\//i.test(x.logo||'')?x.logo:'',name=x.name||'Channel',group=x.group||'Other';
+  if(/\/movie\//i.test(x.url)){const id='v-'+hash(x.url).toString(36);catalog[id]={id,type:'movie',en:name,genre:group,year:yr(name),poster:lg,url:x.url,pl:1};continue}
+  if(/\/series\//i.test(x.url)){
+   const base=name.replace(/\s*[-–|:]?\s*S\d{1,2}\s*[ ._-]?\s*E\d{1,4}.*$/i,'').trim()||name,sid='s-'+hash(group+'|'+base).toString(36);
+   const s=catalog[sid]||(catalog[sid]={id:sid,type:'series',en:base,genre:group,year:yr(name),poster:lg,url:x.url,episodes:[],pl:1});
+   const e={id:'e-'+hash(x.url).toString(36),type:'episode',n:s.episodes.length+1,parent:sid,label:name,url:x.url};
+   s.episodes.push(e);catalog[e.id]=e;continue;
+  }
+  const c={id:'l-'+hash(x.url).toString(36),type:'live',name,group,url:x.url,logo:lg};
   if(catalog[c.id])c.id+='x'+live.length;
   live.push(c);catalog[c.id]=c;cnt[c.group]=(cnt[c.group]||0)+1;
  }
@@ -497,36 +546,51 @@ function parseM3U(text){
  }
  return out;
 }
+/** Downloads the channel list: from our server for real accounts, from the public list in demo mode. */
 async function syncPlaylist(quiet){
+ if(!acct)return false;
  if(!quiet)toast(t('connectingT'));
- try{
-  const r=await fetch(PLAYLIST_URL,{cache:'no-cache'});if(!r.ok)throw new Error(r.status);
-  let list=parseM3U(await r.text());
-  if(location.protocol==='https:')list=list.filter(x=>/^https:/i.test(x.url)); // https pages cannot play http streams
-  if(!list.length)throw new Error('empty');
-  remote=list;
-  try{localStorage.setItem('vp_remote',JSON.stringify(list.map(x=>[x.name,x.group,x.logo,x.url])))}catch{try{localStorage.removeItem('vp_remote')}catch{}}
-  loadLive();refresh();
-  if(!quiet)toast(store.get('playlist',null)?t('importUsed'):t('loaded',{n:live.length.toLocaleString()}));
-  return true;
- }catch{
-  if(!quiet)toast(t('unreach',{w:t(cachedRemote()?'saved':'demo')}));
-  return false;
+ let text='';
+ if(acct.demo){
+  try{const r=await fetch(DEMO_URL,{cache:'no-cache'});if(!r.ok)throw 0;text=await r.text()}catch{if(!quiet)toast(t('unreach',{w:t(cachedRemote()?'saved':'demo')}));return false}
+ }else{
+  const r=await callApi('playlist.php',{token:acct.token,device_id:deviceId()});
+  if(r.down){if(!quiet)toast(t('unreach',{w:t('saved')}));return false}
+  if(r.j&&!r.j.ok){if([401,403].includes(r.status))revoked(r.j.error);else if(!quiet)toast(t('err_'+r.j.error));return false}
+  text=r.text||'';
  }
+ const list=parseM3U(text);
+ if(!list.length){if(!quiet)toast(t('noCh'));return false}
+ remote=list;
+ try{localStorage.setItem('vp_remote',JSON.stringify(list.map(x=>[x.name,x.group,x.logo,x.url])))}catch{try{localStorage.removeItem('vp_remote')}catch{}}
+ loadLive();refresh();
+ if(!quiet)toast(t('loaded',{n:live.length.toLocaleString()}));
+ return true;
 }
-function useImported(text){
- const list=parseM3U(text||'');
- if(!list.length){toast(t('noCh'));return}
- store.set('playlist',list.slice(0,5000));loadLive();liveState.cat='all';refresh();
- toast(t('loaded',{n:Math.min(list.length,5000).toLocaleString()}));
+/** Asks the server whether this device may still watch; signs out if the admin blocked or expired it. */
+async function checkAccount(){
+ if(!acct||acct.demo)return;
+ const r=await callApi('check.php',{token:acct.token,device_id:deviceId()});
+ if(r.down||!r.j)return; // offline: keep using the saved list
+ if(!r.j.ok){if([401,403].includes(r.status))revoked(r.j.error);return}
+ acct={...acct,...r.j};store.set('acct',acct);refresh();
 }
-async function importUrl(){
- const url=$('m3uUrl').value.trim();if(!/^https?:\/\//i.test(url)){toast(t('badUrl'));return}
- toast(t('connectingT'));
- try{const r=await fetch(url);if(!r.ok)throw 0;useImported(await r.text())}catch{toast(t('dlFail'))}
+function clearAccount(){acct=null;remote=null;store.del('acct');store.del('code');try{localStorage.removeItem('vp_remote')}catch{}}
+function revoked(err){
+ stopVideo();clearAccount();
+ $('app').classList.add('hidden');$('login').classList.remove('hidden');
+ showActErr(t('err_'+err)||t('err_signed_out'));
 }
-function importFile(f){if(!f)return;const r=new FileReader();r.onload=()=>useImported(r.result);r.readAsText(f);$('m3uFile').value=''}
-function useServer(){store.del('playlist');liveState.cat='all';loadLive();refresh();syncPlaylist()}
+function showActErr(msg,demoBtn){
+ const e=$('actErr');e.classList.remove('hidden');
+ e.innerHTML=`<div>${esc(msg)}</div>${demoBtn?`<button class="btn wide" onclick="startDemo()">${t('tryDemo')}</button>`:''}`;
+}
+async function startDemo(){
+ acct={demo:true,name:t('demoMode'),expires_at:null};store.set('acct',acct);store.set('code','');remote=null;
+ $('actErr').classList.add('hidden');
+ const ok=await syncPlaylist(true);enterApp();
+ toast(ok?t('activated',{n:live.length.toLocaleString()}):t('activatedOff',{w:t('demo')}));
+}
 
 /* ================= State ================= */
 let favs=store.get('favs',[]),hist=store.get('history',[]),prog=store.get('prog',{}),recentQ=store.get('recentQ',[]);
@@ -544,25 +608,28 @@ const progOf=id=>prog[id]&&prog[id].d?Math.min(1,prog[id].t/prog[id].d):0;
 /* ================= Activation ================= */
 $('code').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)});
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();activate()}});
-async function activate(){
- const c=$('code').value.trim(),b=$('activateBtn');
- if(!/^\d{5,6}$/.test(c)){toast(t('enterCode'));$('code').focus();return}
+async function activate(byDevice){
+ const c=byDevice?'':$('code').value.trim(),b=byDevice?$('byDevBtn'):$('activateBtn');
+ if(!byDevice&&!/^\d{5,6}$/.test(c)){toast(t('enterCode'));$('code').focus();return}
  if(b.disabled)return;
- b.disabled=true;b.textContent=t('connecting');
- store.set('code',c);if(!store.get('activated',null))store.set('activated',Date.now());
+ const label=b.textContent;b.disabled=true;b.textContent=t('connecting');$('actErr').classList.add('hidden');
+ const r=await callApi('activate.php',{code:c,device_id:deviceId(),device_name:navigator.platform||''});
+ if(r.down||!r.j){b.disabled=false;b.textContent=label;showActErr(t('serverDown'),1);return}
+ if(!r.j.ok){b.disabled=false;b.textContent=label;showActErr(t('err_'+r.j.error)||r.j.error);return}
+ acct={...r.j,demo:false};store.set('acct',acct);store.set('code',c);remote=null;try{localStorage.removeItem('vp_remote')}catch{}
  const ok=await syncPlaylist(true);
- b.disabled=false;b.textContent=t('activate');
+ b.disabled=false;b.textContent=label;
  enterApp();
- toast(ok?t('activated',{n:live.length.toLocaleString()}):t('activatedOff',{w:t(cachedRemote()?'saved':'demo')}));
+ toast(ok?t('activated',{n:live.length.toLocaleString()}):t('err_no_playlist'));
 }
 function enterApp(){$('login').classList.add('hidden');$('app').classList.remove('hidden');loadLive();go('home',1)}
 let armed=0;
 function signOut(btn){
  if(!armed){armed=1;btn.querySelector('b').textContent=t('tapAgain');setTimeout(()=>{armed=0;if(curScreen==='settings')renderSettings()},3000);return}
- armed=0;stopVideo();store.del('code');store.del('activated');
+ armed=0;stopVideo();clearAccount();
  $('app').classList.add('hidden');$('login').classList.remove('hidden');
 }
-const daysLeft=()=>{const a=store.get('activated',Date.now());return Math.max(0,Math.ceil((a+365*864e5-Date.now())/864e5))};
+const daysLeft=()=>acct&&acct.expires_at?Math.max(0,Math.ceil((acct.expires_at*1000-Date.now())/864e5)):null;
 
 /* ================= Navigation ================= */
 const TABS=['home','live','movies','series','favs','settings'];
@@ -588,29 +655,32 @@ function refresh(){
 /* ================= Cards ================= */
 function poster(x){
  const p=x.type==='series'?Math.max(0,...x.episodes.map(e=>progOf(e.id))):progOf(x.id);
- return `<button class="pc" onclick="openItem('${x.id}')"><div class="pv" style="${pal(x)}"><span class="py">${x.year}</span><span class="pt">${esc(title(x))}</span>${p?`<div class="bar"><i style="width:${p*100}%"></i></div>`:''}</div><div class="cap">${esc(title(x))}</div></button>`;
+ return `<button class="pc" onclick="openItem('${x.id}')"><div class="pv${x.poster?' img':''}" style="${pal(x)}${x.poster?`;background-image:url('${esc(x.poster)}')`:''}">${x.year?`<span class="py">${x.year}</span>`:''}${x.poster?'':`<span class="pt">${esc(title(x))}</span>`}${p?`<div class="bar"><i style="width:${p*100}%"></i></div>`:''}</div><div class="cap">${esc(title(x))}</div></button>`;
 }
 const logo=x=>`<div class="chl">${esc(x.name.replace(/[^\p{L}\p{N} ]/gu,'').split(/\s+/).filter(Boolean).map(w=>w[0]).join('').slice(0,3).toUpperCase()||'TV')}${x.logo?`<img src="${esc(x.logo)}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`;
 const chTile=x=>`<button class="ch" onclick="openItem('${x.id}')">${logo(x)}<div class="cap">${esc(x.name)}</div></button>`;
 function row(x,curId){
  if(x.type==='live')return `<div class="lr ${x.id===curId?'cur':''}" onclick="openItem('${x.id}')" role="button" tabindex="0">${logo(x)}<div class="tx"><div class="nm">${esc(x.name)}</div><div class="meta"><span class="dot"></span>${esc(x.group)}</div></div><button class="ht ${isFav(x.id)?'on':''}" onclick="event.stopPropagation();toggleFav('${x.id}')" aria-label="Favourite">${ic('heart',isFav(x.id))}</button></div>`;
- if(x.type==='episode'){const p=progOf(x.id);return `<div class="lr ${x.id===curId?'cur':''}" onclick="openItem('${x.id}')" role="button" tabindex="0"><div class="ep" style="${pal(catalog[x.parent])}">${x.n}${p?`<div class="bar"><i style="width:${p*100}%"></i></div>`:''}</div><div class="tx"><div class="nm">${esc(t('episode',{n:x.n}))}</div><div class="meta">${esc(t('season',{n:1}))}${prog[x.id]?' · '+fmt(prog[x.id].t)+' / '+fmt(prog[x.id].d):''}</div></div>${ic('play',1)}</div>`}
- return `<div class="lr ${x.id===curId?'cur':''}" onclick="openItem('${x.id}')" role="button" tabindex="0"><div class="ep" style="${pal(x)};aspect-ratio:2/3;width:40px"></div><div class="tx"><div class="nm">${esc(title(x))}</div><div class="meta">${x.year} · ${esc(gname(x.genre))}</div></div><button class="ht ${isFav(x.id)?'on':''}" onclick="event.stopPropagation();toggleFav('${x.id}')" aria-label="Favourite">${ic('heart',isFav(x.id))}</button></div>`;
+ if(x.type==='episode'){const p=progOf(x.id);return `<div class="lr ${x.id===curId?'cur':''}" onclick="openItem('${x.id}')" role="button" tabindex="0"><div class="ep" style="${pal(catalog[x.parent])}">${x.n}${p?`<div class="bar"><i style="width:${p*100}%"></i></div>`:''}</div><div class="tx"><div class="nm">${esc(x.label||t('episode',{n:x.n}))}</div><div class="meta">${esc(x.label?t('episode',{n:x.n}):t('season',{n:1}))}${prog[x.id]?' · '+fmt(prog[x.id].t)+' / '+fmt(prog[x.id].d):''}</div></div>${ic('play',1)}</div>`}
+ return `<div class="lr ${x.id===curId?'cur':''}" onclick="openItem('${x.id}')" role="button" tabindex="0"><div class="ep" style="${pal(x)};aspect-ratio:2/3;width:40px"></div><div class="tx"><div class="nm">${esc(title(x))}</div><div class="meta">${[x.year,esc(gname(x.genre))].filter(Boolean).join(' · ')}</div></div><button class="ht ${isFav(x.id)?'on':''}" onclick="event.stopPropagation();toggleFav('${x.id}')" aria-label="Favourite">${ic('heart',isFav(x.id))}</button></div>`;
 }
 function openItem(id){const x=catalog[id];if(!x)return;if(x.type==='live'||x.type==='episode')return openPlayer(x);cur=x;go('details')}
 
 /* ================= Screens ================= */
 function renderHome(){
- $('subText').textContent=t('subEnds',{n:daysLeft()});
- const f=catalog['m-the-last-horizon'],resumeList=hist.map(h=>catalog[h]).filter(x=>x&&visible(x)).slice(0,10);
+ const dl=daysLeft();
+ $('subText').textContent=acct&&acct.demo?t('demoMode'):dl==null?t('unlimitedSub'):t('subEnds',{n:dl});
+ const movies=byType('movie').filter(visible),series=byType('series').filter(visible);
+ const f=catalog['m-the-last-horizon']||movies[0],resumeList=hist.map(h=>catalog[h]).filter(x=>x&&visible(x)).slice(0,10);
  const chans=live.filter(visible).slice(0,12);
  $('homeBody').innerHTML=`
- <div class="hero" style="${pal(f)}"><div class="in"><span class="tag">${t('featured')}</span><h2>${esc(title(f))}</h2><div class="meta">${f.year} · ${esc(gname(f.genre))} · ${f.dur}</div>
-  <div class="btns"><button class="btn gold" onclick="openPlayer(catalog['${f.id}'])">${ic('play',1)}${t(prog[f.id]?'resume':'play')}</button><button class="btn" onclick="toggleFav('${f.id}')">${ic(isFav(f.id)?'check':'plus')}${t(isFav(f.id)?'inList':'watchlist')}</button></div></div></div>
+ ${acct&&acct.announcement?`<div class="ann">${ic('megaphone')}<span>${esc(acct.announcement)}</span></div>`:''}
+ ${f?`<div class="hero" style="${pal(f)}${f.poster?`;background-image:linear-gradient(transparent,#000c),url('${esc(f.poster)}');background-size:cover;background-position:center`:''}"><div class="in"><span class="tag">${t('featured')}</span><h2>${esc(title(f))}</h2><div class="meta">${[f.year,esc(gname(f.genre)),f.dur].filter(Boolean).join(' · ')}</div>
+  <div class="btns"><button class="btn gold" onclick="openPlayer(catalog['${f.id}'])">${ic('play',1)}${t(prog[f.id]?'resume':'play')}</button><button class="btn" onclick="toggleFav('${f.id}')">${ic(isFav(f.id)?'check':'plus')}${t(isFav(f.id)?'inList':'watchlist')}</button></div></div></div>`:''}
  ${resumeList.length?`<div class="sec"><h3>${t('cont')}</h3></div><div class="rail">${resumeList.map(x=>x.type==='live'?chTile(x):poster(x)).join('')}</div>`:''}
  <div class="sec"><h3>${t('liveNow')}</h3><a onclick="go('live',1)">${t('seeAll')}</a></div><div class="rail">${chans.map(chTile).join('')}</div>
- <div class="sec"><h3>${t('moviesSug')}</h3><a onclick="go('movies',1)">${t('seeAll')}</a></div><div class="rail">${byType('movie').map(poster).join('')}</div>
- <div class="sec"><h3>${t('seriesSug')}</h3><a onclick="go('series',1)">${t('seeAll')}</a></div><div class="rail" style="padding-bottom:20px">${byType('series').map(poster).join('')}</div>`;
+ <div class="sec"><h3>${t('moviesSug')}</h3><a onclick="go('movies',1)">${t('seeAll')}</a></div><div class="rail">${movies.slice(0,20).map(poster).join('')||`<div class="meta">${t('noMovies')}</div>`}</div>
+ <div class="sec"><h3>${t('seriesSug')}</h3><a onclick="go('series',1)">${t('seeAll')}</a></div><div class="rail" style="padding-bottom:20px">${series.slice(0,20).map(poster).join('')||`<div class="meta">${t('noSeries')}</div>`}</div>`;
 }
 function liveFiltered(){
  const q=liveState.q.trim().toLowerCase(),c=liveState.cat;
@@ -632,19 +702,22 @@ function renderLive(onlyList){
   (list.length>liveState.limit?`<button class="btn wide more" onclick="liveState.limit+=300;renderLive(true)">${t('loadMore')}</button>`:'');
 }
 function renderVod(ty,onlyGrid){
- const st=vod[ty],pre=ty==='movie'?'movie':'series';
- const genres=[...new Set(byType(ty).map(x=>x.genre))];
+ const st=vod[ty],pre=ty==='movie'?'movie':'series',all=byType(ty).filter(visible);
+ const genres=[...new Set(all.map(x=>x.genre))];
  if(!onlyGrid){
+  if(!['recent','watched',...genres].includes(st.cat))st.cat='recent';
   const pills=[['recent',t('recent')],['watched',t('watched')],...genres.map(g=>[g,gname(g)])];
-  $(pre+'Pills').innerHTML=pills.map(([k,l])=>`<button class="pill ${k===st.cat?'on':''}" onclick="vod.${ty}.cat='${k}';renderVod('${ty}')">${esc(l)}</button>`).join('');
+  $(pre+'Pills').innerHTML=pills.map(([k,l])=>`<button class="pill ${k===st.cat?'on':''}" data-k="${esc(k)}" onclick="vod.${ty}.cat=this.dataset.k;vod.${ty}.limit=60;renderVod('${ty}')">${esc(l)}</button>`).join('');
  }
- let list=byType(ty);
- if(st.cat==='recent')list=list.sort((a,b)=>b.year-a.year);
+ let list=all;
+ if(st.cat==='recent'){if(!list.some(x=>x.pl))list=[...list].sort((a,b)=>b.year-a.year)}
  else if(st.cat==='watched')list=list.filter(x=>hist.includes(x.id));
  else list=list.filter(x=>x.genre===st.cat);
  const q=st.q.trim().toLowerCase();
  if(q)list=list.filter(x=>[x.en,x.ar,gname(x.genre)].some(s=>s&&s.toLowerCase().includes(q)));
- $(pre+'Grid').innerHTML=list.map(poster).join('')||`<div class="empty" style="grid-column:1/-1">${t('noResults')}</div>`;
+ const lim=st.limit||60;
+ $(pre+'Grid').innerHTML=(list.slice(0,lim).map(poster).join('')||`<div class="empty" style="grid-column:1/-1">${all.length?t('noResults'):t(ty==='movie'?'noMovies':'noSeries')}</div>`)+
+  (list.length>lim?`<button class="btn wide" style="grid-column:1/-1" onclick="vod.${ty}.limit=${lim+60};renderVod('${ty}',true)">${t('loadMore')}</button>`:'');
 }
 function renderFavs(){
  const tabs=[['live',t('channels')],['movie',t('movies')],['series',t('series')]];
@@ -662,8 +735,8 @@ function renderSearch(){
  clearTimeout(window.sqT);window.sqT=setTimeout(()=>{recentQ=[$('searchQ').value.trim(),...recentQ.filter(r=>r.toLowerCase()!==q)].slice(0,8);store.set('recentQ',recentQ)},1200);
  const m=x=>[x.name,x.en,x.ar,x.group,x.genre&&gname(x.genre)].some(s=>s&&s.toLowerCase().includes(q));
  const ch=live.filter(x=>visible(x)&&m(x)),mv=byType('movie').filter(m),se=byType('series').filter(m);
- b.innerHTML=(mv.length?`<div class="sec"><h3>${t('movies')}</h3></div><div class="rail">${mv.map(poster).join('')}</div>`:'')+
-  (se.length?`<div class="sec"><h3>${t('series')}</h3></div><div class="rail">${se.map(poster).join('')}</div>`:'')+
+ b.innerHTML=(mv.length?`<div class="sec"><h3>${t('movies')}</h3></div><div class="rail">${mv.slice(0,30).map(poster).join("")}</div>`:'')+
+  (se.length?`<div class="sec"><h3>${t('series')}</h3></div><div class="rail">${se.slice(0,30).map(poster).join("")}</div>`:'')+
   (ch.length?`<div class="sec"><h3>${t('channels')} · ${ch.length.toLocaleString()}</h3></div><div class="list">${ch.slice(0,60).map(x=>row(x)).join('')}</div>`:'')+
   (!ch.length&&!mv.length&&!se.length?`<div class="empty">${t('noResults')}</div>`:'');
 }
@@ -672,40 +745,33 @@ function renderDetails(){
  $('dFav').classList.toggle('on',isFav(x.id));$('dFav').innerHTML=ic('heart',isFav(x.id));
  const target=x.type==='series'?(x.episodes.find(e=>prog[e.id])||x.episodes[0]):x;
  const resume=prog[target.id];
- $('detBody').innerHTML=`<div class="dhero" style="${pal(x)}"><h2>${esc(title(x))}</h2></div>
- <div class="pad" style="margin-top:12px"><div class="meta">${x.year} · ${esc(gname(x.genre))}${x.dur?' · '+x.dur:' · '+x.episodes.length+' '+t('episodes')}</div>
- <div class="btns"><button class="btn gold" style="flex:1" onclick="openPlayer(catalog['${target.id}'])">${ic('play',1)}${resume?t('resume')+' '+fmt(resume.t):t('play')}${x.type==='series'?' · '+esc(t('episode',{n:target.n})):''}</button>
+ $('detBody').innerHTML=`<div class="dhero" style="${pal(x)}${x.poster?`;background-image:url('${esc(x.poster)}');background-size:cover;background-position:center`:''}"><h2>${esc(title(x))}</h2></div>
+ <div class="pad" style="margin-top:12px"><div class="meta">${[x.year,esc(gname(x.genre)),x.dur||(x.episodes?x.episodes.length+' '+t('episodes'):'')].filter(Boolean).join(' · ')}</div>
+ <div class="btns"><button class="btn gold" style="flex:1" onclick="openPlayer(catalog['${target.id}'])">${ic('play',1)}${resume?t('resume')+' '+fmt(resume.t):t('play')}${x.type==='series'&&!target.label?' · '+esc(t('episode',{n:target.n})):''}</button>
  <button class="btn" onclick="toggleFav('${x.id}')">${ic(isFav(x.id)?'check':'plus')}${t(isFav(x.id)?'inList':'watchlist')}</button></div></div>
- <p class="desc">${esc(S.lang==='ar'?x.da:x.de)}</p>
- ${x.type==='series'?`<div class="sec"><h3>${t('episodes')} · ${esc(t('season',{n:1}))}</h3></div><div class="list" style="padding-bottom:20px">${x.episodes.map(e=>row(e)).join('')}</div>`:''}`;
+ ${x.de?`<p class="desc">${esc(S.lang==='ar'?x.da:x.de)}</p>`:''}
+ ${x.type==='series'?`<div class="sec"><h3>${t('episodes')}${x.pl?'':' · '+esc(t('season',{n:1}))}</h3></div><div class="list" style="padding-bottom:20px">${x.episodes.map(e=>row(e)).join('')}</div>`:''}`;
 }
 
 /* ================= Settings ================= */
 const THEMES=[['original','#f5c542','#e0981c'],['netflix','#e50914','#4a0004'],['ramadan','#e3bd62','#1f9a63'],['sports','#3ddc84','#1b8bff'],['halloween','#ff8a1f','#8b3dff']];
 function renderSettings(){
- const exp=new Date(store.get('activated',Date.now())+365*864e5).toLocaleDateString(S.lang==='ar'?'ar':'en',{day:'numeric',month:'short',year:'numeric'});
+ const exp=acct&&acct.expires_at?new Date(acct.expires_at*1000).toLocaleDateString(S.lang==='ar'?'ar':'en',{day:'numeric',month:'short',year:'numeric'}):t('never');
  const sw=(on,fn,label,sub,icon)=>`<button class="srow" onclick="${fn}"><span class="ico">${ic(icon)}</span><span class="tx"><b>${label}</b>${sub?`<small>${sub}</small>`:''}</span><span class="sw ${on?'on':''}"></span></button>`;
  const nav=(fn,label,val,icon)=>`<button class="srow" onclick="${fn}"><span class="ico">${ic(icon)}</span><span class="tx"><small>${label}</small><b>${val}</b></span><span class="flip">${ic('chev')}</span></button>`;
  $('setBody').innerHTML=`
- <div class="card"><div class="acct"><div class="av">${ic('user')}</div><div style="flex:1"><b>${t('code')}: ${esc(store.get('code',''))}</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><span class="chip" style="color:#5fe39a;border-color:#5fe39a66">● ${t('active')}</span><span class="chip">${ic('cal')}${esc(t('expires',{d:exp}))}</span></div></div></div>
+ <div class="card"><div class="acct"><div class="av">${ic('user')}</div><div style="flex:1"><b>${esc(acct&&acct.name||t('account'))}</b>${store.get('code','')?`<div class="small">${t('code')}: ${esc(store.get('code',''))}</div>`:''}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><span class="chip" style="color:#5fe39a;border-color:#5fe39a66">● ${t(acct&&acct.demo?'demoMode':'active')}</span><span class="chip">${ic('cal')}${esc(t('expires',{d:exp}))}</span></div></div></div>
+  <div class="srow"><span class="ico">${ic('tv')}</span><span class="tx"><small>${t('deviceId')}</small><b style="letter-spacing:1px">${esc(deviceId())}</b></span><button class="ib" style="width:40px;height:40px" onclick="copyDev()" aria-label="Copy">${ic('copy')}</button></div>
   <button class="srow" onclick="signOut(this)"><span class="ico" style="color:#ff6b81;background:#ff6b8120">${ic('logout')}</span><span class="tx"><b>${t('signOut')}</b></span></button></div>
  <div class="card"><h4>${ic('gear')}${t('prefs')}</h4>
   ${nav('chooseLang()',t('language'),S.lang==='ar'?'العربية':'English','globe')}
-  ${nav('choosePlayer()',t('player'),t(S.player==='hls'?'pHls':'pNative'),'tv')}
+  ${nav('choosePlayer()',t('player'),t({auto:'pAuto',hls:'pHls',native:'pNative'}[S.player]||'pAuto'),'tv')}
   <h4 style="margin:14px 0 0">${ic('palette')}${t('theme')}</h4>
   <div class="tgrid">${THEMES.map(([k,a,b])=>`<button class="tb ${S.theme===k?'on':''}" onclick="S.theme='${k}';saveS();applyTheme();renderSettings()"><i style="--a:${a};--b:${b}"></i>${t('th_'+k)}</button>`).join('')}</div>
   ${sw(S.autoNext,"S.autoNext=!S.autoNext;saveS();renderSettings()",t('autoNext'),t('autoNextD'),'next')}</div>
  <div class="card"><h4>${ic('lock')}${t('parental')}</h4>${sw(S.parental,'toggleParental()',t('parentalOn'),t('parentalD'),'lock')}</div>
- <div class="card"><h4>${ic('live')}${t('server')}</h4><div class="small">${esc(PLAYLIST_URL)}</div><div class="small">${t('nChannels',{n:live.length.toLocaleString()})}</div>
+ <div class="card"><h4>${ic('live')}${t('channels')}</h4><div class="small">${t('nChannels',{n:live.length.toLocaleString()})} · ${t('movies')}: ${byType('movie').length.toLocaleString()} · ${t('series')}: ${byType('series').length.toLocaleString()}</div>
   <button class="btn gold wide" style="margin-top:10px" onclick="syncPlaylist()">${ic('refresh')}${t('refresh')}</button></div>
- <div class="card"><h4>${ic('upload')}${t('importT')}</h4><div class="small">${t('importD')}</div>
-  <input id="m3uUrl" class="field" placeholder="https://example.com/playlist.m3u" inputmode="url">
-  <button class="btn wide" style="margin-top:8px" onclick="importUrl()">${ic('link')}${t('loadUrl')}</button>
-  <input id="m3uFile" type="file" accept=".m3u,.m3u8,audio/x-mpegurl,application/x-mpegurl,text/plain" class="hidden" onchange="importFile(this.files[0])">
-  <button class="btn wide" style="margin-top:8px" onclick="$('m3uFile').click()">${ic('upload')}${t('upload')}</button>
-  <textarea id="m3uText" class="field" placeholder="#EXTM3U&#10;#EXTINF:-1 group-title=&quot;News&quot;,My Channel&#10;https://…/stream.m3u8"></textarea>
-  <button class="btn wide" style="margin-top:8px" onclick="useImported($('m3uText').value)">${t('usePasted')}</button>
-  ${store.get('playlist',null)?`<button class="btn wide" style="margin-top:8px" onclick="useServer()">${ic('refresh')}${t('useServer')}</button>`:''}</div>
  <div class="card"><h4>${ic('trash')}${t('data')}</h4><button class="btn wide" onclick="hist=[];prog={};store.set('history',[]);store.set('prog',{});toast(t('histCleared'));renderSettings()">${ic('trash')}${t('clearHist')}</button></div>
  <div class="card"><h4>${ic('doc')}${t('legal')}</h4><div class="legal">
   <button onclick="info('privacy','privacyT')">${ic('doc')}${t('privacy')}</button><button onclick="info('about','aboutT')">${ic('info')}${t('about')}</button><button onclick="info('contact','contactT')">${ic('headset')}${t('contact')}</button></div></div>
@@ -717,8 +783,8 @@ function openSheet(html){$('sheet').innerHTML=html;$('modal').classList.remove('
 function closeSheet(){$('modal').classList.add('hidden');sheetCb=null}
 function choose(head,opts,curV,cb){sheetCb=cb;openSheet(`<h3>${head}</h3>${opts.map(([v,l],i)=>`<button class="opt ${v===curV?'on':''}" onclick="const f=sheetCb;closeSheet();f(${JSON.stringify(v).replace(/"/g,'&quot;')})">${esc(l)}${v===curV?ic('check'):''}</button>`).join('')}<button class="btn wide" style="margin-top:12px" onclick="closeSheet()">${t('cancel')}</button>`)}
 function chooseLang(){choose(t('language'),[['en','English'],['ar','العربية']],S.lang,v=>{S.lang=v;saveS();applyLang();refresh()})}
-function choosePlayer(){choose(t('player'),[['hls',t('pHls')],['native',t('pNative')]],S.player,v=>{S.player=v;saveS();refresh()})}
-function info(h,b){openSheet(`<h3>${t(h)}</h3><p>${t(b)}</p><button class="btn gold wide" style="margin-top:12px" onclick="closeSheet()">OK</button>`)}
+function choosePlayer(){choose(t('player'),[['auto',t('pAuto')],['hls',t('pHls')],['native',t('pNative')]],S.player,v=>{S.player=v;saveS();refresh()})}
+function info(h,b){const txt=h==='contact'&&acct&&acct.support?acct.support:t(b);openSheet(`<h3>${t(h)}</h3><p style="white-space:pre-line">${esc(txt)}</p><button class="btn gold wide" style="margin-top:12px" onclick="closeSheet()">OK</button>`)}
 function toggleParental(){
  const setting=!S.parental;
  openSheet(`<h3>${t(setting?'setPin':'enterPin')}</h3><input id="pin" class="field" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="text-align:center;font-size:24px;letter-spacing:10px">
@@ -767,7 +833,7 @@ function play(url){
  stopVideo();errored=false;msg(t('loading'));showCtl();
  const isHls=/\.m3u8?(\?|$)/i.test(url)||/\/\.m3u8/.test(url);
  const nativeHls=video.canPlayType('application/vnd.apple.mpegurl');
- if(isHls&&window.Hls&&Hls.isSupported()&&(S.player==='hls'||!nativeHls)){
+ if(isHls&&window.Hls&&Hls.isSupported()&&(S.player==='hls'||!nativeHls)){ // auto/native use the built-in player when the browser has one
   hls=new Hls({enableWorker:true,lowLatencyMode:true});hls.loadSource(url);hls.attachMedia(video);
   hls.on(Hls.Events.MANIFEST_PARSED,()=>video.play().catch(()=>msg(t('tapPlay'))));
   hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)fail()});
@@ -814,7 +880,8 @@ function fullscreen(){
 function toast(s){const e=$('toast');e.textContent=s;e.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>e.style.display='none',2400)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').classList.contains('hidden'))closeSheet();if(e.key==='Enter'&&e.target.matches('.lr'))e.target.click()});
 buildVod();applyTheme();applyLang();paintIcons();
-if(store.get('code',null)){enterApp();syncPlaylist(true)}
+$('devIdTxt').textContent=deviceId();
+if(acct){enterApp();syncPlaylist(true);checkAccount()}
 try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch{}
 </script>
 </body>

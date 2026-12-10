@@ -1,0 +1,56 @@
+<?php
+// POST {code, device_id, device_name} → activates this device.
+// An empty code activates a device the admin registered by its Device ID.
+require __DIR__ . '/lib.php';
+cors();
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('method', 405);
+$b = body();
+$code = preg_replace('/\D/', '', (string)($b['code'] ?? ''));
+$devId = strtoupper(trim((string)($b['device_id'] ?? '')));
+$devName = mb_substr(trim((string)($b['device_name'] ?? '')), 0, 80);
+if (!valid_device_id($devId)) fail('bad_device');
+if (!rate_ok('act:' . client_ip(), ACTIVATE_LIMIT, 900)) fail('rate_limited', 429);
+
+$pdo = db();
+$pdo->beginTransaction();
+try {
+  $device = q('SELECT * FROM devices WHERE device_id=?', [$devId])->fetch() ?: null;
+
+  if ($code !== '') {
+    if (!preg_match('/^\d{5,6}$/', $code)) { $pdo->rollBack(); fail('invalid_code'); }
+    $c = q('SELECT * FROM codes WHERE code=?', [$code])->fetch();
+    if (!$c) { $pdo->rollBack(); fail('invalid_code'); }
+    if ($c['status'] === 'blocked') { $pdo->rollBack(); fail('code_blocked'); }
+    if ($c['expires_at'] && $c['expires_at'] < time()) { $pdo->rollBack(); fail('code_expired'); }
+    if ($c['type'] === 'device' && strcasecmp((string)$c['device_id'], $devId) !== 0) { $pdo->rollBack(); fail('wrong_device'); }
+    $already = $device && (int)$device['code_id'] === (int)$c['id'];
+    if (!$already && $c['type'] === 'general') {
+      $used = (int)q("SELECT COUNT(*) FROM devices WHERE code_id=? AND status!='blocked'", [$c['id']])->fetchColumn();
+      if ($used >= (int)$c['max_devices']) { $pdo->rollBack(); fail('max_devices'); }
+    }
+    if ($device) {
+      if ($device['status'] === 'blocked') { $pdo->rollBack(); fail('device_blocked'); }
+      q('UPDATE devices SET code_id=? WHERE id=?', [$c['id'], $device['id']]);
+    } else {
+      q('INSERT INTO devices(device_id,name,code_id,status,created_at) VALUES(?,?,?,?,?)', [$devId, $devName, $c['id'], 'active', time()]);
+    }
+  } elseif (!$device) {
+    $pdo->rollBack(); fail('device_unknown');
+  }
+
+  $device = q('SELECT * FROM devices WHERE device_id=?', [$devId])->fetch();
+  [$ok, $err] = access_state($device);
+  if (!$ok) { $pdo->rollBack(); fail($err, 403); }
+
+  $token = $device['token'] ?: bin2hex(random_bytes(32));
+  q('UPDATE devices SET token=?, ip=?, user_agent=?, last_seen=?, activated_at=COALESCE(activated_at,?), name=CASE WHEN name=\'\' THEN ? ELSE name END WHERE id=?',
+    [$token, client_ip(), mb_substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 250), time(), time(), $devName, $device['id']]);
+  $pdo->commit();
+} catch (Throwable $e) {
+  if ($pdo->inTransaction()) $pdo->rollBack();
+  error_log('activate: ' . $e->getMessage());
+  fail('server', 500);
+}
+$device = q('SELECT * FROM devices WHERE device_id=?', [$devId])->fetch();
+[, , $device, $code] = access_state($device);
+json_out(account_payload($device, $code));

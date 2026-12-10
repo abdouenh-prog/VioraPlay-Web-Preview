@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
+<title>VioraPlay Control Panel</title>
+<style>
+/* VOICE: the back office of the VioraPlay app — calm, exact, same night-and-gold palette.
+   IDEA: a cashier's ledger for subscriptions: every code and device is one card you can act on.
+   PICTURE: the code itself, large and copyable, with its device count and expiry beside it.
+   COLOUR and TYPE: near-black, gold accent, green/amber/red only for status. Cairo.
+   LAYOUT: one column on phones, two columns (form | list) from 900px. */
+:root{--bg:#0a0a0c;--panel:#151519;--panel2:#1d1d23;--line:#2a2a32;--ink:#f4f4f6;--muted:#9a9aa6;--acc:#f5c542;--acc2:#e0981c;--on:#151515;--ok:#4fd88a;--warn:#f0b43c;--bad:#ff5c6c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 45% at 50% -8%,rgba(245,197,66,.13),transparent 62%) var(--bg) fixed;color:var(--ink);font:15px/1.5 Cairo,-apple-system,"Segoe UI",sans-serif;min-height:100vh;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg.i{width:20px;height:20px;flex:none}
+.hidden{display:none!important}
+/* header & drawer */
+.hdr{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.hdr img{width:34px;height:34px;border-radius:10px}
+.hdr h1{flex:1;margin:0;font-size:19px;font-weight:800}
+.hdr h1 span{color:var(--acc)}
+.ib{width:46px;height:46px;border-radius:13px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center}
+.tabs{display:flex;gap:6px}
+.tabs button{min-height:40px;padding:0 14px;border-radius:11px;border:1px solid transparent;background:none;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:7px}
+.tabs button.on{color:var(--acc);border-color:var(--line);background:var(--panel)}
+.drawer{position:fixed;inset:0;z-index:30;background:#0009;display:flex;justify-content:flex-end}
+.drawer nav{width:min(300px,85vw);height:100%;background:var(--panel);border-inline-start:1px solid var(--line);padding:calc(18px + env(safe-area-inset-top)) 14px 18px;display:flex;flex-direction:column;gap:6px;animation:slide .2s ease-out}
+[dir=rtl] .drawer{justify-content:flex-start}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+.drawer nav button{min-height:50px;border-radius:12px;border:1px solid transparent;background:none;display:flex;align-items:center;gap:12px;padding:0 14px;font-weight:700;text-align:start}
+.drawer nav button.on{background:var(--panel2);border-color:var(--line);color:var(--acc)}
+.drawer nav hr{border:0;border-top:1px solid var(--line);width:100%;margin:8px 0}
+@media(min-width:900px){.menu{display:none}}
+@media(max-width:899px){.tabs{display:none}}
+/* layout */
+main{max-width:1180px;margin:auto;padding:18px 16px calc(40px + env(safe-area-inset-bottom))}
+.intro{border-radius:20px;border:1px solid var(--line);background:linear-gradient(145deg,var(--panel2),var(--panel));padding:18px;margin-bottom:16px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:20px;padding:3px 12px}
+.eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.intro h2{margin:10px 0 4px;font-size:clamp(24px,5vw,32px);line-height:1.1;font-weight:800}
+.intro p{margin:0;color:var(--muted);max-width:62ch}
+.cols{display:grid;gap:16px}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,440px) minmax(0,1fr);align-items:start}.cols>.card:first-child{position:sticky;top:84px}}
+.card{border-radius:20px;border:1px solid var(--line);background:var(--panel);overflow:hidden}
+.card>h3{margin:0;padding:14px 18px;font-size:16px;font-weight:800;display:flex;align-items:center;gap:9px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.card>h3 svg{color:var(--acc)}
+.card .in{padding:16px 18px}
+label.l{display:block;font-weight:700;margin:14px 0 6px}
+label.l:first-child{margin-top:0}
+.hint{color:var(--muted);font-size:13px;margin-top:5px}
+.field{width:100%;min-height:50px;border-radius:13px;border:1px solid var(--line);background:var(--bg);padding:10px 14px;font-size:16px;outline:0}
+.field:focus{border-color:var(--acc)}
+.code-in{font-size:24px;letter-spacing:8px;font-weight:800;font-variant-numeric:tabular-nums}
+textarea.field{min-height:84px;resize:vertical}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.seg button{min-height:52px;border-radius:13px;border:1px solid var(--line);background:var(--bg);font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 8px}
+.seg button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--bg));color:var(--acc)}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:center;gap:12px;min-height:58px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:8px 12px;text-align:start;font-weight:700}
+.opt .ico{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--panel2);flex:none}
+.opt small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+.opt.on{border-color:var(--c,var(--acc));background:color-mix(in srgb,var(--c,var(--acc)) 10%,var(--bg))}
+.opt.on .ico{color:var(--c,var(--acc))}
+.step{display:grid;grid-template-columns:1fr 1.3fr 1fr;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+.step button{border:0;background:none;color:var(--acc);font-size:24px;min-height:52px}
+.step input{border:0;background:var(--panel2);text-align:center;font-size:22px;font-weight:800;outline:0;width:100%}
+.tog{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--bg);margin-top:14px;width:100%;text-align:start}
+.tog .tx{flex:1}
+.tog small{display:block;color:var(--muted);font-size:12.5px}
+.sw{width:52px;height:30px;border-radius:20px;background:#3a3a44;position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:inset-inline-start .2s}
+.sw.on{background:var(--acc)}
+.sw.on::after{inset-inline-start:25px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 18px;border-radius:13px;border:1px solid var(--line);background:var(--panel2);font-weight:800}
+.btn.gold{border:0;background:linear-gradient(100deg,var(--acc),var(--acc2));color:var(--on)}
+.btn.wide{width:100%}
+.btn.sm{min-height:40px;padding:0 12px;font-size:13.5px;border-radius:11px}
+.btn.bad{color:var(--bad)}
+.btn:disabled{opacity:.55}
+.row{display:flex;gap:10px;margin-top:16px}
+.row>*{flex:1}
+/* lists */
+.lhead{display:flex;gap:10px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line)}
+.lhead .field{min-height:44px}
+.items{display:flex;flex-direction:column}
+.it{padding:14px 18px;border-bottom:1px solid var(--line)}
+.it:last-child{border-bottom:0}
+.it .top{display:flex;align-items:center;gap:12px}
+.it .nm{font-weight:800}
+.it .sub{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.big{font-size:24px;font-weight:800;letter-spacing:4px;font-variant-numeric:tabular-nums;color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:8px;border:1px solid var(--line);color:#d6d6dc;white-space:nowrap}
+.chip.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.chip.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.chip.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.empty{padding:36px 18px;text-align:center;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+@media(min-width:700px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.stat{border-radius:18px;border:1px solid var(--line);background:var(--panel);padding:14px 16px}
+.stat b{display:block;font-size:clamp(28px,6vw,38px);line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:13px;font-weight:600}
+.stat.gold b{color:var(--acc)}.stat.ok b{color:var(--ok)}.stat.warn b{color:var(--warn)}.stat.bad b{color:var(--bad)}
+.note{display:flex;gap:12px;border-radius:16px;border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);background:color-mix(in srgb,var(--acc) 7%,var(--panel));padding:14px;margin-bottom:16px;color:#e6e6ea}
+.note svg{color:var(--acc);margin-top:3px}
+/* auth */
+.auth{min-height:100vh;display:grid;place-items:center;padding:24px}
+.auth .card{width:min(420px,100%)}
+.auth .logo{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 18px 6px}
+.auth .logo img{width:72px;height:72px;border-radius:20px;box-shadow:0 0 50px rgba(245,197,66,.2)}
+.auth .logo b{font-size:24px;font-weight:800}
+.auth .logo b span{color:var(--acc)}
+.lang{min-height:40px;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:var(--panel);font-weight:700}
+.toast{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:50;background:var(--panel2);border:1px solid var(--line);padding:11px 18px;border-radius:14px;max-width:90vw;text-align:center;box-shadow:0 10px 30px #0008;display:none}
+.toast.bad{border-color:var(--bad)}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:10px 16px 24px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="auth" class="auth hidden"></div>
+<div id="shell" class="hidden">
+ <header class="hdr">
+  <img src="../icon.svg" alt="">
+  <h1><span data-t="panel">Control Panel</span></h1>
+  <div class="tabs" id="tabs"></div>
+  <button class="lang" onclick="toggleLang()" id="langBtn"></button>
+  <button class="ib menu" onclick="openDrawer()" aria-label="Menu" data-ic="menu"></button>
+ </header>
+ <div id="drawer" class="drawer hidden" onclick="if(event.target===this)closeDrawer()"><nav id="dnav"></nav></div>
+ <main id="view"></main>
+ <footer>VioraPlay · Control Panel</footer>
+</div>
+
+<script>
+/* ================= helpers ================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const API='../api/admin.php';
+let csrf='',me=null;
+const P={
+ menu:'M4 6h16M4 12h16M4 18h16',dash:'M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z',key:'M15 7a4 4 0 1 0-3.9 5L4 19v2h3l1-1h2v-2h2l1.1-1.1A4 4 0 0 0 15 7zM16 6h.01',
+ phone:'M7 2h10v20H7zM11 18h2',gear:'M12 15a3 3 0 1 0 0-6a3 3 0 1 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+ logout:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',dice:'M4 4h16v16H4zM8.5 8.5h.01M15.5 15.5h.01M15.5 8.5h.01M8.5 15.5h.01M12 12h.01',kbd:'M2 6h20v12H2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10',
+ globe:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',shield:'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
+ save:'M5 3h11l5 5v13H5zM8 3v5h8M8 21v-7h8v7',plus:'M12 5v14M5 12h14',copy:'M8 8h12v12H8zM4 16V4h12',edit:'M4 20h4L20 8l-4-4L4 16zM14 6l4 4',trash:'M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15',
+ check:'M20 6L9 17l-5-5',clock:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3 3',ban:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M5.6 5.6l12.8 12.8',back:'M15 18l-6-6 6-6',
+ link:'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7',info:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 16v-4M12 8h.01',x:'M18 6L6 18M6 6l12 12',search:'M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M21 21l-4.3-4.3'
+};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const paint=()=>document.querySelectorAll('[data-ic]').forEach(e=>e.innerHTML=ic(e.dataset.ic));
+function toast(s,bad){const e=$('toast');e.textContent=s;e.className='toast'+(bad?' bad':'');e.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>e.style.display='none',2800)}
+async function api(a,data,qs=''){
+ const opt=data?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':csrf},body:JSON.stringify(data)}:{};
+ let r;try{r=await fetch(API+'?a='+a+qs,{credentials:'same-origin',...opt})}catch{toast(t('e_net'),1);throw new Error('net')}
+ let j;try{j=await r.json()}catch{toast(t('e_server'),1);throw new Error('json')}
+ if(!j.ok){if(j.error==='auth'){me=null;boot();}toast(t('e_'+j.error)||j.error,1);throw new Error(j.error)}
+ return j;
+}
+const fmtDate=ts=>ts?new Date(ts*1000).toLocaleDateString(L==='ar'?'ar':'en',{day:'numeric',month:'short',year:'numeric'}):t('unlimited');
+const ago=ts=>{if(!ts)return t('never');const s=Date.now()/1000-ts;if(s<90)return t('justNow');if(s<3600)return t('mAgo',{n:Math.round(s/60)});if(s<86400)return t('hAgo',{n:Math.round(s/3600)});return t('dAgo',{n:Math.round(s/86400)})};
+const dateVal=ts=>{if(!ts)return'';const d=new Date(ts*1000);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const endOfDay=v=>v?Math.floor(new Date(v+'T23:59:59').getTime()/1000):null;
+
+/* ================= language ================= */
+const TX={
+en:{panel:'Control Panel',dash:'Dashboard',codes:'Codes',devices:'Devices',settings:'Settings',logout:'Sign out',
+ login:'Sign in',username:'Username',password:'Password',setupT:'Create the admin account',setupD:'First run: enter the setup key from api/config.php and choose your admin login.',setupKey:'Setup key',
+ lockedT:'Setup is locked',lockedD:'Open api/config.php on your server, change SETUP_KEY from CHANGE-ME to a secret of your own, then reload this page.',create:'Create account',
+ cc:'Control center',dashT:'Overview',dashD:'Activations, devices and subscriptions at a glance.',sCodes:'Codes',sActive:'Active devices',sExpired:'Expired',sBlocked:'Blocked',online:'{n} devices online in the last 24 hours',
+ recent:'Recent activity',noRecent:'No device has connected yet.',newCode:'Create code',addDevice:'Add device',
+ codesT:'Quick access codes',codesD:'Create a 5–6 digit code with an M3U or Xtream source. Choose General for any device, or Specific device to bind one Device ID.',
+ editCode:'Edit code',listName:'List name (reference)',listPh:'Premium EU',codeSrc:'Code source',random:'Random',custom:'Custom',numCode:'Numeric code',gen:'Generate code',digits:'{n} digits',
+ codeType:'Code type',general:'General — any device',generalD:'Works on any device in the app (up to max devices)',specific:'Specific device',specificD:'Only the Device ID below can use this code',
+ maxDev:'Max devices',maxDevD:'How many devices may use this general code.',devId:'Device ID',devIdD:'Shown in the app on the activation screen and in Settings.',
+ plSrc:'Playlist source',m3uUrl:'M3U URL',xtServer:'Xtream server',xtUser:'Xtream username',xtPass:'Xtream password',
+ duration:'Subscription length',m1:'1 month',m3:'3 months',m6:'6 months',m12:'12 months',unl:'Unlimited',customDate:'Custom date',expiresOn:'Expires on',
+ blockVpn:'Block VPN usage',blockVpnD:'If enabled, the app refuses to play while a VPN or proxy is active.',codeActive:'Code active',codeActiveD:'Turn off to block every device using this code.',
+ note:'Private note',save:'Save',cancel:'Cancel',saved:'Saved',savedCodes:'Saved codes',search:'Search…',noCodes:'No codes yet. Create your first code with the form.',
+ copy:'Copy',copied:'Copied',edit:'Edit',del:'Delete',sure:'Tap again',block:'Block',unblock:'Unblock',deleted:'Deleted',devCount:'{u}/{m} devices',
+ tGeneral:'General',tSpecific:'Device',sActiveC:'Active',sBlockedC:'Blocked',sExpiredC:'Expired',vpn:'VPN blocked',
+ devT:'Devices',devD:'Every device that activated, plus devices you register by Device ID with their own server link.',
+ addDevT:'Add new device',editDevT:'Edit device',devName:'Device name (optional)',devNamePh:'e.g. Living room TV',devNameD:'Helps you recognise the device later in the list.',
+ linkCode:'Linked code',noCode:'No code — use the server link below',customUrl:'Custom server URL',customUrlD:'Optional. An M3U or Xtream get.php link just for this device; it overrides the code’s playlist.',
+ devStatus:'Device status',devStatusD:'Choose the device status',active:'Active',expired:'Expired',blocked:'Blocked',extra:'Extra options',back:'Back',
+ noDevices:'No devices yet.',lastSeen:'Last seen {t}',signOutDev:'Sign out',signedOut:'Device signed out',filtered:'Showing devices of code {c}',clearFilter:'Show all',
+ never:'never',justNow:'just now',mAgo:'{n} min ago',hAgo:'{n} h ago',dAgo:'{n} days ago',unlimited:'Unlimited',
+ setT:'Settings',setD:'What the app shows to customers, and your admin login.',appText:'App messages',announce:'Announcement on the app home screen',announceD:'Leave empty to show nothing.',
+ support:'Support contact (shown under “Contact us”)',supportPh:'WhatsApp +000 000 000 · support@example.com',pwT:'Change password',curPw:'Current password',newPw:'New password (8+ characters)',pwDone:'Password changed',
+ apiT:'Connect the app',apiD:'The app finds the server by itself when it is uploaded next to the api folder. If the app lives elsewhere, put this address in its config.js:',
+ e_net:'Cannot reach the server',e_server:'Server error',e_bad_login:'Wrong username or password',e_rate_limited:'Too many attempts — wait 15 minutes',e_csrf:'Session expired — reload the page',
+ e_bad_setup_key:'Wrong setup key',e_setup_locked:'Setup is locked — change SETUP_KEY first',e_bad_username:'Username: 3–40 letters, digits, . _ -',e_weak_password:'Password must be at least 8 characters',
+ e_bad_code:'Code must be 5 or 6 digits',e_code_taken:'This code already exists',e_bad_device:'Device ID: 6–64 letters, digits or dashes',e_bad_url:'Enter a valid http(s) link',e_bad_xtream:'Fill in the Xtream server, username and password',
+ e_device_taken:'This Device ID is already registered',e_no_free_code:'No free code found — try 6 digits'},
+ar:{panel:'لوحة التحكم',dash:'الرئيسية',codes:'الأكواد',devices:'الأجهزة',settings:'الإعدادات',logout:'تسجيل الخروج',
+ login:'تسجيل الدخول',username:'اسم المستخدم',password:'كلمة المرور',setupT:'إنشاء حساب المدير',setupD:'التشغيل الأول: أدخل مفتاح الإعداد من api/config.php واختر بيانات دخول المدير.',setupKey:'مفتاح الإعداد',
+ lockedT:'الإعداد مقفل',lockedD:'افتح الملف api/config.php على الخادم، وغيّر SETUP_KEY من CHANGE-ME إلى كلمة سرية خاصة بك، ثم أعد تحميل الصفحة.',create:'إنشاء الحساب',
+ cc:'مركز التحكم',dashT:'نظرة عامة',dashD:'التفعيلات والأجهزة والاشتراكات في لمحة.',sCodes:'الأكواد',sActive:'أجهزة نشطة',sExpired:'منتهية',sBlocked:'محظورة',online:'{n} جهاز متصل خلال آخر 24 ساعة',
+ recent:'آخر النشاطات',noRecent:'لم يتصل أي جهاز بعد.',newCode:'إنشاء كود',addDevice:'إضافة جهاز',
+ codesT:'أكواد الوصول السريع',codesD:'أنشئ كوداً من 5–6 أرقام مع مصدر M3U أو Xtream. اختر "عام" لأي جهاز، أو "جهاز محدد" لربطه بمعرّف جهاز واحد.',
+ editCode:'تعديل الكود',listName:'اسم القائمة (مرجع)',listPh:'Premium EU',codeSrc:'مصدر الكود',random:'عشوائي',custom:'مخصص',numCode:'الكود الرقمي',gen:'توليد كود',digits:'{n} أرقام',
+ codeType:'نوع الكود',general:'عام — أي جهاز',generalD:'يعمل على أي جهاز في التطبيق (حتى الحد الأقصى للأجهزة)',specific:'جهاز محدد',specificD:'معرّف الجهاز أدناه فقط يمكنه استخدام هذا الكود',
+ maxDev:'الحد الأقصى للأجهزة',maxDevD:'عدد الأجهزة التي يمكنها استخدام هذا الكود العام.',devId:'معرّف الجهاز (Device ID)',devIdD:'يظهر في التطبيق على شاشة التفعيل وفي الإعدادات.',
+ plSrc:'مصدر القائمة',m3uUrl:'رابط M3U',xtServer:'خادم Xtream',xtUser:'اسم مستخدم Xtream',xtPass:'كلمة مرور Xtream',
+ duration:'مدة الاشتراك',m1:'شهر',m3:'3 أشهر',m6:'6 أشهر',m12:'12 شهراً',unl:'غير محدود',customDate:'تاريخ مخصص',expiresOn:'ينتهي في',
+ blockVpn:'حظر استخدام VPN',blockVpnD:'عند التفعيل، يرفض التطبيق التشغيل أثناء تشغيل VPN أو بروكسي.',codeActive:'الكود مفعّل',codeActiveD:'أوقفه لحظر كل الأجهزة التي تستخدم هذا الكود.',
+ note:'ملاحظة خاصة',save:'حفظ',cancel:'إلغاء',saved:'تم الحفظ',savedCodes:'الأكواد المحفوظة',search:'بحث…',noCodes:'لا توجد أكواد بعد. أنشئ أول كود من النموذج.',
+ copy:'نسخ',copied:'تم النسخ',edit:'تعديل',del:'حذف',sure:'اضغط مرة أخرى',block:'حظر',unblock:'إلغاء الحظر',deleted:'تم الحذف',devCount:'{u}/{m} أجهزة',
+ tGeneral:'عام',tSpecific:'جهاز',sActiveC:'نشط',sBlockedC:'محظور',sExpiredC:'منتهي',vpn:'VPN محظور',
+ devT:'الأجهزة',devD:'كل جهاز قام بالتفعيل، إضافة إلى الأجهزة التي تسجلها بمعرّف الجهاز مع رابط خادم خاص بها.',
+ addDevT:'إضافة جهاز جديد',editDevT:'تعديل الجهاز',devName:'اسم الجهاز (اختياري)',devNamePh:'مثال: تلفاز الصالة',devNameD:'يساعدك على التعرف على الجهاز لاحقاً في القائمة.',
+ linkCode:'الكود المرتبط',noCode:'بدون كود — استخدم رابط الخادم أدناه',customUrl:'رابط خادم مخصص',customUrlD:'اختياري. رابط M3U أو get.php من Xtream لهذا الجهاز فقط، ويحل محل قائمة الكود.',
+ devStatus:'حالة الجهاز',devStatusD:'اختر حالة الجهاز',active:'نشط',expired:'منتهي',blocked:'محظور',extra:'خيارات إضافية',back:'رجوع',
+ noDevices:'لا توجد أجهزة بعد.',lastSeen:'آخر ظهور {t}',signOutDev:'تسجيل خروج',signedOut:'تم تسجيل خروج الجهاز',filtered:'أجهزة الكود {c}',clearFilter:'عرض الكل',
+ never:'أبداً',justNow:'الآن',mAgo:'منذ {n} دقيقة',hAgo:'منذ {n} ساعة',dAgo:'منذ {n} يوم',unlimited:'غير محدود',
+ setT:'الإعدادات',setD:'ما يظهر للعملاء في التطبيق، وبيانات دخولك.',appText:'رسائل التطبيق',announce:'إعلان في الصفحة الرئيسية للتطبيق',announceD:'اتركه فارغاً لعدم عرض شيء.',
+ support:'بيانات الدعم (تظهر تحت "اتصل بنا")',supportPh:'واتساب ‎+000 000 000 · support@example.com',pwT:'تغيير كلمة المرور',curPw:'كلمة المرور الحالية',newPw:'كلمة المرور الجديدة (8 أحرف أو أكثر)',pwDone:'تم تغيير كلمة المرور',
+ apiT:'ربط التطبيق',apiD:'يجد التطبيق الخادم تلقائياً عند رفعه بجانب مجلد api. إذا كان التطبيق في مكان آخر، ضع هذا العنوان في ملف config.js الخاص به:',
+ e_net:'تعذر الوصول إلى الخادم',e_server:'خطأ في الخادم',e_bad_login:'اسم المستخدم أو كلمة المرور غير صحيحة',e_rate_limited:'محاولات كثيرة — انتظر 15 دقيقة',e_csrf:'انتهت الجلسة — أعد تحميل الصفحة',
+ e_bad_setup_key:'مفتاح الإعداد غير صحيح',e_setup_locked:'الإعداد مقفل — غيّر SETUP_KEY أولاً',e_bad_username:'اسم المستخدم: 3–40 حرفاً أو رقماً أو . _ -',e_weak_password:'يجب أن تكون كلمة المرور 8 أحرف على الأقل',
+ e_bad_code:'يجب أن يتكون الكود من 5 أو 6 أرقام',e_code_taken:'هذا الكود موجود بالفعل',e_bad_device:'معرّف الجهاز: 6–64 حرفاً أو رقماً أو شرطة',e_bad_url:'أدخل رابطاً صحيحاً يبدأ بـ http',e_bad_xtream:'أدخل خادم Xtream واسم المستخدم وكلمة المرور',
+ e_device_taken:'معرّف الجهاز هذا مسجل بالفعل',e_no_free_code:'لا يوجد كود متاح — جرّب 6 أرقام'}
+};
+let L=localStorage.getItem('vp_admin_lang')||'en';
+const t=(k,v={})=>(TX[L][k]??TX.en[k]??'').replace(/\{(\w+)\}/g,(_,x)=>v[x]??'');
+window.toggleLang=()=>{L=L==='ar'?'en':'ar';localStorage.setItem('vp_admin_lang',L);applyLang();me?go(view):boot()};
+function applyLang(){document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$('langBtn').textContent=L==='ar'?'EN':'عربي'}
+
+/* ================= auth ================= */
+async function boot(){
+ applyLang();
+ const r=await api('me').catch(()=>null);if(!r)return;
+ csrf=r.csrf;me=r.admin;
+ if(me){$('auth').classList.add('hidden');$('shell').classList.remove('hidden');go(location.hash.slice(1)||'dash');return}
+ $('shell').classList.add('hidden');$('auth').classList.remove('hidden');
+ const head=`<div class="logo"><img src="../icon.svg" alt=""><b>Viora<span>Play</span></b><span style="color:var(--muted)">${t('panel')}</span></div>`;
+ const langB=`<button class="lang" onclick="toggleLang()" style="position:fixed;top:14px;inset-inline-end:14px">${L==='ar'?'EN':'عربي'}</button>`;
+ if(r.setup_locked){$('auth').innerHTML=langB+`<div class="card">${head}<div class="in"><h3 style="margin:6px 0">${t('lockedT')}</h3><p style="color:var(--muted);margin:0">${t('lockedD')}</p></div></div>`;return}
+ $('auth').innerHTML=langB+`<form class="card" id="af">${head}<div class="in">
+  ${r.setup?`<h3 style="margin:0 0 4px">${t('setupT')}</h3><p class="hint" style="margin:0 0 6px">${t('setupD')}</p><label class="l" for="ak">${t('setupKey')}</label><input id="ak" class="field" type="password" autocomplete="off" required>`:''}
+  <label class="l" for="au">${t('username')}</label><input id="au" class="field" autocomplete="username" required>
+  <label class="l" for="ap">${t('password')}</label><input id="ap" class="field" type="password" autocomplete="${r.setup?'new-password':'current-password'}" required>
+  <button class="btn gold wide" style="margin-top:16px">${t(r.setup?'create':'login')}</button></div></form>`;
+ $('af').addEventListener('submit',async e=>{e.preventDefault();const btn=e.target.querySelector('button.gold');btn.disabled=true;
+  try{const j=await api(r.setup?'setup':'login',{key:r.setup?$('ak').value:undefined,username:$('au').value,password:$('ap').value});csrf=j.csrf;me=j.admin;boot()}catch{}btn.disabled=false});
+}
+
+/* ================= shell ================= */
+const NAV=[['dash','dash'],['codes','key'],['devices','phone'],['settings','gear']];
+let view='dash',devFilter=null;
+function navHtml(){return NAV.map(([k,i])=>`<button class="${k===view?'on':''}" onclick="go('${k}')">${ic(i)}${t(k)}</button>`).join('')}
+window.openDrawer=()=>{$('dnav').innerHTML=navHtml()+`<hr><button onclick="logout()">${ic('logout')}${t('logout')}</button>`;$('drawer').classList.remove('hidden')};
+window.closeDrawer=()=>$('drawer').classList.add('hidden');
+window.logout=async()=>{await api('logout',{}).catch(()=>{});me=null;closeDrawer();boot()};
+window.go=v=>{
+ view=NAV.some(n=>n[0]===v)?v:'dash';history.replaceState(null,'','#'+view);closeDrawer();
+ $('tabs').innerHTML=navHtml()+`<button onclick="logout()">${ic('logout')}</button>`;
+ ({dash:renderDash,codes:renderCodes,devices:renderDevices,settings:renderSettings})[view]();window.scrollTo(0,0);
+};
+const intro=(h,p)=>`<section class="intro"><span class="eyebrow">${t('cc')}</span><h2>${h}</h2><p>${p}</p></section>`;
+function twoTap(btn,fn){if(btn.dataset.armed){fn();return}btn.dataset.armed=1;const old=btn.innerHTML;btn.innerHTML=t('sure');setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.innerHTML=old}},3000)}
+window.copyText=(s,btn)=>{navigator.clipboard?.writeText(s).then(()=>toast(t('copied'))).catch(()=>{const r=document.createRange();r.selectNodeContents(btn.closest('.it').querySelector('.big'));getSelection().removeAllRanges();getSelection().addRange(r)})};
+
+/* ================= dashboard ================= */
+async function renderDash(){
+ $('view').innerHTML=intro(t('dashT'),t('dashD'))+'<div class="empty">…</div>';
+ const s=await api('stats').catch(()=>null);if(!s||view!=='dash')return;
+ $('view').innerHTML=intro(t('dashT'),t('dashD'))+`
+ <div class="stats"><div class="stat gold"><b>${s.codes}</b><span>${t('sCodes')}</span></div><div class="stat ok"><b>${s.active}</b><span>${t('sActive')}</span></div>
+  <div class="stat warn"><b>${s.expired}</b><span>${t('sExpired')}</span></div><div class="stat bad"><b>${s.blocked}</b><span>${t('sBlocked')}</span></div></div>
+ <div class="note">${ic('info')}<span>${t('online',{n:s.online})}</span></div>
+ <div class="row" style="margin:0 0 16px"><button class="btn gold" onclick="go('codes')">${ic('plus')}${t('newCode')}</button><button class="btn" onclick="devFilter=null;go('devices')">${ic('phone')}${t('addDevice')}</button></div>
+ <div class="card"><h3>${ic('clock')}${t('recent')}</h3><div class="items">${s.recent.length?s.recent.map(d=>`<div class="it"><div class="top"><div style="flex:1"><div class="nm">${esc(d.name||d.device_id)}</div><div class="sub">${esc(d.device_id)}${d.code?' · '+esc(d.code_name||'')+' '+esc(d.code):''}</div></div>${statusChip(d.status)}</div><div class="sub" style="margin-top:4px">${t('lastSeen',{t:ago(d.last_seen)})} · ${esc(d.ip||'')}</div></div>`).join(''):`<div class="empty">${t('noRecent')}</div>`}</div></div>`;
+}
+const statusChip=s=>`<span class="chip ${s==='active'?'ok':s==='expired'?'warn':'bad'}">${t(s==='active'?'sActiveC':s==='expired'?'sExpiredC':'sBlockedC')}</span>`;
+
+/* ================= codes ================= */
+const DUR=[['m1',30],['m3',90],['m6',180],['m12',365],['unl',0],['customDate',-1]];
+let cf=null;
+const blankCode=()=>({id:0,name:'',code:'',codeSrc:'random',digits:5,type:'general',max_devices:1,device_id:'',source:'m3u',m3u_url:'',xt_server:'',xt_user:'',xt_pass:'',dur:'m1',date:'',block_vpn:0,status:'active',note:''});
+async function renderCodes(){
+ if(!cf){cf=blankCode();genCode(true)}
+ $('view').innerHTML=intro(t('codesT'),t('codesD'))+`<div class="cols"><div class="card" id="cform"></div>
+  <div class="card"><h3>${ic('lock')}${t('savedCodes')}</h3><div class="lhead"><input class="field" id="cq" placeholder="${t('search')}" oninput="loadCodes()"></div><div class="items" id="clist"><div class="empty">…</div></div></div></div>`;
+ drawCodeForm();loadCodes();
+}
+function drawCodeForm(){
+ const f=cf,seg=(k,opts)=>`<div class="seg">${opts.map(([v,l,i])=>`<button type="button" class="${f[k]===v?'on':''}" onclick="cfSet('${k}','${v}')">${i?ic(i):''}${l}</button>`).join('')}</div>`;
+ $('cform').innerHTML=`<h3>${ic(f.id?'edit':'plus')}${t(f.id?'editCode':'newCode')}</h3><div class="in">
+ <label class="l" for="c_name">${t('listName')}</label><input id="c_name" class="field" placeholder="${t('listPh')}" value="${esc(f.name)}" oninput="cf.name=this.value">
+ <label class="l">${t('codeSrc')}</label>${seg('codeSrc',[['random',t('random'),'dice'],['custom',t('custom'),'kbd']])}
+ <label class="l" for="c_code">${t('numCode')}</label><input id="c_code" class="field code-in" inputmode="numeric" maxlength="6" value="${esc(f.code)}" ${f.codeSrc==='random'?'readonly':''} oninput="this.value=this.value.replace(/\\D/g,'').slice(0,6);cf.code=this.value">
+ ${f.codeSrc==='random'?`<div class="row" style="margin-top:10px"><div class="seg" style="flex:0 0 auto;grid-template-columns:auto auto">${[5,6].map(n=>`<button type="button" class="${f.digits===n?'on':''}" onclick="cf.digits=${n};genCode()">${t('digits',{n})}</button>`).join('')}</div><button type="button" class="btn gold" onclick="genCode()">${ic('dice')}${t('gen')}</button></div>`:''}
+ <label class="l">${t('codeType')}</label><div class="opts">
+  <button type="button" class="opt ${f.type==='general'?'on':''}" onclick="cfSet('type','general')"><span class="ico">${ic('globe')}</span><span>${t('general')}<small>${t('generalD')}</small></span></button>
+  <button type="button" class="opt ${f.type==='device'?'on':''}" onclick="cfSet('type','device')"><span class="ico">${ic('phone')}</span><span>${t('specific')}<small>${t('specificD')}</small></span></button></div>
+ ${f.type==='general'?`<label class="l">${t('maxDev')}</label><div class="step"><button type="button" onclick="cf.max_devices=Math.max(1,cf.max_devices-1);$('c_max').value=cf.max_devices" aria-label="-">−</button><input id="c_max" inputmode="numeric" value="${f.max_devices}" oninput="cf.max_devices=Math.max(1,Math.min(9999,parseInt(this.value)||1))"><button type="button" onclick="cf.max_devices=Math.min(9999,cf.max_devices+1);$('c_max').value=cf.max_devices" aria-label="+">+</button></div><div class="hint">${t('maxDevD')}</div>`
+  :`<label class="l" for="c_dev">${t('devId')}</label><input id="c_dev" class="field" style="text-transform:uppercase" placeholder="ABCD-1234-EF56" value="${esc(f.device_id)}" oninput="cf.device_id=this.value"><div class="hint">${t('devIdD')}</div>`}
+ <label class="l">${t('plSrc')}</label>${seg('source',[['m3u','M3U','link'],['xtream','Xtream','key']])}
+ ${f.source==='m3u'?`<input class="field" style="margin-top:8px" inputmode="url" placeholder="https://…" value="${esc(f.m3u_url)}" oninput="cf.m3u_url=this.value" aria-label="${t('m3uUrl')}">`
+  :`<input class="field" style="margin-top:8px" inputmode="url" placeholder="${t('xtServer')} — http://server:8080" value="${esc(f.xt_server)}" oninput="cf.xt_server=this.value" aria-label="${t('xtServer')}">
+    <input class="field" style="margin-top:8px" placeholder="${t('xtUser')}" value="${esc(f.xt_user)}" oninput="cf.xt_user=this.value" autocomplete="off" aria-label="${t('xtUser')}">
+    <input class="field" style="margin-top:8px" placeholder="${t('xtPass')}" value="${esc(f.xt_pass)}" oninput="cf.xt_pass=this.value" autocomplete="off" aria-label="${t('xtPass')}">`}
+ <label class="l" for="c_dur">${t('duration')}</label><select id="c_dur" class="field" onchange="cf.dur=this.value;drawCodeForm()">${DUR.map(([k])=>`<option value="${k}" ${f.dur===k?'selected':''}>${t(k)}</option>`).join('')}</select>
+ ${f.dur==='customDate'?`<label class="l" for="c_date">${t('expiresOn')}</label><input id="c_date" type="date" class="field" value="${esc(f.date)}" onchange="cf.date=this.value">`:''}
+ <button type="button" class="tog" onclick="cf.block_vpn=cf.block_vpn?0:1;drawCodeForm()"><span class="tx"><b>${t('blockVpn')}</b><small>${t('blockVpnD')}</small></span><span class="sw ${f.block_vpn?'on':''}"></span></button>
+ ${f.id?`<button type="button" class="tog" onclick="cf.status=cf.status==='active'?'blocked':'active';drawCodeForm()"><span class="tx"><b>${t('codeActive')}</b><small>${t('codeActiveD')}</small></span><span class="sw ${f.status==='active'?'on':''}"></span></button>`:''}
+ <label class="l" for="c_note">${t('note')}</label><textarea id="c_note" class="field" oninput="cf.note=this.value">${esc(f.note)}</textarea>
+ <div class="row">${f.id?`<button type="button" class="btn" onclick="cf=null;renderCodes()">${t('cancel')}</button>`:''}<button type="button" class="btn gold" id="c_save" onclick="saveCode()">${ic('save')}${t('save')}</button></div></div>`;
+}
+window.cfSet=(k,v)=>{cf[k]=v;if(k==='codeSrc'&&v==='random'&&!cf.id)genCode();drawCodeForm()};
+window.genCode=async quiet=>{try{const j=await api('code_gen',{len:cf.digits});cf.code=j.code;if($('c_code'))$('c_code').value=j.code}catch{}};
+window.saveCode=async()=>{
+ const f=cf,d=DUR.find(x=>x[0]===f.dur)[1];
+ const exp=d>0?Math.floor(Date.now()/1000)+d*86400:d===0?null:endOfDay(f.date);
+ if(d===-1&&!f.date){toast(t('expiresOn'),1);return}
+ $('c_save').disabled=true;
+ try{await api('code_save',{...f,device_id:(f.device_id||'').toUpperCase(),expires_at:exp});toast(t('saved'));cf=null;renderCodes()}catch{$('c_save').disabled=false}
+};
+let codesCache=[];
+window.loadCodes=async()=>{
+ const j=await api('codes',null,'&q='+encodeURIComponent($('cq')?.value||'')).catch(()=>null);if(!j)return;codesCache=j.items;if(!$('clist'))return;
+ const now=Date.now()/1000;
+ $('clist').innerHTML=j.items.length?j.items.map(c=>{const exp=c.expires_at&&c.expires_at<now;return `<div class="it">
+  <div class="top"><div style="flex:1"><div class="nm">${esc(c.name||'—')}</div><div class="big">${esc(c.code)}</div></div><button class="btn sm" onclick="copyText('${esc(c.code)}',this)">${ic('copy')}${t('copy')}</button></div>
+  <div class="chips"><span class="chip ${c.status==='blocked'?'bad':exp?'warn':'ok'}">${t(c.status==='blocked'?'sBlockedC':exp?'sExpiredC':'sActiveC')}</span>
+   <span class="chip">${c.type==='device'?ic('phone')+t('tSpecific'):ic('globe')+t('tGeneral')}</span>
+   ${c.type==='general'?`<span class="chip">${t('devCount',{u:c.used,m:c.max_devices})}</span>`:`<span class="chip">${esc(c.device_id)}</span>`}
+   <span class="chip">${ic('clock')}${fmtDate(c.expires_at)}</span><span class="chip">${c.source==='xtream'?'Xtream':'M3U'}</span>${+c.block_vpn?`<span class="chip warn">${t('vpn')}</span>`:''}</div>
+  ${c.note?`<div class="sub" style="margin-top:6px">${esc(c.note)}</div>`:''}
+  <div class="acts"><button class="btn sm" onclick="editCode(${c.id})">${ic('edit')}${t('edit')}</button><button class="btn sm" onclick="devFilter={id:${c.id},code:'${esc(c.code)}'};go('devices')">${ic('phone')}${t('devices')}</button>
+   <button class="btn sm" onclick="quickCode(${c.id},'${c.status==='blocked'?'active':'blocked'}')">${ic(c.status==='blocked'?'check':'ban')}${t(c.status==='blocked'?'unblock':'block')}</button>
+   <button class="btn sm bad" onclick="twoTap(this,()=>delCode(${c.id}))">${ic('trash')}${t('del')}</button></div></div>`}).join(''):`<div class="empty">${t('noCodes')}</div>`;
+};
+window.editCode=id=>{const c=codesCache.find(x=>x.id===id);if(!c)return;
+ cf={...blankCode(),...c,codeSrc:'custom',device_id:c.device_id||'',m3u_url:c.m3u_url||'',xt_server:c.xt_server||'',xt_user:c.xt_user||'',xt_pass:c.xt_pass||'',note:c.note||'',block_vpn:+c.block_vpn,max_devices:+c.max_devices,
+  dur:c.expires_at?'customDate':'unl',date:dateVal(c.expires_at)};drawCodeForm();$('cform').scrollIntoView({behavior:'smooth'})};
+window.quickCode=async(id,status)=>{const c=codesCache.find(x=>x.id===id);if(!c)return;await api('code_save',{...c,status}).catch(()=>{});loadCodes()};
+window.delCode=async id=>{await api('code_delete',{id}).catch(()=>{});toast(t('deleted'));if(cf&&cf.id===id)cf=null;renderCodes()};
+
+/* ================= devices ================= */
+let df=null,devCache=[];
+const blankDev=()=>({id:0,name:'',device_id:'',code_id:'',custom_url:'',status:'active',block_vpn:0,dur:'unl',date:''});
+async function renderDevices(){
+ if(!df)df=blankDev();
+ $('view').innerHTML=intro(t('devT'),t('devD'))+`<div class="cols"><div class="card" id="dform"></div>
+  <div class="card"><h3>${ic('phone')}${t('devices')}</h3>${devFilter?`<div class="note" style="margin:12px 18px 0">${ic('info')}<span style="flex:1">${t('filtered',{c:esc(devFilter.code)})}</span><button class="btn sm" onclick="devFilter=null;loadDevices()">${t('clearFilter')}</button></div>`:''}
+  <div class="lhead"><input class="field" id="dq" placeholder="${t('search')}" oninput="loadDevices()"></div><div class="items" id="dlist"><div class="empty">…</div></div></div></div>`;
+ if(!codesCache.length){const j=await api('codes').catch(()=>null);if(j)codesCache=j.items}
+ drawDevForm();loadDevices();
+}
+function drawDevForm(){
+ const f=df,st=[['active',t('active'),'check','var(--ok)'],['expired',t('expired'),'clock','var(--warn)'],['blocked',t('blocked'),'ban','var(--bad)']];
+ $('dform').innerHTML=`<h3>${ic(f.id?'edit':'plus')}${t(f.id?'editDevT':'addDevT')}</h3><div class="in">
+ <label class="l" for="d_name">${t('devName')}</label><input id="d_name" class="field" placeholder="${t('devNamePh')}" value="${esc(f.name)}" oninput="df.name=this.value"><div class="hint">${t('devNameD')}</div>
+ <label class="l" for="d_id">${t('devId')}</label><input id="d_id" class="field" style="text-transform:uppercase" placeholder="ABCD-1234-EF56" value="${esc(f.device_id)}" oninput="df.device_id=this.value"><div class="hint">${t('devIdD')}</div>
+ <label class="l" for="d_code">${t('linkCode')}</label><select id="d_code" class="field" onchange="df.code_id=this.value"><option value="">${t('noCode')}</option>${codesCache.map(c=>`<option value="${c.id}" ${String(f.code_id)===String(c.id)?'selected':''}>${esc(c.code)} · ${esc(c.name||'')}</option>`).join('')}</select>
+ <label class="l" for="d_url">${t('customUrl')}</label><input id="d_url" class="field" inputmode="url" placeholder="https://…" value="${esc(f.custom_url)}" oninput="df.custom_url=this.value"><div class="hint">${t('customUrlD')}</div>
+ <label class="l" for="d_dur">${t('duration')}</label><select id="d_dur" class="field" onchange="df.dur=this.value;drawDevForm()">${DUR.map(([k])=>`<option value="${k}" ${f.dur===k?'selected':''}>${t(k)}</option>`).join('')}</select>
+ ${f.dur==='customDate'?`<label class="l" for="d_date">${t('expiresOn')}</label><input id="d_date" type="date" class="field" value="${esc(f.date)}" onchange="df.date=this.value">`:''}
+ <label class="l">${t('devStatus')}</label><div class="hint" style="margin:0 0 8px">${t('devStatusD')}</div><div class="opts">${st.map(([v,l,i,c])=>`<button type="button" class="opt ${f.status===v?'on':''}" style="--c:${c}" onclick="df.status='${v}';drawDevForm()"><span class="ico">${ic(i)}</span>${l}</button>`).join('')}</div>
+ <label class="l">${t('extra')}</label><button type="button" class="tog" style="margin-top:0" onclick="df.block_vpn=df.block_vpn?0:1;drawDevForm()"><span class="tx"><b>${t('blockVpn')}</b><small>${t('blockVpnD')}</small></span><span class="sw ${f.block_vpn?'on':''}"></span></button>
+ <div class="row"><button type="button" class="btn" onclick="df=null;drawDevForm2()">${ic('back')}${t(f.id?'cancel':'back')}</button><button type="button" class="btn gold" id="d_save" onclick="saveDev()">${ic(f.id?'save':'plus')}${t(f.id?'save':'addDevice')}</button></div></div>`;
+}
+window.drawDevForm2=()=>{df=blankDev();drawDevForm()};
+window.saveDev=async()=>{
+ const f=df,d=DUR.find(x=>x[0]===f.dur)[1];
+ if(d===-1&&!f.date){toast(t('expiresOn'),1);return}
+ const exp=d>0?Math.floor(Date.now()/1000)+d*86400:d===0?null:endOfDay(f.date);
+ $('d_save').disabled=true;
+ try{await api('device_save',{...f,device_id:f.device_id.toUpperCase(),expires_at:exp});toast(t('saved'));df=null;renderDevices()}catch{$('d_save').disabled=false}
+};
+window.loadDevices=async()=>{
+ const j=await api('devices',null,'&q='+encodeURIComponent($('dq')?.value||'')+(devFilter?'&code_id='+devFilter.id:'')).catch(()=>null);if(!j||!$('dlist'))return;devCache=j.items;
+ const now=Date.now()/1000;
+ $('dlist').innerHTML=j.items.length?j.items.map(d=>{const st=d.status==='active'&&d.expires_at&&d.expires_at<now?'expired':d.status;return `<div class="it">
+  <div class="top"><div style="flex:1"><div class="nm">${esc(d.name||t('devId'))}</div><div class="sub">${esc(d.device_id)}</div></div>${statusChip(st)}</div>
+  <div class="chips">${d.code?`<span class="chip">${ic('key')}${esc(d.code)}${d.code_name?' · '+esc(d.code_name):''}</span>`:''}${d.custom_url?`<span class="chip">${ic('link')}URL</span>`:''}
+   <span class="chip">${ic('clock')}${fmtDate(d.expires_at)}</span>${+d.block_vpn?`<span class="chip warn">${t('vpn')}</span>`:''}</div>
+  <div class="sub" style="margin-top:6px">${t('lastSeen',{t:ago(d.last_seen)})}${d.ip?' · '+esc(d.ip):''}</div>
+  <div class="acts"><button class="btn sm" onclick="editDev(${d.id})">${ic('edit')}${t('edit')}</button>
+   <button class="btn sm" onclick="devStatus(${d.id},'${d.status==='blocked'?'active':'blocked'}')">${ic(d.status==='blocked'?'check':'ban')}${t(d.status==='blocked'?'unblock':'block')}</button>
+   ${+d.signed_in?`<button class="btn sm" onclick="devSignout(${d.id})">${ic('logout')}${t('signOutDev')}</button>`:''}
+   <button class="btn sm bad" onclick="twoTap(this,()=>delDev(${d.id}))">${ic('trash')}${t('del')}</button></div></div>`}).join(''):`<div class="empty">${t('noDevices')}</div>`;
+};
+window.editDev=id=>{const d=devCache.find(x=>x.id===id);if(!d)return;df={...blankDev(),...d,name:d.name||'',code_id:d.code_id||'',custom_url:d.custom_url||'',block_vpn:+d.block_vpn,dur:d.expires_at?'customDate':'unl',date:dateVal(d.expires_at)};drawDevForm();$('dform').scrollIntoView({behavior:'smooth'})};
+window.devStatus=async(id,status)=>{await api('device_status',{id,status}).catch(()=>{});loadDevices()};
+window.devSignout=async id=>{await api('device_signout',{id}).catch(()=>{});toast(t('signedOut'));loadDevices()};
+window.delDev=async id=>{await api('device_delete',{id}).catch(()=>{});toast(t('deleted'));loadDevices()};
+
+/* ================= settings ================= */
+async function renderSettings(){
+ const s=await api('settings').catch(()=>null);if(!s||view!=='settings')return;
+ const apiUrl=new URL('../api/',location.href).href;
+ $('view').innerHTML=intro(t('setT'),t('setD'))+`<div class="cols">
+ <div class="card"><h3>${ic('info')}${t('appText')}</h3><div class="in">
+  <label class="l" for="s_ann">${t('announce')}</label><textarea id="s_ann" class="field">${esc(s.announcement)}</textarea><div class="hint">${t('announceD')}</div>
+  <label class="l" for="s_sup">${t('support')}</label><input id="s_sup" class="field" placeholder="${t('supportPh')}" value="${esc(s.support)}">
+  <button class="btn gold wide" style="margin-top:16px" onclick="saveSet(this)">${ic('save')}${t('save')}</button></div></div>
+ <div style="display:flex;flex-direction:column;gap:16px">
+ <div class="card"><h3>${ic('lock')}${t('pwT')}</h3><div class="in">
+  <label class="l" for="p_cur">${t('curPw')}</label><input id="p_cur" type="password" class="field" autocomplete="current-password">
+  <label class="l" for="p_new">${t('newPw')}</label><input id="p_new" type="password" class="field" autocomplete="new-password">
+  <button class="btn wide" style="margin-top:16px" onclick="savePw(this)">${ic('save')}${t('save')}</button></div></div>
+ <div class="card"><h3>${ic('link')}${t('apiT')}</h3><div class="in"><p style="margin:0;color:var(--muted)">${t('apiD')}</p>
+  <div class="it" style="padding:10px 0 0;border:0"><code class="big" style="font-size:15px;letter-spacing:0;overflow-wrap:anywhere">${esc(apiUrl)}</code></div>
+  <button class="btn sm" style="margin-top:8px" onclick="copyText('${esc(apiUrl)}',this)">${ic('copy')}${t('copy')}</button></div></div></div></div>`;
+}
+window.saveSet=async b=>{b.disabled=true;await api('settings_save',{announcement:$('s_ann').value,support:$('s_sup').value}).then(()=>toast(t('saved'))).catch(()=>{});b.disabled=false};
+window.savePw=async b=>{b.disabled=true;await api('password',{current:$('p_cur').value,new:$('p_new').value}).then(()=>{toast(t('pwDone'));$('p_cur').value=$('p_new').value=''}).catch(()=>{});b.disabled=false};
+
+window.twoTap=twoTap;
+paint();boot();
+</script>
+</body>
+</html>
