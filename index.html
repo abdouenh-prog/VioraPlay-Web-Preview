@@ -83,7 +83,7 @@ textarea.field{min-height:110px;resize:vertical;font-family:ui-monospace,monospa
   <div class="logo">Viora<span>Play</span></div>
   <p>Enter your activation code to start watching.</p>
   <input id="code" class="field" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Activation code (5–6 digits)" value="12345">
-  <button class="primary" type="button" onclick="activate()">Activate</button>
+  <button class="primary" id="activateBtn" type="button" onclick="activate()">Activate</button>
   <div class="demo">Preview mode — any 5 or 6 digit code works.</div>
  </div>
 </div>
@@ -174,15 +174,20 @@ textarea.field{min-height:110px;resize:vertical;font-family:ui-monospace,monospa
    <div class="stat"><span>Channels loaded</span><span id="setCount"></span></div>
   </div>
   <div class="card">
-   <h3>Load M3U playlist</h3>
-   <p class="small">Paste a playlist URL, upload a .m3u file, or paste its contents. Channels replace the demo list.</p>
+   <h3>Channel server</h3>
+   <p class="small" style="word-break:break-all">Channels load from<br>https://iptv-org.github.io/iptv/index.m3u</p>
+   <button class="primary" onclick="syncPlaylist()">↻ Refresh channels</button>
+  </div>
+  <div class="card">
+   <h3>Import your own playlist</h3>
+   <p class="small">Paste a playlist URL, upload a .m3u file, or paste its contents. It replaces the server channels until you switch back.</p>
    <input id="m3uUrl" class="field" placeholder="https://example.com/playlist.m3u">
    <button class="primary" onclick="loadM3UUrl()">Load from URL</button>
    <input id="m3uFile" type="file" accept=".m3u,.m3u8,audio/x-mpegurl,application/x-mpegurl,text/plain" class="hidden" onchange="loadM3UFile(this.files[0])">
    <button class="secondary" onclick="m3uFile.click()">Upload .m3u file</button>
    <textarea id="m3uText" class="field" placeholder="#EXTM3U&#10;#EXTINF:-1 group-title=&quot;News&quot;,My Channel&#10;https://…/stream.m3u8"></textarea>
    <button class="secondary" onclick="loadM3UText(m3uText.value)">Use pasted playlist</button>
-   <button class="secondary" onclick="resetPlaylist()">Restore demo channels</button>
+   <button class="secondary" onclick="resetPlaylist()">Use server channels again</button>
   </div>
   <div class="card">
    <h3>Data</h3>
@@ -260,11 +265,37 @@ function buildCatalog(){
   episodes:eps.map((u,i)=>({id:'s-'+slug(t)+'-e'+(i+1),type:'episode',name:`${t} · Episode ${i+1}`,group:'Episode',meta:`Season 1 · Episode ${i+1}`,url:u,parent:'s-'+slug(t)}))});
  Object.values(catalog).forEach(x=>x.episodes&&x.episodes.forEach(e=>catalog[e.id]=e));
 }
+/* Channels come from the server playlist; a manually imported playlist overrides it. */
+const PLAYLIST_URL='https://iptv-org.github.io/iptv/index.m3u';
+let remote=null;
+function cachedRemote(){try{const c=JSON.parse(localStorage.getItem('vp_remote')||'null');return c&&c.map(([name,group,logo,url])=>({name,group,logo,url}))}catch{return null}}
 function loadLive(){
  const custom=store.get('playlist',null);
- live=(custom&&custom.length?custom:DEMO_LIVE.map(([n,g,u])=>({name:n,group:g,url:u}))).map((x,i)=>({
-  id:'l-'+i+'-'+slug(x.name),type:'live',name:x.name,group:x.group||'Uncategorized',meta:(x.group||'Live')+' · Live',url:x.url,logo:x.logo||''}));
+ const src=custom&&custom.length?custom:remote&&remote.length?remote:cachedRemote()||DEMO_LIVE.map(([n,g,u])=>({name:n,group:g,url:u}));
+ const seen=new Set();live=[];
+ for(const x of src){
+  if(seen.has(x.url))continue;seen.add(x.url);
+  live.push({id:'l-'+hash(x.url).toString(36),type:'live',name:x.name,group:x.group||'Other',meta:(x.group||'Live')+' · Live',url:x.url,logo:x.logo||''});
+ }
  buildCatalog();
+}
+async function syncPlaylist(quiet){
+ if(!quiet)toast('Connecting to channel server…');
+ try{
+  const r=await fetch(PLAYLIST_URL,{cache:'no-cache'});if(!r.ok)throw new Error(r.status);
+  let list=parseM3U(await r.text());
+  // An https page cannot play http streams (the browser blocks mixed content).
+  if(location.protocol==='https:')list=list.filter(x=>/^https:/i.test(x.url));
+  if(!list.length)throw new Error('empty');
+  remote=list;
+  try{localStorage.setItem('vp_remote',JSON.stringify(list.map(x=>[x.name,x.group,x.logo,x.url])))}catch{try{localStorage.removeItem('vp_remote')}catch{}}
+  loadLive();render();
+  if(!quiet)toast(store.get('playlist',null)?'Server channels updated (your imported playlist is in use)':`${live.length.toLocaleString()} channels loaded`);
+  return true;
+ }catch(e){
+  if(!quiet)toast(cachedRemote()?'Could not reach the channel server — showing saved channels':'Could not reach the channel server — showing demo channels');
+  return false;
+ }
 }
 
 /* ---------- State ---------- */
@@ -274,10 +305,16 @@ let current=null, lastSection='home', liveFilter='All', hls=null;
 /* ---------- Activation ---------- */
 document.getElementById('code').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();activate()}});
 document.getElementById('code').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)});
-function activate(){
- const c=document.getElementById('code').value.trim();
+async function activate(){
+ const c=document.getElementById('code').value.trim(),btn=document.getElementById('activateBtn');
  if(!/^\d{5,6}$/.test(c)){toast('Enter a 5 or 6 digit activation code');document.getElementById('code').focus();return}
- store.set('code',c);enterApp();toast('Activated — enjoy!');
+ if(btn.disabled)return;
+ btn.disabled=true;btn.textContent='Connecting… loading channels';
+ store.set('code',c);
+ await syncPlaylist(true);
+ btn.disabled=false;btn.textContent='Activate';
+ enterApp();
+ toast(remote?`Activated — ${live.length.toLocaleString()} channels loaded`:'Activated — channel server unreachable, showing '+(cachedRemote()?'saved':'demo')+' channels');
 }
 function enterApp(){
  document.getElementById('login').classList.add('hidden');
@@ -311,7 +348,7 @@ const byType=t=>Object.values(catalog).filter(x=>x.type===t);
 function render(){
  const hour=new Date().getHours();
  greet.textContent=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
- heroText.textContent=`${live.length} channels, ${MOVIES.length} movies and ${SERIES.length} series ready to watch.`;
+ heroText.textContent=`${live.length.toLocaleString()} channels, ${MOVIES.length} movies and ${SERIES.length} series ready to watch.`;
  homeLive.innerHTML=live.slice(0,4).map(card).join('');
  homeMovies.innerHTML=byType('movie').slice(0,4).map(card).join('');
  const recent=hist.map(h=>catalog[h]).filter(Boolean).slice(0,3);
@@ -322,15 +359,15 @@ function render(){
  seriesGrid.innerHTML=byType('series').map(card).join('');
  const f=favs.map(id=>catalog[id]).filter(Boolean);
  favList.innerHTML=f.length?f.map(x=>row(x)).join(''):'<div class="empty">No favorites yet.<br>Tap ♡ on any channel or title to save it here.</div>';
- setCode.textContent=store.get('code','—');setCount.textContent=live.length;
+ setCode.textContent=store.get('code','—');setCount.textContent=live.length.toLocaleString();
 }
 function renderLive(){
  const groups=['All',...new Set(live.map(x=>x.group))];
  if(!groups.includes(liveFilter))liveFilter='All';
  liveChips.innerHTML=groups.map(g=>`<button class="chip ${g===liveFilter?'active':''}" onclick="liveFilter=this.dataset.g;renderLive()" data-g="${esc(g)}">${esc(g)}</button>`).join('');
  const list=live.filter(x=>liveFilter==='All'||x.group===liveFilter);
- liveCount.textContent=`${list.length} channel${list.length===1?'':'s'}`;
- liveList.innerHTML=list.slice(0,500).map(x=>row(x)).join('')||'<div class="empty">No channels.</div>';
+ liveCount.textContent=`${list.length.toLocaleString()} channel${list.length===1?'':'s'}`;
+ liveList.innerHTML=(list.slice(0,300).map(x=>row(x)).join('')||'<div class="empty">No channels.</div>')+(list.length>300?`<div class="empty">Showing 300 of ${list.length.toLocaleString()}. Pick a category above or use search to find more.</div>`:'');
 }
 
 /* ---------- Navigation ---------- */
@@ -428,7 +465,8 @@ function parseM3U(text){
   if(l.startsWith('#EXTINF')){
    const attr=k=>(l.match(new RegExp(k+'="([^"]*)"','i'))||[])[1]||'';
    const comma=l.lastIndexOf(',');
-   info={name:(comma>-1?l.slice(comma+1):'').trim()||attr('tvg-name')||'Channel',group:attr('group-title')||'Uncategorized',logo:attr('tvg-logo')};
+   const g=(attr('group-title').split(';')[0]||'').trim();
+   info={name:(comma>-1?l.slice(comma+1):'').trim()||attr('tvg-name')||'Channel',group:!g||/^undefined$/i.test(g)?'Other':g,logo:attr('tvg-logo')};
   }else if(l&&!l.startsWith('#')){
    if(/^https?:\/\//i.test(l))out.push({...(info||{name:'Channel '+(out.length+1),group:'Uncategorized',logo:''}),url:l});
    info=null;
@@ -449,13 +487,13 @@ async function loadM3UUrl(){
  catch{toast('Could not download (the server may block browser access). Try uploading the file.')}
 }
 function loadM3UFile(f){if(!f)return;const r=new FileReader();r.onload=()=>loadM3UText(r.result);r.readAsText(f);m3uFile.value=''}
-function resetPlaylist(){store.del('playlist');loadLive();liveFilter='All';render();toast('Demo channels restored')}
+function resetPlaylist(){store.del('playlist');liveFilter='All';loadLive();render();syncPlaylist()}
 
 /* ---------- Toast ---------- */
 function toast(t){const e=document.getElementById('toast');if(!t){e.style.display='none';return}e.textContent=t;e.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>e.style.display='none',2200)}
 
 /* ---------- Boot ---------- */
-if(store.get('code',null))enterApp();
+if(store.get('code',null)){enterApp();syncPlaylist(true)}
 try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch{}
 </script>
 </body>
