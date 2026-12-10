@@ -79,13 +79,13 @@ textarea.field{min-height:110px;resize:vertical;font-family:ui-monospace,monospa
 
 <!-- Activation -->
 <div id="login" class="login">
- <form class="loginbox" onsubmit="event.preventDefault();activate()">
+ <div class="loginbox">
   <div class="logo">Viora<span>Play</span></div>
   <p>Enter your activation code to start watching.</p>
   <input id="code" class="field" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Activation code (5–6 digits)" value="12345">
-  <button class="primary" type="submit">Activate</button>
+  <button class="primary" type="button" onclick="activate()">Activate</button>
   <div class="demo">Preview mode — any 5 or 6 digit code works.</div>
- </form>
+ </div>
 </div>
 
 <div id="app" class="app hidden">
@@ -272,6 +272,7 @@ let favs=store.get("favs",[]), hist=store.get("history",[]);
 let current=null, lastSection='home', liveFilter='All', hls=null;
 
 /* ---------- Activation ---------- */
+document.getElementById('code').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();activate()}});
 document.getElementById('code').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)});
 function activate(){
  const c=document.getElementById('code').value.trim();
