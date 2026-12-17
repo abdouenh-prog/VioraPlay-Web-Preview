@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a0a0c">
+<meta name="theme-color" content="#071015">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,29 +12,31 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Cairo:wght@400;600;700;800&display=swap">
 <title>VioraPlay</title>
 <style>
 /* VOICE: a premium night-time TV app, confident and cinematic.
    IDEA: a phone held upright like a remote: posters in a glowing gold-lit cinema lobby.
    PICTURE: poster walls and rails, a featured hero, a player with big gold controls.
-   COLOUR and TYPE: near-black ground, gold accent (themes swap it), Cairo for Arabic and Latin.
+   COLOUR and TYPE: night-teal ground, lime-to-green accent (themes swap it), Outfit for Latin, Cairo for Arabic.
    LAYOUT: one portrait column (max 480px), sticky header, bottom tab bar, sheets for choices. */
-:root{--bg:#0a0a0c;--panel:#151519;--panel2:#1d1d23;--line:#2a2a32;--ink:#f4f4f6;--muted:#9a9aa6;--acc:#f5c542;--acc2:#e0981c;--on:#151515;--glow:rgba(245,197,66,.16)}
-:root[data-th=netflix]{--bg:#0b0b0b;--acc:#e50914;--acc2:#a10710;--on:#fff;--glow:rgba(229,9,20,.18)}
+:root{--bg:#071015;--panel:#0d191e;--panel2:#122229;--line:#1d3038;--ink:#eef6f3;--muted:#8ea4a7;--acc:#c6f25b;--acc2:#5fdc8f;--on:#06170d;--glow:rgba(95,220,143,.15)}
+:root[data-th=gold]{--bg:#0a0a0c;--panel:#151519;--panel2:#1d1d23;--line:#2a2a32;--ink:#f4f4f6;--muted:#9a9aa6;--acc:#f5c542;--acc2:#e0981c;--on:#151515;--glow:rgba(245,197,66,.16)}
+:root[data-th=netflix]{--bg:#0b0b0b;--panel:#151519;--panel2:#1d1d23;--line:#2a2a32;--muted:#9a9aa6;--acc:#e50914;--acc2:#a10710;--on:#fff;--glow:rgba(229,9,20,.18)}
 :root[data-th=ramadan]{--bg:#06110d;--panel:#0f1c17;--panel2:#15261f;--line:#21372d;--acc:#e3bd62;--acc2:#1f9a63;--on:#10140f;--glow:rgba(31,154,99,.2)}
 :root[data-th=sports]{--bg:#061019;--panel:#0d1a26;--panel2:#132333;--line:#1e3346;--acc:#3ddc84;--acc2:#1b8bff;--on:#061019;--glow:rgba(27,139,255,.2)}
 :root[data-th=halloween]{--bg:#0d0911;--panel:#17111d;--panel2:#201828;--line:#30243a;--acc:#ff8a1f;--acc2:#8b3dff;--on:#140c05;--glow:rgba(139,61,255,.2)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
-body{margin:0;background:radial-gradient(120% 50% at 50% -8%,var(--glow),transparent 62%) var(--bg) fixed;color:var(--ink);font:15px/1.5 Cairo,-apple-system,"Segoe UI",sans-serif;min-height:100vh;overflow-x:clip}
+[dir=rtl] body{font-family:Cairo,Outfit,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:radial-gradient(120% 50% at 50% -8%,var(--glow),transparent 62%) var(--bg) fixed;color:var(--ink);font:15px/1.5 Outfit,Cairo,-apple-system,"Segoe UI",sans-serif;min-height:100vh;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 svg.i{width:22px;height:22px;flex:none;display:block}
 [dir=rtl] .flip{transform:scaleX(-1)}
 .hidden{display:none!important}
-.app{max-width:480px;margin:auto;min-height:100vh;position:relative;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+.app{max-width:480px;margin:auto;min-height:100vh;position:relative;padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 .app.playing{padding-bottom:0}
 .pad{padding:0 16px}
 /* header */
@@ -161,7 +163,7 @@ input[type=range]{pointer-events:auto;flex:1;accent-color:var(--acc);height:28px
 .sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:inset-inline-start .2s}
 .sw.on{background:var(--acc)}
 .sw.on::after{inset-inline-start:23px}
-.tgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
+.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
 .tb{min-height:64px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px;font-weight:600;padding:4px}
 .tb i{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--a),var(--b))}
 .tb.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
@@ -174,9 +176,11 @@ textarea.field{min-height:96px;font-family:ui-monospace,monospace;font-size:13px
 .small{color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
 .ver{text-align:center;color:var(--muted);font-size:12px;margin:10px 0 20px}
 /* nav */
-.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(480px,100%);z-index:9;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:8px 4px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line)}
-.nav button{border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;min-height:48px;justify-content:center}
-.nav button.on{color:var(--acc)}
+.nav{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(464px,calc(100% - 20px));z-index:9;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding:6px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 80%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 14px 40px #0008}
+@media(min-width:900px){.nav{top:calc(12px + env(safe-area-inset-top));bottom:auto;width:auto;display:flex;padding:6px}.nav button{flex-direction:row!important;font-size:14px!important;padding:0 16px;gap:8px!important}.app{padding-top:76px;padding-bottom:24px}.hdr{top:76px}.toast{top:calc(84px + env(safe-area-inset-top))}}
+.nav button{border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:600;min-height:50px;justify-content:center;border-radius:999px;white-space:nowrap;transition:color .15s,background .15s}
+.nav button.on{color:var(--ink);background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line)}
+.nav button.on svg{color:var(--acc)}
 .app.playing .nav{display:none}
 /* login */
 .login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;max-width:440px;margin:auto}
@@ -375,7 +379,7 @@ actTitle:'Enter your activation code to start watching',activate:'Activate',conn
  emptyFav:'Nothing saved yet. Tap the heart on any channel or title.',channels:'Channels',
  account:'Account',active:'Active',expires:'Expires {d}',code:'Code',signOut:'Sign out',tapAgain:'Tap again to sign out',
  prefs:'Settings',language:'Language',player:'Video player',pHls:'Advanced player (HLS)',pNative:'Native player',theme:'App theme',
- th_original:'Original',th_netflix:'Cinema',th_ramadan:'Ramadan',th_sports:'Sports',th_halloween:'Halloween',
+ th_original:'Original',th_gold:'Gold',th_netflix:'Cinema',th_ramadan:'Ramadan',th_sports:'Sports',th_halloween:'Halloween',
  autoNext:'Auto play next',autoNextD:'Start the next episode or movie automatically',
  parental:'Parental control',parentalOn:'Enable parental control',parentalD:'Lock adult categories and hide them with a PIN.',
  setPin:'Choose a 4-digit PIN',enterPin:'Enter your PIN',wrongPin:'Wrong PIN',pinShort:'The PIN must be 4 digits',save:'Save',cancel:'Cancel',
@@ -411,7 +415,7 @@ actTitle:'أدخل كود التفعيل لبدء المشاهدة',activate:'ت
  emptyFav:'لا شيء محفوظ بعد. اضغط على القلب في أي قناة أو عنوان.',channels:'القنوات',
  account:'الحساب',active:'نشط',expires:'ينتهي في {d}',code:'الكود',signOut:'تسجيل الخروج',tapAgain:'اضغط مرة أخرى للخروج',
  prefs:'الإعدادات',language:'اللغة',player:'مشغل الفيديو',pHls:'المشغل المتقدم (HLS)',pNative:'المشغل الأصلي',theme:'مظهر التطبيق',
- th_original:'الأصلي',th_netflix:'سينما',th_ramadan:'رمضان',th_sports:'رياضة',th_halloween:'هالوين',
+ th_original:'الأصلي',th_gold:'ذهبي',th_netflix:'سينما',th_ramadan:'رمضان',th_sports:'رياضة',th_halloween:'هالوين',
  autoNext:'تشغيل التالي تلقائياً',autoNextD:'بدء الحلقة أو الفيلم التالي تلقائياً',
  parental:'الرقابة الأبوية',parentalOn:'تفعيل الرقابة الأبوية',parentalD:'قفل أقسام البالغين وإخفاؤها برمز PIN.',
  setPin:'اختر رمز PIN من 4 أرقام',enterPin:'أدخل رمز PIN',wrongPin:'رمز PIN غير صحيح',pinShort:'يجب أن يتكون الرمز من 4 أرقام',save:'حفظ',cancel:'إلغاء',
@@ -754,7 +758,7 @@ function renderDetails(){
 }
 
 /* ================= Settings ================= */
-const THEMES=[['original','#f5c542','#e0981c'],['netflix','#e50914','#4a0004'],['ramadan','#e3bd62','#1f9a63'],['sports','#3ddc84','#1b8bff'],['halloween','#ff8a1f','#8b3dff']];
+const THEMES=[['original','#c6f25b','#5fdc8f'],['gold','#f5c542','#e0981c'],['netflix','#e50914','#4a0004'],['ramadan','#e3bd62','#1f9a63'],['sports','#3ddc84','#1b8bff'],['halloween','#ff8a1f','#8b3dff']];
 function renderSettings(){
  const exp=acct&&acct.expires_at?new Date(acct.expires_at*1000).toLocaleDateString(S.lang==='ar'?'ar':'en',{day:'numeric',month:'short',year:'numeric'}):t('never');
  const sw=(on,fn,label,sub,icon)=>`<button class="srow" onclick="${fn}"><span class="ico">${ic(icon)}</span><span class="tx"><b>${label}</b>${sub?`<small>${sub}</small>`:''}</span><span class="sw ${on?'on':''}"></span></button>`;

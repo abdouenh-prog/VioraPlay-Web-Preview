@@ -57,11 +57,11 @@ case 'stats':
     'expired' => (int)q("SELECT COUNT(*) FROM devices WHERE status='expired' OR (expires_at IS NOT NULL AND expires_at<=?)", [$now])->fetchColumn(),
     'blocked' => (int)q("SELECT COUNT(*) FROM devices WHERE status='blocked'")->fetchColumn(),
     'online' => (int)q('SELECT COUNT(*) FROM devices WHERE last_seen>?', [$now - 86400])->fetchColumn(),
-    'recent' => q('SELECT d.id,d.device_id,d.name,d.status,d.last_seen,d.ip,c.name AS code_name,c.code FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE d.last_seen IS NOT NULL ORDER BY d.last_seen DESC LIMIT 8')->fetchAll()]);
+    'recent' => ints(q('SELECT d.id,d.device_id,d.name,d.status,d.last_seen,d.ip,c.name AS code_name,c.code FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE d.last_seen IS NOT NULL ORDER BY d.last_seen DESC LIMIT 8')->fetchAll())]);
 
 case 'codes':
   $like = '%' . ($_GET['q'] ?? '') . '%';
-  json_out(['ok' => true, 'items' => q("SELECT c.*, (SELECT COUNT(*) FROM devices d WHERE d.code_id=c.id AND d.status!='blocked') AS used FROM codes c WHERE c.name LIKE ? OR c.code LIKE ? OR IFNULL(c.device_id,'') LIKE ? ORDER BY c.id DESC LIMIT 500", [$like, $like, $like])->fetchAll()]);
+  json_out(['ok' => true, 'items' => ints(q("SELECT c.*, (SELECT COUNT(*) FROM devices d WHERE d.code_id=c.id AND d.status!='blocked') AS used FROM codes c WHERE c.name LIKE ? OR c.code LIKE ? OR IFNULL(c.device_id,'') LIKE ? ORDER BY c.id DESC LIMIT 500", [$like, $like, $like])->fetchAll())]);
 
 case 'code_gen':
   $len = ((int)($b['len'] ?? 5)) === 6 ? 6 : 5;
@@ -96,7 +96,7 @@ case 'code_delete':
 case 'devices':
   $like = '%' . ($_GET['q'] ?? '') . '%';
   $cid = (int)($_GET['code_id'] ?? 0);
-  json_out(['ok' => true, 'items' => q('SELECT d.id,d.device_id,d.name,d.code_id,d.status,d.custom_url,d.block_vpn,d.expires_at,d.ip,d.user_agent,d.last_seen,d.activated_at,d.created_at,(d.token IS NOT NULL) AS signed_in,c.name AS code_name,c.code FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE (d.name LIKE ? OR d.device_id LIKE ? OR IFNULL(c.code,\'\') LIKE ?)' . ($cid ? ' AND d.code_id=' . $cid : '') . ' ORDER BY d.id DESC LIMIT 1000', [$like, $like, $like])->fetchAll()]);
+  json_out(['ok' => true, 'items' => ints(q('SELECT d.id,d.device_id,d.name,d.code_id,d.status,d.custom_url,d.block_vpn,d.expires_at,d.ip,d.user_agent,d.last_seen,d.activated_at,d.created_at,(d.token IS NOT NULL) AS signed_in,c.name AS code_name,c.code FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE (d.name LIKE ? OR d.device_id LIKE ? OR IFNULL(c.code,\'\') LIKE ?)' . ($cid ? ' AND d.code_id=' . $cid : '') . ' ORDER BY d.id DESC LIMIT 1000', [$like, $like, $like])->fetchAll())]);
 
 case 'device_save':
   $id = (int)($b['id'] ?? 0);

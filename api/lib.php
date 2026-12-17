@@ -8,7 +8,7 @@ function db(): PDO {
   $dir = dirname(DB_PATH);
   if (!is_dir($dir)) mkdir($dir, 0770, true);
   $pdo = new PDO('sqlite:' . DB_PATH, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
-  $pdo->exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
+  $pdo->exec('PRAGMA journal_mode=DELETE; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
   $pdo->exec(<<<SQL
 CREATE TABLE IF NOT EXISTS admins(id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL, pass_hash TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS codes(
@@ -30,6 +30,13 @@ CREATE INDEX IF NOT EXISTS hits_k ON hits(k, at);
 CREATE TABLE IF NOT EXISTS vpn_cache(ip TEXT PRIMARY KEY, vpn INTEGER NOT NULL, at INTEGER NOT NULL);
 SQL);
   return $pdo;
+}
+
+/* Older PHP (<8.1) returns every SQLite value as a string: cast the numeric columns back. */
+function ints(array $rows): array {
+  $k = ['id','max_devices','used','expires_at','block_vpn','code_id','last_seen','activated_at','created_at','signed_in'];
+  foreach ($rows as &$r) foreach ($k as $c) if (isset($r[$c]) && is_numeric($r[$c])) $r[$c] = (int)$r[$c];
+  return $rows;
 }
 
 function q(string $sql, array $p = []): PDOStatement { $s = db()->prepare($sql); $s->execute($p); return $s; }
