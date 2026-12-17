@@ -206,6 +206,7 @@ function account_payload(array $device, ?array $code): array {
     'announcement' => setting('announcement'),
     'support' => setting('support'),
     'ad_free' => (int)($code['ad_free'] ?? 0),
+    'code_id' => (int)($code['id'] ?? 0),
   ];
 }
 
