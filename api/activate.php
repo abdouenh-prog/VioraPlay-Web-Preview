@@ -9,7 +9,10 @@ $code = preg_replace('/\D/', '', (string)($b['code'] ?? ''));
 $devId = strtoupper(trim((string)($b['device_id'] ?? '')));
 $devName = mb_substr(trim((string)($b['device_name'] ?? '')), 0, 80);
 if (!valid_device_id($devId)) fail('bad_device');
-if (!rate_ok('act:' . client_ip(), ACTIVATE_LIMIT, 900)) fail('rate_limited', 429);
+$ver = mb_substr(trim((string)($b['version'] ?? '')), 0, 20);
+$platform = mb_substr(trim((string)($b['platform'] ?? '')), 0, 40);
+if (ip_blocked(client_ip())) fail('ip_blocked', 403);
+if (!rate_ok('act:' . client_ip(), max(1, cfg_int('act_limit')), 900)) fail('rate_limited', 429);
 
 $pdo = db();
 $pdo->beginTransaction();
@@ -36,6 +39,8 @@ try {
     }
   } elseif (!$device) {
     $pdo->rollBack(); fail('device_unknown');
+  } elseif (cfg()['allow_device_activation'] !== '1') {
+    $pdo->rollBack(); fail('device_activation_off');
   }
 
   $device = q('SELECT * FROM devices WHERE device_id=?', [$devId])->fetch();
@@ -43,8 +48,8 @@ try {
   if (!$ok) { $pdo->rollBack(); fail($err, 403); }
 
   $token = $device['token'] ?: bin2hex(random_bytes(32));
-  q('UPDATE devices SET token=?, ip=?, user_agent=?, last_seen=?, activated_at=COALESCE(activated_at,?), name=CASE WHEN name=\'\' THEN ? ELSE name END WHERE id=?',
-    [$token, client_ip(), mb_substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 250), time(), time(), $devName, $device['id']]);
+  q('UPDATE devices SET token=?, ip=?, user_agent=?, last_seen=?, activated_at=COALESCE(activated_at,?), name=CASE WHEN name=\'\' THEN ? ELSE name END, app_version=?, platform=? WHERE id=?',
+    [$token, client_ip(), mb_substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 250), time(), time(), $devName, $ver ?: null, $platform ?: null, $device['id']]);
   $pdo->commit();
 } catch (Throwable $e) {
   if ($pdo->inTransaction()) $pdo->rollBack();
@@ -53,4 +58,4 @@ try {
 }
 $device = q('SELECT * FROM devices WHERE device_id=?', [$devId])->fetch();
 [, , $device, $code] = access_state($device);
-json_out(account_payload($device, $code));
+json_out(account_payload($device, $code) + ['config' => app_config($device, $code)]);
