@@ -58,6 +58,10 @@ svg.i{width:22px;height:22px;flex:none;display:block}
 .lring img{width:64px;height:64px;animation:beat 1.6s ease-in-out infinite}
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes beat{50%{transform:scale(.88);opacity:.8}}
 .lov b{font-size:19px}.lov small{color:var(--muted);font-size:14px;min-height:1.2em}
+.renew{display:flex;align-items:center;gap:12px;margin:0 16px 16px;padding:12px 12px 12px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);background:color-mix(in srgb,var(--acc) 10%,var(--panel))}
+.renew>svg{width:26px;height:26px;color:var(--acc);flex:none}.renew>div{flex:1;min-width:0}.renew b{display:block;font-size:14.5px}.renew span{font-size:12.5px;color:var(--muted)}.renew .btn{min-height:40px;padding:0 16px;flex:none}
+.lpct{font-size:34px;font-weight:800;color:var(--acc);font-variant-numeric:tabular-nums;line-height:1}.lpct.hidden{display:none}
+.lbar.pc i{animation:none;transition:width .25s}
 .lbar{width:min(260px,70vw);height:4px;border-radius:4px;background:#ffffff14;overflow:hidden;margin-top:8px}
 .lbar i{display:block;height:100%;width:40%;border-radius:4px;background:var(--acc);animation:slide 1.3s ease-in-out infinite}
 @keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
@@ -164,7 +168,17 @@ svg.i{width:22px;height:22px;flex:none;display:block}
 .dhero{margin:0 16px;border-radius:20px;overflow:hidden;position:relative;aspect-ratio:16/10;border:1px solid var(--line);background:radial-gradient(70% 80% at 80% 15%,var(--c2),transparent 70%),linear-gradient(160deg,var(--c1),#08080a 80%);display:flex;align-items:flex-end;padding:16px}
 .dhero::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,#000b)}
 .dhero h2{position:relative;z-index:1;margin:0;font-size:30px;line-height:1.05;font-weight:800}
-.desc{color:#cfcfd6;margin:12px 16px 0;max-width:62ch}
+.desc{color:#cfcfd6;margin:4px 16px 0;max-width:62ch;line-height:1.65}
+.dhero.img{background-size:cover;background-position:center 20%}
+.dpost{position:absolute;z-index:1;right:14px;bottom:14px;width:86px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;box-shadow:0 10px 30px #000c;border:1px solid #ffffff22}
+[dir=rtl] .dpost{right:auto;left:14px}
+.dhero.img h2{max-width:calc(100% - 110px)}
+.dmeta{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.gtags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}.gtags span{padding:5px 11px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.trl{margin-top:10px}
+.people{display:flex;gap:14px;overflow-x:auto;padding:2px 16px 6px;scrollbar-width:none}.people::-webkit-scrollbar{display:none}
+.pp{flex:none;width:84px;text-align:center}.pp img,.pp i{display:grid;place-items:center;width:76px;height:76px;margin:0 auto 7px;border-radius:50%;object-fit:cover;background:var(--panel2);border:2px solid var(--line);font-style:normal;font-weight:800;font-size:26px;color:var(--acc)}
+.pp b{display:block;font-size:12.5px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.pp small{display:block;font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* player */
 .pbox{position:relative;background:#000;aspect-ratio:16/9;width:100%;overflow:hidden;margin-top:env(safe-area-inset-top)}
 #player .pbox{position:sticky;top:0;z-index:6;box-shadow:0 10px 30px #000a}
@@ -175,7 +189,7 @@ svg.i{width:22px;height:22px;flex:none;display:block}
 .pmsg>div{pointer-events:auto}
 .pbox.msg .pmid{visibility:hidden}
 .pmsg b{display:block;font-size:17px}
-.pmsg .btn{margin-top:10px}
+.pmsg .btn{margin-top:10px}.pmsg .btn.rt{min-height:34px;padding:0 14px;font-size:13px;border-radius:10px;gap:6px}.pmsg .btn.rt svg{width:15px;height:15px}.pmsg .meta:empty{display:none}
 .pctl{position:absolute;inset:0;z-index:5;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(#000a,transparent 30%,transparent 62%,#000c);transition:opacity .25s}
 .pctl.off{opacity:0;pointer-events:none}
 .ptop,.pbot{display:flex;align-items:center;gap:6px;padding:8px 10px}
@@ -312,7 +326,7 @@ textarea.field{min-height:96px;font-family:ui-monospace,monospace;font-size:13px
  <img class="logo" src="icon.svg" alt="">
  <h1 class="bname">Viora<span>Play</span></h1>
  <p data-i="actTitle">Enter your activation code to start watching</p>
- <input id="code" class="field" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="• • • • •" value="12345" aria-label="Activation code">
+ <input id="code" class="field" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="• • • • •" value="" aria-label="Activation code">
  <button id="activateBtn" class="btn gold wide" type="button" onclick="activate()" data-i="activate">Activate</button>
  <button id="byDevBtn" class="btn wide" type="button" style="margin-top:10px" onclick="activate(true)" data-i="byDevice">Activate by Device ID</button>
  <div id="actErr" class="acterr hidden" role="alert"></div>
@@ -321,7 +335,7 @@ textarea.field{min-height:96px;font-family:ui-monospace,monospace;font-size:13px
  <div class="feat"><span data-ic="tv"></span><span data-i="f1">Live TV</span><span data-ic="movie"></span><span data-i="f2">Movies &amp; Series</span><span data-ic="lock"></span><span data-i="f3">Device activation</span></div>
 </section>
 
-<div id="loadOv" class="lov hidden" role="status" aria-live="polite"><div class="lring"><img src="icon.svg" alt=""></div><b id="lovT"></b><small id="lovS"></small><div class="lbar"><i></i></div></div>
+<div id="loadOv" class="lov hidden" role="status" aria-live="polite"><div class="lring"><img src="icon.svg" alt=""></div><b id="lovT"></b><div class="lpct hidden" id="lovP">0%</div><small id="lovS"></small><div class="lbar"><i></i></div></div>
 <div id="app" class="app hidden">
  <!-- Home -->
  <main id="home">
@@ -332,7 +346,7 @@ textarea.field{min-height:96px;font-family:ui-monospace,monospace;font-size:13px
 
  <!-- Live -->
  <main id="live" class="hidden">
-  <div class="hdr"><h1 data-i="liveTv">Live TV</h1><button class="ib" onclick="syncPlaylist()" aria-label="Refresh" data-ic="refresh"></button></div>
+  <div class="hdr"><h1 data-i="liveTv">Live TV</h1><button class="ib" onclick="updateChannels()" aria-label="Refresh" data-ic="refresh"></button></div>
   <label class="sbox"><span data-ic="search"></span><input id="liveQ" data-ip="searchChannels" placeholder="Search channels…" oninput="liveState.q=this.value;liveState.limit=300;renderLive(true)" autocomplete="off"></label>
   <div id="livePills" class="pills"></div>
   <div id="liveCount" class="count"></div>
@@ -466,7 +480,7 @@ actTitle:'Enter your activation code to start watching',activate:'Activate',conn
  subEnds:'Subscription ends in: {n} days',featured:'Featured',play:'Play',resume:'Resume',watchlist:'Watchlist',inList:'Saved',
  cont:'Continue watching',liveNow:'Live channels',moviesSug:'Movies suggested',seriesSug:'Series suggested',seeAll:'See all',
  searchChannels:'Search channels…',searchIn:'Search in categories…',searchAll:'Channels, movies, series…',
- categories:'Categories',allCats:'All categories',findCat:'Find a category…',all:'All',recent:'Recently added',watched:'Watched',recentCh:'Recently watched',nChannels:'{n} channels',loadMore:'Load more',noResults:'No results',
+ categories:'Categories',story:'Story',cast:'Cast',director:'Director',creator:'Created by',trailer:'Watch the trailer',seasons:'{n} seasons',hShort:'h',mShort:'m',renewBtn:'Renew',renewSub:'Renew now to keep watching without a break.',renewToday:'Your subscription ends today',ldPrep:'The server is getting your list…',lastUpd:'Channels updated {d}',updFail:'Could not update. Your saved channels are kept.',allCats:'All categories',findCat:'Find a category…',all:'All',recent:'Recently added',watched:'Watched',recentCh:'Recently watched',nChannels:'{n} channels',loadMore:'Load more',noResults:'No results',
  recentSearches:'Recent searches',clear:'Clear',typeToSearch:'Search across live channels, movies and series.',
  episodes:'Episodes',season:'Season {n}',episode:'Episode {n}',upNext:'Up next',moreCh:'More channels',next:'Next',retry:'Retry',liveBadge:'LIVE',
  ldConnect:'Connecting to the server…',ldDown:'Downloading your channels…',ldWait:'Big lists can take up to a minute — please wait',ldMb:'{n} MB received',ldParse:'Preparing channels, movies and series…',ldReady:'Almost ready',ldCount:'{n} items found',mixedErr:'This stream uses an http link, which browsers block on a secure (https) site. It plays in the VioraPlay app, or ask your provider for https links.',fmtErr:'This video is in {f} format, which this browser may not play. Try another browser or the app.',loading:'Loading…',buffering:'Buffering…',streamErr:'Stream unavailable',streamErrD:'Tap Retry or choose another channel.',tapPlay:'Tap play to start',
@@ -506,7 +520,7 @@ actTitle:'أدخل كود التفعيل لبدء المشاهدة',activate:'ت
  subEnds:'ينتهي الاشتراك خلال: {n} يوم',featured:'مميز',play:'تشغيل',resume:'استئناف',watchlist:'قائمتي',inList:'محفوظ',
  cont:'تابع المشاهدة',liveNow:'القنوات المباشرة',moviesSug:'أفلام مقترحة',seriesSug:'مسلسلات مقترحة',seeAll:'عرض الكل',
  searchChannels:'ابحث عن قناة…',searchIn:'ابحث في الأقسام…',searchAll:'قنوات، أفلام، مسلسلات…',
- categories:'التصنيفات',allCats:'كل التصنيفات',findCat:'ابحث عن تصنيف…',all:'الكل',recent:'أضيف حديثاً',watched:'تمت مشاهدته',recentCh:'شوهدت مؤخراً',nChannels:'{n} قناة',loadMore:'عرض المزيد',noResults:'لا توجد نتائج',
+ categories:'التصنيفات',story:'القصة',cast:'الممثلون',director:'المخرج',creator:'من تأليف',trailer:'مشاهدة الإعلان',seasons:'{n} مواسم',hShort:'س',mShort:'د',renewBtn:'جدّد',renewSub:'جدّد الآن لتواصل المشاهدة بدون انقطاع.',renewToday:'ينتهي اشتراكك اليوم',ldPrep:'السيرفر يجهّز قائمتك…',lastUpd:'آخر تحديث للقنوات: {d}',updFail:'تعذر التحديث. قنواتك المحفوظة باقية.',allCats:'كل التصنيفات',findCat:'ابحث عن تصنيف…',all:'الكل',recent:'أضيف حديثاً',watched:'تمت مشاهدته',recentCh:'شوهدت مؤخراً',nChannels:'{n} قناة',loadMore:'عرض المزيد',noResults:'لا توجد نتائج',
  recentSearches:'عمليات البحث الأخيرة',clear:'مسح',typeToSearch:'ابحث في القنوات المباشرة والأفلام والمسلسلات.',
  episodes:'الحلقات',season:'الموسم {n}',episode:'الحلقة {n}',upNext:'التالي',moreCh:'قنوات أخرى',next:'التالي',retry:'إعادة المحاولة',liveBadge:'مباشر',
  ldConnect:'جارٍ الاتصال بالسيرفر…',ldDown:'جارٍ تحميل قنواتك…',ldWait:'القوائم الكبيرة قد تأخذ حتى دقيقة — يرجى الانتظار',ldMb:'تم استلام {n} ميغابايت',ldParse:'جارٍ تجهيز القنوات والأفلام والمسلسلات…',ldReady:'جاهز تقريباً',ldCount:'تم العثور على {n} عنصر',mixedErr:'هذا البث برابط http، والمتصفحات تمنعه داخل موقع آمن (https). يعمل في تطبيق VioraPlay، أو اطلب من المزوّد روابط https.',fmtErr:'هذا الفيديو بصيغة {f} وقد لا يشغّلها هذا المتصفح. جرّب متصفحاً آخر أو التطبيق.',loading:'جارٍ التحميل…',buffering:'جارٍ التخزين المؤقت…',streamErr:'البث غير متاح',streamErrD:'اضغط إعادة المحاولة أو اختر قناة أخرى.',tapPlay:'اضغط تشغيل للبدء',
@@ -622,18 +636,38 @@ async function callApiProgress(path,data,onp){
  if(ct.includes('json')){try{return {status:r.status,j:await r.json()}}catch{return {down:true}}}
  if(!r.ok)return {down:true,status:r.status};
  if(!r.body||!r.body.getReader)return {status:r.status,text:await r.text()};
+ const total=+(r.headers.get('x-raw-length')||0);
  try{const rd=r.body.getReader(),dec=new TextDecoder(),parts=[];let n=0;
-  for(;;){const {done,value}=await rd.read();if(done)break;n+=value.length;parts.push(dec.decode(value,{stream:true}));if(onp)onp(n)}
+  for(;;){const {done,value}=await rd.read();if(done)break;n+=value.length;parts.push(dec.decode(value,{stream:true}));if(onp)onp(n,total)}
   parts.push(dec.decode());return {status:r.status,text:parts.join('')};
  }catch{return {down:true}}
 }
 /* full-screen "please wait" while a playlist downloads and is prepared */
 let loadUi=false;
-function showLoad(head,sub){const o=$('loadOv');o.classList.remove('hidden');$('lovT').textContent=head;$('lovS').textContent=sub||''}
+function showLoad(head,sub,pct){
+ const o=$('loadOv');o.classList.remove('hidden');$('lovT').textContent=head;$('lovS').textContent=sub||'';
+ const has=pct!=null,bar=o.querySelector('.lbar');$('lovP').classList.toggle('hidden',!has);bar.classList.toggle('pc',has);
+ if(has){$('lovP').textContent=pct+'%';bar.firstChild.style.width=pct+'%'}else bar.firstChild.style.width='';
+}
 function hideLoad(){$('loadOv').classList.add('hidden');loadUi=false}
 const tick=()=>new Promise(r=>setTimeout(r,40));
 const isDemo=()=>!acct||acct.demo;
-function cachedRemote(){try{const c=JSON.parse(localStorage.getItem('vp_remote')||'null');return c&&c.map(([name,group,logo,url])=>({name,group,logo,url}))}catch{return null}}
+/* The channel list is kept in IndexedDB (big lists do not fit in localStorage), so the app reopens exactly as
+   it was left. It is downloaded again only when the user taps "Update channels". */
+const PL={
+ db:null,
+ open(){return this.db||(this.db=new Promise(ok=>{try{const r=indexedDB.open('vioraplay',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}catch{ok(null)}}))},
+ async get(k){const d=await this.open();if(!d)return null;return new Promise(ok=>{try{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result??null);q.onerror=()=>ok(null)}catch{ok(null)}})},
+ async set(k,v){const d=await this.open();if(!d)return false;return new Promise(ok=>{try{const tx=d.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>ok(true);tx.onerror=tx.onabort=()=>ok(false)}catch{ok(false)}})},
+ async del(k){const d=await this.open();if(!d)return;try{d.transaction('kv','readwrite').objectStore('kv').delete(k)}catch{}}
+};
+const unpack=c=>c.map(([name,group,logo,url])=>({name,group,logo,url}));
+async function loadSaved(){
+ const c=await PL.get('remote');if(c&&c.length){remote=unpack(c);return true}
+ try{const o=JSON.parse(localStorage.getItem('vp_remote')||'null');if(o&&o.length){remote=unpack(o);PL.set('remote',o);localStorage.removeItem('vp_remote');return true}}catch{}
+ return false;
+}
+function cachedRemote(){return remote&&remote.length?remote:null}
 function loadLive(){
  catalog={};if(isDemo())buildVod();
  const base=remote&&remote.length?remote:cachedRemote()||(isDemo()?DEMO_LIVE.map(([n,g,u])=>({name:n,group:g,url:u})):[]);
@@ -671,6 +705,12 @@ function parseM3U(text){
  }
  return out;
 }
+async function updateChannels(){
+ if(!acct||acct.demo)return syncPlaylist();
+ loadUi=true;showLoad(t('ldConnect'),t('ldWait'));
+ const ok=await syncPlaylist(true);hideLoad();
+ toast(ok?t('loaded',{n:live.length.toLocaleString()}):t('updFail'));
+}
 /** Downloads the channel list: from our server for real accounts, from the public list in demo mode. */
 async function syncPlaylist(quiet){
  if(!acct)return false;
@@ -679,18 +719,21 @@ async function syncPlaylist(quiet){
  if(acct.demo){
   try{const r=await fetch(DEMO_URL,{cache:'no-cache'});if(!r.ok)throw 0;text=await r.text()}catch{if(!quiet)toast(t('unreach',{w:t(cachedRemote()?'saved':'demo')}));return false}
  }else{
-  if(loadUi)showLoad(t('ldDown'),t('ldWait'));
-  const r=await callApiProgress('playlist.php',{token:acct.token,device_id:deviceId()},loadUi?n=>{$('lovS').textContent=t('ldMb',{n:(n/1048576).toFixed(1)})}:null);
+  if(loadUi)showLoad(t('ldPrep'),t('ldWait'));
+  const r=await callApiProgress('playlist.php',{token:acct.token,device_id:deviceId(),app:inApp?1:0},loadUi?(n,tot)=>{
+   const mb=t('ldMb',{n:(n/1048576).toFixed(1)});
+   if(tot)showLoad(t('ldDown'),mb+' / '+(tot/1048576).toFixed(1)+' MB',Math.min(99,Math.floor(n/tot*100)));else showLoad(t('ldDown'),mb);
+  }:null);
   if(r.down){if(!quiet)toast(t('unreach',{w:t('saved')}));return false}
   if(r.j&&!r.j.ok){if([401,403].includes(r.status))revoked(r.j.error);else if(!quiet)toast(t('err_'+r.j.error));return false}
   text=r.text||'';
  }
- if(loadUi){showLoad(t('ldParse'),t('ldMb',{n:(text.length/1048576).toFixed(1)}));await tick()}
+ if(loadUi){showLoad(t('ldParse'),t('ldMb',{n:(text.length/1048576).toFixed(1)}),100);await tick()}
  const list=parseM3U(text);
  if(!list.length){if(!quiet)toast(t('noCh'));return false}
  if(loadUi){showLoad(t('ldReady'),t('ldCount',{n:list.length.toLocaleString()}));await tick()}
  remote=list;
- try{localStorage.setItem('vp_remote',JSON.stringify(list.map(x=>[x.name,x.group,x.logo,x.url])))}catch{try{localStorage.removeItem('vp_remote')}catch{}}
+ await PL.set('remote',list.map(x=>[x.name,x.group,x.logo,x.url]));store.set('plAt',Date.now());
  loadLive();refresh();
  if(!quiet)toast(t('loaded',{n:live.length.toLocaleString()}));
  return true;
@@ -706,16 +749,16 @@ async function checkAccount(){
  if(real){acct={...acct,...a};store.set('acct',acct)}
  if(!$('app').classList.contains('hidden'))refresh();
 }
-function clearAccount(){acct=null;remote=null;store.del('acct');store.del('code');try{localStorage.removeItem('vp_remote')}catch{}}
+function clearAccount(){acct=null;remote=null;store.del('acct');store.del('code');store.del('plAt');PL.del('remote');try{localStorage.removeItem('vp_remote')}catch{}}
 function revoked(err){
  stopVideo();clearAccount();Ads.stop();
  $('app').classList.add('hidden');$('login').classList.remove('hidden');
  showActErr(t('err_'+err)||t('err_signed_out'),0,err==='trial_ended'||err==='device_expired'||err==='code_expired');
 }
 function showActErr(msg,demoBtn,contact){
- if(CFG&&CFG.show_demo===false)demoBtn=0;
+ if(!CFG||CFG.show_demo!==true)demoBtn=0;
  const e=$('actErr');e.classList.remove('hidden');
- const c=CFG||{},cb=contact?[c.purchase_url?`<button class="btn gold wide" onclick="openLink(CFG.purchase_url)">${ic('cart')}${t('buy')}</button>`:'',c.support?`<button class="btn wide" onclick="openLink(CFG.support)">${ic('headset')}${t('support')}</button>`:''].join(''):'';
+ const c=CFG||{},cb=contact?[c.renew?`<button class="btn gold wide" onclick="openLink(CFG.renew.link)">${ic('refresh')}${t('renewBtn')}</button>`:'',c.purchase_url?`<button class="btn gold wide" onclick="openLink(CFG.purchase_url)">${ic('cart')}${t('buy')}</button>`:'',c.support?`<button class="btn wide" onclick="openLink(CFG.support)">${ic('headset')}${t('support')}</button>`:''].join(''):'';
  e.innerHTML=`<div>${esc(msg)}</div>${demoBtn?`<button class="btn wide" onclick="startDemo()">${t('tryDemo')}</button>`:''}${cb}`;
 }
 /* free trial: the server takes a 1-day line from the IPTV panel and signs this device in */
@@ -738,7 +781,7 @@ async function doTrial(phone){
  if(r.down||!r.j){hideLoad();closeSheet();showActErr(t('serverDown'),1);return}
  if(!r.j.ok){hideLoad();closeSheet();if(r.j.error==='trial_used'||r.j.error==='already_active'){store.set('trialUsed',1);paintLogin()}showActErr(t('err_'+r.j.error)||r.j.error,0,['trial_used','trial_limit','trial_unavailable','trial_off'].includes(r.j.error));return}
  closeSheet();store.set('trialUsed',1);
- const {config,trial,...a}=r.j;if(config)applyConfig(config);acct={...a,demo:false,trial:true};store.set('acct',acct);store.set('code','');remote=null;try{localStorage.removeItem('vp_remote')}catch{}
+ const {config,trial,...a}=r.j;if(config)applyConfig(config);acct={...a,demo:false,trial:true};store.set('acct',acct);store.set('code','');remote=null;PL.del('remote');try{localStorage.removeItem('vp_remote')}catch{}
  await syncPlaylist(true);
  enterApp();toast(t('trialOk'));
 }
@@ -774,7 +817,7 @@ async function activate(byDevice){
  const r=await callApi('activate.php',{code:c,device_id:deviceId(),device_name:deviceName(),version:APP_VERSION,platform:platformName()});
  if(r.down||!r.j){hideLoad();b.disabled=false;b.textContent=label;showActErr(t('serverDown'),1);return}
  if(!r.j.ok){hideLoad();b.disabled=false;b.textContent=label;showActErr(t('err_'+r.j.error)||r.j.error);return}
- const {config,...a}=r.j;if(config)applyConfig(config);acct={...a,demo:false};store.set('acct',acct);store.set('code',c);remote=null;try{localStorage.removeItem('vp_remote')}catch{}
+ const {config,...a}=r.j;if(config)applyConfig(config);acct={...a,demo:false};store.set('acct',acct);store.set('code',c);remote=null;PL.del('remote');try{localStorage.removeItem('vp_remote')}catch{}
  const ok=await syncPlaylist(true);
  b.disabled=false;b.textContent=label;
  enterApp();
@@ -795,7 +838,8 @@ function go(id,tab){
  if(tab)stack=[];else if(curScreen!==id)stack.push(curScreen);
  setScreen(id);
 }
-function back(){setScreen(stack.pop()||'home')}
+const scrollMem={};
+function back(){const id=stack.pop()||'home';setScreen(id,scrollMem[id]||0)}
 /* Android app: the phone's back button asks the page first. true = handled here, false = leave the app. */
 function appBack(){
  if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return true}
@@ -805,14 +849,15 @@ function appBack(){
  if(curScreen!=='home'){go('home',1);return true}
  return false;
 }
-function setScreen(id){
+function setScreen(id,y){
+ scrollMem[curScreen]=window.scrollY;
  if(curScreen==='player'&&id!=='player')stopVideo();
  curScreen=id;
  document.querySelectorAll('#app>main').forEach(m=>m.classList.toggle('hidden',m.id!==id));
  const tab=TABS.includes(id)?id:null;
  if(tab)document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===tab));
  $('app').classList.toggle('playing',id==='player');
- refresh();window.scrollTo(0,0);
+ refresh();window.scrollTo(0,y||0);requestAnimationFrame(()=>window.scrollTo(0,y||0));
  if(id==='search')setTimeout(()=>$('searchQ').focus(),60);
 }
 function refresh(){
@@ -834,6 +879,13 @@ function row(x,curId){
 function openItem(id){const x=catalog[id];if(!x)return;if(x.type==='live'||x.type==='episode')return openPlayer(x);cur=x;go('details')}
 
 /* ================= Screens ================= */
+/* "Renew" reminder: turned on, timed and pointed (link or WhatsApp number) from the control panel */
+function renewCard(dl,hl){
+ const r=CFG&&CFG.renew;if(!r||!acct||acct.demo)return '';
+ if(hl==null&&(dl==null||dl>r.days))return '';
+ const txt=hl!=null?t('trialEnds',{h:hl}):dl===0?t('renewToday'):t('subEnds',{n:dl});
+ return `<div class="renew">${ic('clock')}<div><b>${txt}</b><span>${t('renewSub')}</span></div><button class="btn gold" onclick="openLink(CFG.renew.link)">${t('renewBtn')}</button></div>`;
+}
 function renderHome(){
  const dl=daysLeft();
  const hl=acct&&acct.trial&&acct.expires_at?Math.max(0,Math.ceil((acct.expires_at*1000-Date.now())/36e5)):null;
@@ -844,6 +896,7 @@ function renderHome(){
  const slides=homeSlides(f,movies,series);
  $('homeBody').innerHTML=`
  ${(CFG&&CFG.announcement||acct&&acct.announcement)?`<div class="ann">${ic('megaphone')}<span>${esc(CFG&&CFG.announcement||acct.announcement)}</span></div>`:''}
+ ${renewCard(dl,hl)}
  ${slides.length?sliderHtml(slides):''}
  ${resumeList.length?`<div class="sec"><h3>${t('cont')}</h3></div><div class="rail">${resumeList.map(x=>x.type==='live'?chTile(x):poster(x)).join('')}</div>`:''}
  <div class="sec"><h3>${t('liveNow')}</h3><a onclick="go('live',1)">${t('seeAll')}</a></div><div class="rail">${chans.map(chTile).join('')}</div>
@@ -995,13 +1048,20 @@ function renderDetails(){
  const x=cur;if(!x)return;tmdbFill(x);
  $('dFav').classList.toggle('on',isFav(x.id));$('dFav').innerHTML=ic('heart',isFav(x.id));
  const target=x.type==='series'?(x.episodes.find(e=>prog[e.id])||x.episodes[0]):x;
- const resume=prog[target.id];
- $('detBody').innerHTML=`<div class="dhero" style="${pal(x)}${x.poster?`;background-image:url('${esc(x.poster)}');background-size:cover;background-position:center`:''}"><h2>${esc(title(x))}</h2></div>
- <div class="pad" style="margin-top:12px"><div class="meta">${[x.tm&&x.tm.rating?`<span class="rating">${ic('star',1)}${x.tm.rating}</span>`:'',x.year,esc(gname(x.genre)),x.dur||(x.episodes?x.episodes.length+' '+t('episodes'):'')].filter(Boolean).join(' · ')}</div>
+ const resume=prog[target.id],m=x.tm||{},bg=m.backdrop||x.poster||'';
+ const rt=m.runtime?(m.runtime>=60?Math.floor(m.runtime/60)+t('hShort')+' '+(m.runtime%60)+t('mShort'):m.runtime+t('mShort')):'';
+ const story=x.de?(S.lang==='ar'?x.da:x.de):m.overview||'';
+ const person=p=>`<div class="pp">${p.photo?`<img src="${esc(p.photo)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'${esc((p.name||'?').trim()[0]||'?')}'}))">`:`<i>${esc((p.name||'?').trim()[0]||'?')}</i>`}<b>${esc(p.name)}</b>${p.role?`<small>${esc(p.role)}</small>`:''}</div>`;
+ $('detBody').innerHTML=`<div class="dhero ${bg?'img':''}" style="${pal(x)}${bg?`;background-image:url('${esc(bg)}')`:''}">${x.poster&&m.backdrop?`<img class="dpost" src="${esc(x.poster)}" alt="" onerror="this.remove()">`:''}<h2>${esc(m.title&&S.lang==='ar'?m.title:title(x))}</h2></div>
+ <div class="pad" style="margin-top:12px"><div class="meta dmeta">${[m.rating?`<span class="rating">${ic('star',1)}${m.rating}</span>`:'',x.year||m.year,rt,m.seasons?t('seasons',{n:m.seasons}):'',x.episodes?x.episodes.length+' '+t('episodes'):''].filter(Boolean).join(' · ')}</div>
+ ${(m.genres||[]).length?`<div class="gtags">${m.genres.map(g=>`<span>${esc(g)}</span>`).join('')}</div>`:x.genre?`<div class="gtags"><span>${esc(gname(x.genre))}</span></div>`:''}
  <div class="btns"><button class="btn gold" style="flex:1" onclick="openPlayer(catalog['${target.id}'])">${ic('play',1)}${resume?t('resume')+' '+fmt(resume.t):t('play')}${x.type==='series'&&!target.label?' · '+esc(t('episode',{n:target.n})):''}</button>
- <button class="btn" onclick="toggleFav('${x.id}')">${ic(isFav(x.id)?'check':'plus')}${t(isFav(x.id)?'inList':'watchlist')}</button></div></div>
- ${x.de?`<p class="desc">${esc(S.lang==='ar'?x.da:x.de)}</p>`:x.tm&&x.tm.overview?`<p class="desc">${esc(x.tm.overview)}</p>`:''}
- ${x.type==='series'?`<div class="sec"><h3>${t('episodes')}${x.pl?'':' · '+esc(t('season',{n:1}))}</h3></div><div class="list" style="padding-bottom:20px">${x.episodes.map(e=>row(e)).join('')}</div>`:''}`;
+ <button class="btn" onclick="toggleFav('${x.id}')">${ic(isFav(x.id)?'check':'plus')}${t(isFav(x.id)?'inList':'watchlist')}</button></div>
+ ${m.trailer?`<button class="btn wide trl" onclick="openLink('https://www.youtube.com/watch?v=${esc(m.trailer)}')">${ic('play',1)}${t('trailer')}</button>`:''}</div>
+ ${story?`<div class="sec"><h3>${t('story')}</h3></div><p class="desc">${esc(story)}</p>`:x.tm===undefined&&x.pl?`<p class="desc" style="opacity:.6">${t('loading')}</p>`:''}
+ ${(m.director||[]).length?`<div class="sec"><h3>${t(x.type==='series'?'creator':'director')}</h3></div><div class="people">${m.director.map(person).join('')}</div>`:''}
+ ${(m.cast||[]).length?`<div class="sec"><h3>${t('cast')}</h3></div><div class="people">${m.cast.map(person).join('')}</div>`:''}
+ ${x.type==='series'?`<div class="sec"><h3>${t('episodes')}${x.pl?'':' · '+esc(t('season',{n:1}))}</h3></div><div class="list" style="padding-bottom:20px">${x.episodes.map(e=>row(e)).join('')}</div>`:'<div style="height:24px"></div>'}`;
 }
 
 /* ================= Settings ================= */
@@ -1023,7 +1083,7 @@ function renderSettings(){
  ${CFG&&CFG.onesignal_app_id&&'Notification' in window?`<div class="card"><h4>${ic('bell')}${t('notes')}</h4>${sw(S.push&&Notification.permission==='granted','togglePush()',t('push'),t('pushD'),'bell')}</div>`:''}
  <div class="card"><h4>${ic('lock')}${t('parental')}</h4>${sw(S.parental,'toggleParental()',t('parentalOn'),t('parentalD'),'lock')}</div>
  <div class="card"><h4>${ic('live')}${t('channels')}</h4><div class="small">${t('nChannels',{n:live.length.toLocaleString()})} · ${t('movies')}: ${byType('movie').length.toLocaleString()} · ${t('series')}: ${byType('series').length.toLocaleString()}</div>
-  <button class="btn gold wide" style="margin-top:10px" onclick="syncPlaylist()">${ic('refresh')}${t('refresh')}</button></div>
+  <button class="btn gold wide" style="margin-top:10px" onclick="updateChannels()">${ic('refresh')}${t('refresh')}</button>${store.get('plAt')?`<p class="meta" style="text-align:center;margin:8px 0 0">${t('lastUpd',{d:new Date(store.get('plAt')).toLocaleDateString(S.lang==='ar'?'ar':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})})}</p>`:''}</div>
  <div class="card"><h4>${ic('trash')}${t('data')}</h4><button class="btn wide" onclick="hist=[];prog={};store.set('history',[]);store.set('prog',{});toast(t('histCleared'));renderSettings()">${ic('trash')}${t('clearHist')}</button></div>
  <div class="card"><h4>${ic('doc')}${t('legal')}</h4><div class="legal">
   <button onclick="info('privacy','privacyT')">${ic('doc')}${t('privacy')}</button><button onclick="info('about','aboutT')">${ic('info')}${t('about')}</button><button onclick="info('contact','contactT')">${ic('headset')}${t('contact')}</button><button onclick="openFeedback()">${ic('msg')}${t('feedback')}</button>${CFG&&CFG.purchase_url?`<button onclick="openLink(CFG.purchase_url)">${ic('cart')}${t('buy')}</button>`:''}</div></div>
@@ -1069,7 +1129,7 @@ function openPlayer(x){
 }
 function startPlayer(x){
  pItem=x;pPool=poolFor(x);addHist(favId(x));
- if(curScreen==='player')setScreen('player');else go('player');
+ if(curScreen==='player')renderPlayerInfo();else go('player');
  pbox.classList.toggle('live',x.type==='live');
  play(x.url);
 }
@@ -1082,11 +1142,14 @@ function renderPlayerInfo(){
  const i=Math.max(0,pPool.findIndex(p=>p.id===x.id)),from=Math.floor(i/200)*200;
  const list=pPool.slice(from,from+200);
  $('pListTitle').textContent=t(x.type==='live'?'moreCh':'upNext');
- $('pList').innerHTML=list.map(n=>row(n,x.id)).join('');
+ // same list already on screen: only move the highlight, so the list does not jump
+ const key=(pPool[0]&&pPool[0].id)+'|'+pPool.length+'|'+from,pl=$('pList');
+ if(pl.dataset.key===key){pl.querySelectorAll('.lr').forEach((r,k)=>r.classList.toggle('cur',list[k]&&list[k].id===x.id));return}
+ pl.dataset.key=key;pl.innerHTML=list.map(n=>row(n,x.id)).join('');
 }
 function msg(head,sub,withRetry){
  const m=$('pmsg');pbox.classList.toggle('msg',!!head);if(!head){m.classList.add('hidden');return}
- m.classList.remove('hidden');m.innerHTML=`<div><b>${esc(head)}</b><span class="meta">${esc(sub||'')}</span>${withRetry?`<br><button class="btn gold" onclick="retry()">${ic('refresh')}${t('retry')}</button>`:''}</div>`;
+ m.classList.remove('hidden');m.innerHTML=`<div><b>${esc(head)}</b><span class="meta">${esc(sub||'')}</span>${withRetry?`<br><button class="btn gold rt" onclick="retry()">${ic('refresh')}${t('retry')}</button>`:''}</div>`;
 }
 function stopVideo(){clearTimeout(pTimer);if(hls){hls.destroy();hls=null}if(mts){try{mts.destroy()}catch{}mts=null}video.pause();video.removeAttribute('src');video.load();clearTimeout(hideT)}
 /* The ways to try one stream, best first. IPTV panels give live channels as MPEG-TS (.ts), which browsers
@@ -1137,8 +1200,7 @@ async function tryStream(seq){
 function nextTry(seq){if(seq!==pSeq)return;pTryI++;if(pTryI<pTry.length){msg(t('loading'));tryStream(seq)}else fail()}
 function fail(){
  clearTimeout(pTimer);errored=true;
- const u=pItem&&pItem.url||'',mixed=pageHttps()&&/^http:/i.test(u),ext=(u.split('?')[0].match(/\.(\w{2,4})$/)||[])[1]||'';
- msg(t('streamErr'),mixed?t('mixedErr'):/^(mkv|avi)$/i.test(ext)?t('fmtErr',{f:ext.toUpperCase()}):t('streamErrD'),1);showCtl();
+  msg(t('streamErr'),'',1);showCtl();
 }
 function retry(){if(pItem)play(pItem.url)}
 function togglePlay(){if(video.paused){msg('');video.play().catch(()=>{})}else video.pause()}
@@ -1206,7 +1268,7 @@ function paintLogin(){
  const tr=c.trial&&c.trial.on&&!store.get('trialUsed',0)?`<button class="btn gold trial" type="button" id="trialBtn" onclick="startTrial()">${ic('gift')}${t('trialBtn',{h:c.trial.hours===24?t('trialD'):t('trialH',{n:c.trial.hours})})}</button>`:'';
  const links=[tr,c.purchase_url?`<button class="btn gold" type="button" onclick="openLink(CFG.purchase_url)">${ic('cart')}${t('buy')}</button>`:'',
   c.support?`<button class="btn" type="button" onclick="openLink(CFG.support)">${ic('headset')}${t('support')}</button>`:'',
-  c.show_demo!==false?`<button class="btn" type="button" onclick="startDemo()">${ic('play',1)}${t('demoBtn')}</button>`:''].filter(Boolean);
+  c.show_demo===true?`<button class="btn" type="button" onclick="startDemo()">${ic('play',1)}${t('demoBtn')}</button>`:''].filter(Boolean);
  $('loginLinks').innerHTML=links.join('');
  const plain=[...$('loginLinks').querySelectorAll('.btn:not(.gold)')];if(plain.length%2)plain[plain.length-1].classList.add('full');$('loginLinks').classList.toggle('hidden',!links.length);
 }
@@ -1341,14 +1403,18 @@ const Ads={
 window.onVioraAdClosed=()=>Ads.close();
 
 /* ================= TMDB details (poster, rating, overview) ================= */
+/* Movie & series details: TMDB first (story in the app's language, cast with photos, director, trailer);
+   for a movie TMDB does not know, the IPTV provider's own info (Xtream lines). */
 async function tmdbFill(x){
- if(!CFG||!CFG.tmdb||!x||!['movie','series'].includes(x.type)||x.tm!==undefined||!x.pl)return;
- x.tm=null;
- try{
-  const r=await fetch(`${API}tmdb.php?type=${x.type==='series'?'tv':'movie'}&q=${encodeURIComponent(title(x))}&y=${x.year||''}&lang=${S.lang}`);
-  const j=await r.json();
-  if(j.ok&&j.found){x.tm=j;if(!x.poster&&j.poster)x.poster=j.poster;if(!x.year&&j.year)x.year=j.year;if(cur===x&&curScreen==='details')renderDetails()}
- }catch{}
+ if(!x||!['movie','series'].includes(x.type)||!x.pl||x.tmLang===S.lang)return;
+ x.tmLang=S.lang;
+ let j=null;
+ try{if(CFG&&CFG.tmdb){const r=await fetch(`${API}tmdb.php?type=${x.type==='series'?'tv':'movie'}&q=${encodeURIComponent(title(x))}&y=${x.year||''}&lang=${S.lang}`);j=await r.json()}}catch{}
+ if((!j||!j.found)&&x.type==='movie'&&acct&&!acct.demo&&/\/movie\/[^/]+\/[^/]+\/\d+\.\w+(\?.*)?$/i.test(x.url)){
+  try{const r=await callApi('xinfo.php',{token:acct.token,device_id:deviceId(),url:x.url});if(r.j&&r.j.found)j=r.j}catch{}
+ }
+ if(j&&j.found){x.tm=j;if(!x.poster&&j.poster)x.poster=j.poster;if(!x.year&&j.year)x.year=j.year;if(cur===x&&curScreen==='details')renderDetails()}
+ else{x.tm=x.tm||null;if(cur===x&&curScreen==='details')renderDetails()}
 }
 
 /* ================= Toast & boot ================= */
@@ -1356,7 +1422,11 @@ function toast(s){const e=$('toast');e.textContent=s;e.style.display='block';cle
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').classList.contains('hidden'))closeSheet();if(e.key==='Enter'&&e.target.matches('.lr'))e.target.click()});
 buildVod();applyTheme();applyLang();paintIcons();paintBrand();paintLogin();paintBell();
 $('devIdTxt').textContent=deviceId();
-if(acct){enterApp();syncPlaylist(true)}
+// Reopen as it was left: the saved list, no new download. Only a missing list is fetched again.
+if(acct)loadSaved().then(async ok=>{
+ if(ok||acct.demo){enterApp();if(!ok)syncPlaylist(true);return}
+ loadUi=true;showLoad(t('ldConnect'),t('ldWait'));await syncPlaylist(true);enterApp();
+});
 checkAccount();
 setInterval(()=>{if(document.visibilityState==='visible')checkAccount()},120000);
 try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch{}

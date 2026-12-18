@@ -305,7 +305,9 @@ case 'settings_save':
     } else {
       $v = mb_substr(trim((string)$v), 0, $k === 'privacy_text' ? 20000 : 2000);
       if (in_array($k, ['default_url', 'privacy_url', 'purchase_url'], true) && !$url_ok($v)) fail('bad_url');
-      if (in_array($k, ['allow_device_activation', 'show_demo', 'vpn_check', 'vpn_all'], true)) $v = $v === '1' ? '1' : '0';
+      if ($k === 'renew_link' && $v !== '' && !preg_match('/^\+?[\d\s()-]{6,20}$/', $v) && !$url_ok($v)) fail('bad_url');
+      if ($k === 'renew_days') $v = (string)max(1, min(60, (int)$v));
+      if (in_array($k, ['allow_device_activation', 'show_demo', 'vpn_check', 'vpn_all', 'renew_on'], true)) $v = $v === '1' ? '1' : '0';
       if (in_array($k, ['trial_days', 'act_limit', 'online_window'], true)) $v = (string)max(1, min(100000, (int)$v));
       if ($k === 'privacy_mode') $v = $v === 'url' ? 'url' : 'text';
       setting_set($k, $v);

@@ -1,6 +1,8 @@
 <?php
-// POST {token, device_id} → the device's M3U, fetched by the server so the
+// POST {token, device_id, app?} → the device's M3U, fetched by the server so the
 // app never sees the source link and the provider's CORS rules don't matter.
+// The server downloads the whole list first (fast, datacenter to datacenter), then sends it
+// gzip-compressed (an M3U shrinks about 8×) with its real size, so the app can show a true percentage.
 require __DIR__ . '/lib.php';
 cors();
 $b = body();
@@ -12,28 +14,56 @@ q('UPDATE devices SET last_seen=?, ip=? WHERE id=?', [time(), client_ip(), $d['i
 if (!rate_ok('pl:' . $d['id'], 30, 3600)) fail('rate_limited', 429);
 $url = playlist_url($d, $code);
 if (!preg_match('#^https?://#i', $url)) fail('no_playlist', 404);
+// The Android app may load http logos itself; the https site needs them relayed.
+$fix = !empty($b['app']) ? false : request_https();
 
+@set_time_limit(300);
+$dir = dirname(DB_PATH) . '/pl';
+if (!is_dir($dir)) @mkdir($dir, 0700, true);
+foreach ((array)glob($dir . '/*') as $f) if (is_file($f) && filemtime($f) < time() - 3600) @unlink($f);
+// A list fetched in the last 10 minutes is sent again at once (a retry, or several phones on one line).
+$key = $dir . '/' . sha1($url . '|' . ($fix ? 1 : 0)) . '.gz';
+$meta = $key . '.len';
+
+if (!is_file($key) || filemtime($key) < time() - 600 || !is_file($meta)) {
+  $raw = tempnam($dir, 'r');
+  $fh = fopen($raw, 'wb');
+  $ch = curl_init($url);
+  curl_setopt_array($ch, [
+    CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 5, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => 240,
+    CURLOPT_USERAGENT => 'VioraPlay/3.0', CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+    CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_ENCODING => '', CURLOPT_FILE => $fh,
+  ]);
+  $okc = curl_exec($ch);
+  $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+  curl_close($ch);
+  fclose($fh);
+  if (!$okc || $status >= 400 || filesize($raw) < 8) { @unlink($raw); fail('upstream', 502); }
+  // line by line into a gzip file: memory stays small even for a 100 MB list
+  $tmp = $key . '.tmp' . getmypid();
+  $in = fopen($raw, 'rb'); $gz = gzopen($tmp, 'wb6'); $len = 0;
+  while (($line = fgets($in)) !== false) {
+    if ($fix && stripos($line, 'tvg-logo="http://') !== false) $line = m3u_fix_logos($line);
+    $len += strlen($line); gzwrite($gz, $line);
+  }
+  fclose($in); gzclose($gz); @unlink($raw);
+  rename($tmp, $key);
+  file_put_contents($meta, (string)$len);
+}
+
+$len = (int)@file_get_contents($meta);
+while (ob_get_level()) ob_end_clean();
 header('Content-Type: audio/x-mpegurl; charset=utf-8');
 header('Cache-Control: no-store');
-$started = false;
-$ch = curl_init($url);
-curl_setopt_array($ch, [
-  CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 5, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => 120,
-  CURLOPT_USERAGENT => 'VioraPlay/3.0', CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-  CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_ENCODING => '',
-  CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$started, &$buf) {
-    $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    if ($status >= 400) return 0;
-    // pass on whole lines only, so logo links can be rewritten safely
-    $started = true; $buf .= $chunk;
-    $cut = strrpos($buf, "\n");
-    if ($cut !== false) { echo m3u_fix_logos(substr($buf, 0, $cut + 1)); $buf = (string)substr($buf, $cut + 1); flush(); }
-    return strlen($chunk);
-  },
-]);
-$buf = '';
-curl_exec($ch);
-if ($buf !== '') echo m3u_fix_logos($buf);
-$status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-curl_close($ch);
-if (!$started) { header_remove('Content-Type'); fail('upstream', 502); }
+header('X-Raw-Length: ' . $len);
+header('Access-Control-Expose-Headers: X-Raw-Length');
+$ae = (string)($_SERVER['HTTP_ACCEPT_ENCODING'] ?? '');
+if (stripos($ae, 'gzip') !== false) {
+  if (function_exists('apache_setenv')) @apache_setenv('no-gzip', '1');
+  @ini_set('zlib.output_compression', '0');
+  header('Content-Encoding: gzip');
+  header('Content-Length: ' . filesize($key));
+  readfile($key);
+} else {
+  readgzfile($key);
+}
