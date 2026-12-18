@@ -22,7 +22,15 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import androidx.media3.common.C;
+import androidx.media3.common.Format;
+import androidx.media3.common.TrackSelectionOverride;
+import androidx.media3.common.Tracks;
+import androidx.media3.common.text.Cue;
+import androidx.media3.common.text.CueGroup;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
@@ -94,7 +102,7 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/1.1");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/1.2");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
@@ -175,6 +183,12 @@ public class MainActivity extends Activity {
             }
             @Override public void onPlayWhenReadyChanged(boolean play, int reason) { send(play ? "play" : "pause"); }
             @Override public void onPlayerError(PlaybackException e) { send("error"); }
+            @Override public void onTracksChanged(Tracks tracks) { sendTracks(tracks); }
+            @Override public void onCues(CueGroup cg) {
+                StringBuilder sb = new StringBuilder();
+                for (Cue c : cg.cues) if (c.text != null) { if (sb.length() > 0) sb.append('\n'); sb.append(c.text); }
+                js("window.__vpCue&&__vpCue(" + JSONObject.quote(sb.toString()) + ")");
+            }
             @Override public void onVideoSizeChanged(VideoSize v) {
                 if (v.width > 0 && v.height > 0) { vw = v.width * v.pixelWidthHeightRatio; vh = v.height; fitSurface(); }
             }
@@ -184,6 +198,7 @@ public class MainActivity extends Activity {
     private void playUrl(String url, double startSec) {
         ensurePlayer();
         sentMeta = false;
+        js("window.__vpCue&&__vpCue('')");
         MediaItem.Builder b = new MediaItem.Builder().setUri(Uri.parse(url));
         if (url.matches("(?i).*\\.m3u8?(\\?.*)?$")) b.setMimeType(MimeTypes.APPLICATION_M3U8);
         player.setMediaItem(b.build(), startSec > 0 ? (long) (startSec * 1000) : C.TIME_UNSET);
@@ -196,6 +211,52 @@ public class MainActivity extends Activity {
         if (player != null) { player.stop(); player.clearMediaItems(); }
         videoBox.setVisibility(View.GONE);
         if (nativeFull) setFull(false);
+    }
+
+    private void js(String code) { if (web != null) web.evaluateJavascript(code, null); }
+
+    /** Sends the audio languages and subtitles of the stream, so the page can offer a choice. */
+    private void sendTracks(Tracks tracks) {
+        try {
+            JSONArray out = new JSONArray();
+            boolean textOn = false;
+            for (int g = 0; g < tracks.getGroups().size(); g++) {
+                Tracks.Group grp = tracks.getGroups().get(g);
+                int type = grp.getType();
+                if (type != C.TRACK_TYPE_AUDIO && type != C.TRACK_TYPE_TEXT) continue;
+                for (int i = 0; i < grp.length; i++) {
+                    if (!grp.isTrackSupported(i)) continue;
+                    Format f = grp.getTrackFormat(i);
+                    JSONObject o = new JSONObject();
+                    o.put("type", type == C.TRACK_TYPE_AUDIO ? "audio" : "text");
+                    o.put("g", g); o.put("i", i);
+                    o.put("label", f.label == null ? "" : f.label);
+                    o.put("lang", f.language == null ? "" : f.language);
+                    o.put("ch", f.channelCount);
+                    o.put("on", grp.isTrackSelected(i));
+                    if (type == C.TRACK_TYPE_TEXT && grp.isTrackSelected(i)) textOn = true;
+                    out.put(o);
+                }
+            }
+            js("window.__vpTracks&&__vpTracks(" + out + "," + textOn + ")");
+        } catch (Exception e) { /* nothing to offer */ }
+    }
+
+    private void selectTrack(int g, int i) {
+        if (player == null) return;
+        Tracks ts = player.getCurrentTracks();
+        if (g < 0 || g >= ts.getGroups().size()) return;
+        Tracks.Group grp = ts.getGroups().get(g);
+        player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+                .setTrackTypeDisabled(grp.getType(), false)
+                .setOverrideForType(new TrackSelectionOverride(grp.getMediaTrackGroup(), i)).build());
+    }
+
+    private void subtitlesOff() {
+        if (player == null) return;
+        player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build());
+        js("window.__vpCue&&__vpCue('')");
     }
 
     /** Tells the page what the player is doing, in the shape of a <video> element's events. */
@@ -249,7 +310,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void mute(final boolean m) { ui.post(new Runnable() { @Override public void run() { if (player != null) player.setVolume(m ? 0f : 1f); } }); }
         @JavascriptInterface public void rect(final float x, final float y, final float w, final float h) { ui.post(new Runnable() { @Override public void run() { place(x, y, w, h); } }); }
         @JavascriptInterface public void full(final boolean on) { ui.post(new Runnable() { @Override public void run() { setFull(on); } }); }
-        @JavascriptInterface public String version() { return "1.1"; }
+        @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
+        @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
+        @JavascriptInterface public String version() { return "1.2"; }
     }
 
     /* ---------------- window ---------------- */
