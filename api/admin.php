@@ -249,6 +249,23 @@ case 'settings_save':
       foreach (['hours_from', 'hours_to'] as $n) $ads[$n] = preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string)$ads[$n]) ? $ads[$n] : '';
       $ads['audience'] = $ads['audience'] === 'demo' ? 'demo' : 'all';
       setting_set('ads', json_encode($ads, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    } elseif ($k === 'slider') {
+      if (!is_array($v)) continue;
+      $url = function ($x) { $x = trim((string)$x); return preg_match('#^https?://\S+$#i', $x) ? mb_substr($x, 0, 1000) : ''; };
+      $sl = [
+        'enabled' => empty($v['enabled']) ? 0 : 1,
+        'source' => in_array($v['source'] ?? '', ['custom', 'auto', 'mix'], true) ? $v['source'] : 'mix',
+        'interval' => max(3, min(30, (int)($v['interval'] ?? 6))),
+        'auto_count' => max(0, min(10, (int)($v['auto_count'] ?? 5))),
+        'slides' => [],
+      ];
+      foreach (array_slice(is_array($v['slides'] ?? null) ? $v['slides'] : [], 0, 20) as $x) {
+        $img = $url($x['img'] ?? '');
+        if ($img === '') { $skipped++; continue; }
+        $sl['slides'][] = ['img' => $img, 'title' => mb_substr(trim((string)($x['title'] ?? '')), 0, 80), 'text' => mb_substr(trim((string)($x['text'] ?? '')), 0, 200),
+          'tag' => mb_substr(trim((string)($x['tag'] ?? '')), 0, 24), 'target' => mb_substr(trim((string)($x['target'] ?? '')), 0, 1000), 'off' => empty($x['off']) ? 0 : 1];
+      }
+      setting_set('slider', json_encode($sl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     } elseif ($k === 'local_channels') {
       if (!is_array($v)) continue;
       $list = [];

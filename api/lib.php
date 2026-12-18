@@ -64,7 +64,7 @@ function setting(string $k, string $d = ''): string { $r = q('SELECT v FROM sett
 function setting_set(string $k, string $v): void { q('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)', [$k, $v]); }
 
 /** Every panel setting with its default. JSON-valued keys are listed in JSON_SETTINGS. */
-const JSON_SETTINGS = ['ads', 'local_channels'];
+const JSON_SETTINGS = ['ads', 'local_channels', 'slider'];
 function defaults(): array {
   return [
     'app_name' => 'VioraPlay', 'app_version' => '3.0', 'support' => '', 'purchase_url' => '', 'announcement' => '',
@@ -88,6 +88,7 @@ function defaults(): array {
       'hours_from' => '', 'hours_to' => '',
     ],
     'local_channels' => [],
+    'slider' => ['enabled' => 1, 'source' => 'mix', 'interval' => 6, 'auto_count' => 5, 'slides' => []],
   ];
 }
 function cfg(): array {
@@ -96,7 +97,7 @@ function cfg(): array {
   $c = defaults();
   foreach (q('SELECT k, v FROM settings')->fetchAll() as $r) {
     if (!array_key_exists($r['k'], $c)) continue;
-    if (in_array($r['k'], JSON_SETTINGS, true)) { $j = json_decode((string)$r['v'], true); if (is_array($j)) $c[$r['k']] = $r['k'] === 'ads' ? array_replace_recursive($c['ads'], $j) : $j; }
+    if (in_array($r['k'], JSON_SETTINGS, true)) { $j = json_decode((string)$r['v'], true); if (is_array($j)) $c[$r['k']] = $r['k'] === 'ads' ? array_replace_recursive($c['ads'], $j) : ($r['k'] === 'slider' ? array_replace($c['slider'], $j) : $j); }
     else $c[$r['k']] = (string)$r['v'];
   }
   if (isset($c['ads']['order']) && is_array($c['ads']['order'])) $c['ads']['order'] = array_values(array_unique(array_merge(array_intersect($c['ads']['order'], array_keys($c['ads']['networks'])), array_keys($c['ads']['networks']))));
@@ -239,6 +240,10 @@ function app_config(?array $device, ?array $code): array {
       'first_delay' => (int)$a['first_delay'], 'interval' => (int)$a['interval'], 'max_count' => (int)$a['max_count'], 'period' => (int)$a['period'],
       'duration' => (int)$a['duration'], 'skip_after' => (int)$a['skip_after'], 'hours_from' => $a['hours_from'], 'hours_to' => $a['hours_to'],
     ] : null,
+    'slider' => [
+      'enabled' => !empty($c['slider']['enabled']), 'source' => (string)$c['slider']['source'], 'interval' => (int)$c['slider']['interval'], 'auto_count' => (int)$c['slider']['auto_count'],
+      'slides' => array_values(array_filter((array)$c['slider']['slides'], function ($x) { return !empty($x['img']) && empty($x['off']); })),
+    ],
     'notifications' => $notes,
     'replies' => $device ? array_map(function ($r) { return ['id' => (int)$r['id'], 'message' => $r['message'], 'reply' => $r['reply'], 'at' => (int)$r['reply_at']]; },
       q('SELECT id,message,reply,reply_at FROM feedback WHERE device_id=? AND reply IS NOT NULL ORDER BY reply_at DESC LIMIT 20', [$device['device_id']])->fetchAll()) : [],

@@ -50,6 +50,27 @@ svg.i{width:22px;height:22px;flex:none;display:block}
 .ib.on{color:#ff5c7a}
 .sub{display:inline-flex;align-items:center;gap:7px;margin:2px 16px 14px;padding:6px 12px;border-radius:20px;border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);color:var(--acc);font-size:12.5px;font-weight:600}
 .sub svg{width:15px;height:15px}
+/* slider */
+.slider{margin:0 16px 6px;border-radius:20px;overflow:hidden;position:relative;aspect-ratio:16/10;border:1px solid var(--line);background:#08080a;touch-action:pan-y;user-select:none}
+.strack{display:flex;height:100%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.slide{flex:0 0 100%;height:100%;position:relative;overflow:hidden;cursor:pointer;background:radial-gradient(70% 80% at 80% 15%,var(--c2),transparent 70%),linear-gradient(160deg,var(--c1),#08080a 80%)}
+.slide .bg{position:absolute;inset:0;background-size:cover;background-position:center;transform:scale(1.02)}
+.slide.on .bg{animation:kb 9s ease-out forwards}
+@keyframes kb{to{transform:scale(1.13) translate(-1.5%,-1%)}}
+.slide::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,#000d 88%),linear-gradient(90deg,#0008,transparent 60%)}
+[dir=rtl] .slide::after{background:linear-gradient(transparent 30%,#000d 88%),linear-gradient(-90deg,#0008,transparent 60%)}
+.slide .in{position:absolute;inset:auto 16px 30px;z-index:1;opacity:0;transform:translateY(14px);transition:opacity .5s .25s,transform .5s .25s}
+.slide.on .in{opacity:1;transform:none}
+.slide h2{font-size:28px;line-height:1.05;margin:8px 0 4px;font-weight:800;text-wrap:balance;text-shadow:0 2px 14px #000a}
+.slide .tx{color:#e9eee9cc;font-size:13px;max-width:92%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.slide .btns .btn{min-height:40px;padding:0 15px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.sdots{position:absolute;bottom:11px;left:0;right:0;display:flex;justify-content:center;gap:6px;z-index:2}
+.sdots i{width:6px;height:6px;border-radius:6px;background:#fff6;transition:width .3s,background .3s;cursor:pointer}
+.sdots i.on{width:22px;background:var(--acc)}
+.sprog{position:absolute;top:0;left:0;height:3px;z-index:2;background:var(--acc);width:0}
+[dir=rtl] .sprog{left:auto;right:0}
+.sprog.run{animation:sp var(--d,6s) linear forwards}@keyframes sp{to{width:100%}}
+@media(prefers-reduced-motion:reduce){.strack{transition:none}.slide.on .bg,.sprog.run{animation:none}}
 /* hero */
 .hero{margin:0 16px 6px;border-radius:20px;overflow:hidden;position:relative;aspect-ratio:16/10;border:1px solid var(--line);background:radial-gradient(70% 80% at 80% 15%,var(--c2),transparent 70%),linear-gradient(160deg,var(--c1),#08080a 80%)}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff12 48%,transparent 60%),linear-gradient(transparent 35%,#000c)}
@@ -731,14 +752,75 @@ function renderHome(){
  const movies=byType('movie').filter(visible),series=byType('series').filter(visible);
  const f=catalog['m-the-last-horizon']||movies[0],resumeList=hist.map(h=>catalog[h]).filter(x=>x&&visible(x)).slice(0,10);
  const chans=live.filter(visible).slice(0,12);
+ const slides=homeSlides(f,movies,series);
  $('homeBody').innerHTML=`
  ${(CFG&&CFG.announcement||acct&&acct.announcement)?`<div class="ann">${ic('megaphone')}<span>${esc(CFG&&CFG.announcement||acct.announcement)}</span></div>`:''}
- ${f?`<div class="hero" style="${pal(f)}${f.poster?`;background-image:linear-gradient(transparent,#000c),url('${esc(f.poster)}');background-size:cover;background-position:center`:''}"><div class="in"><span class="tag">${t('featured')}</span><h2>${esc(title(f))}</h2><div class="meta">${[f.year,esc(gname(f.genre)),f.dur].filter(Boolean).join(' · ')}</div>
-  <div class="btns"><button class="btn gold" onclick="openPlayer(catalog['${f.id}'])">${ic('play',1)}${t(prog[f.id]?'resume':'play')}</button><button class="btn" onclick="toggleFav('${f.id}')">${ic(isFav(f.id)?'check':'plus')}${t(isFav(f.id)?'inList':'watchlist')}</button></div></div></div>`:''}
+ ${slides.length?sliderHtml(slides):''}
  ${resumeList.length?`<div class="sec"><h3>${t('cont')}</h3></div><div class="rail">${resumeList.map(x=>x.type==='live'?chTile(x):poster(x)).join('')}</div>`:''}
  <div class="sec"><h3>${t('liveNow')}</h3><a onclick="go('live',1)">${t('seeAll')}</a></div><div class="rail">${chans.map(chTile).join('')}</div>
  <div class="sec"><h3>${t('moviesSug')}</h3><a onclick="go('movies',1)">${t('seeAll')}</a></div><div class="rail">${movies.slice(0,20).map(poster).join('')||`<div class="meta">${t('noMovies')}</div>`}</div>
  <div class="sec"><h3>${t('seriesSug')}</h3><a onclick="go('series',1)">${t('seeAll')}</a></div><div class="rail" style="padding-bottom:20px">${series.slice(0,20).map(poster).join('')||`<div class="meta">${t('noSeries')}</div>`}</div>`;
+ startSlider(slides);
+}
+/* ---- home slider (controlled from the panel) ---- */
+let sl={i:0,n:0,T:null,list:[]};
+function findTarget(q){
+ q=String(q||'').trim();if(!q)return null;if(/^https?:\/\//i.test(q))return{link:q};
+ const l=q.toLowerCase(),all=Object.values(catalog).filter(x=>x.type!=='episode');
+ const nm=x=>[x.en,x.ar,x.name].filter(Boolean).map(s=>s.toLowerCase());
+ const x=all.find(x=>nm(x).includes(l))||all.find(x=>nm(x).some(s=>s.includes(l)));
+ return x?{id:x.id}:null;
+}
+function homeSlides(f,movies,series){
+ const c=CFG&&CFG.slider;
+ if(!c||!c.enabled)return f?[{id:f.id}]:[];
+ const out=[];
+ if(c.source!=='auto')(c.slides||[]).forEach(s=>out.push({img:s.img,title:s.title,text:s.text,tag:s.tag,go:findTarget(s.target)}));
+ if(c.source!=='custom'&&c.auto_count>0){
+  let pool=[...movies,...series].filter(x=>x.pl);
+  const withImg=pool.filter(x=>x.poster);if(withImg.length)pool=withImg;
+  pool=pool.map((x,k)=>[x,k]).sort((a,b)=>(b[0].year||0)-(a[0].year||0)||b[1]-a[1]).map(a=>a[0]);
+  if(!pool.length)pool=[f,...movies,...series].filter(Boolean);
+  [...new Set(pool)].slice(0,c.auto_count).forEach(x=>out.push({id:x.id}));
+ }
+ return out.length?out:f?[{id:f.id}]:[];
+}
+function sliderHtml(list){
+ return `<div class="slider" id="slider" role="region" aria-roledescription="carousel"><div class="sprog" id="sprog"></div><div class="strack" id="strack">${list.map((s,k)=>{
+  const x=s.id?catalog[s.id]:null,img=s.img||(x&&x.poster)||'',ttl=s.title||(x?title(x):''),tid=x?x.id:s.go&&s.go.id;
+  const meta=x?[x.year,esc(gname(x.genre)),x.dur].filter(Boolean).join(' · '):'';
+  const btn=tid?`<button class="btn gold" onclick="event.stopPropagation();slOpen(${k},1)">${ic('play',1)}${t(prog[tid]?'resume':'play')}</button><button class="btn" onclick="event.stopPropagation();toggleFav('${tid}')">${ic(isFav(tid)?'check':'plus')}${t(isFav(tid)?'inList':'watchlist')}</button>`
+   :s.go&&s.go.link?`<button class="btn gold" onclick="event.stopPropagation();slOpen(${k})">${ic('ext')}${t('open')}</button>`:'';
+  return `<div class="slide ${k?'':'on'}" style="${x?pal(x):''}" onclick="slOpen(${k})" aria-label="${esc(ttl)}">${img?`<div class="bg" style="background-image:url('${esc(img)}')"></div>`:'<div class="bg"></div>'}
+   <div class="in">${s.tag||s.id?`<span class="tag">${esc(s.tag||t('featured'))}</span>`:''}<h2>${esc(ttl)}</h2>${s.text?`<div class="tx">${esc(s.text)}</div>`:meta?`<div class="meta">${meta}</div>`:''}${btn?`<div class="btns">${btn}</div>`:''}</div></div>`}).join('')}</div>
+  ${list.length>1?`<div class="sdots">${list.map((_,k)=>`<i class="${k?'':'on'}" onclick="event.stopPropagation();slGo(${k})"></i>`).join('')}</div>`:''}</div>`;
+}
+window.slOpen=(k,play)=>{
+ if(sl.moved)return;const s=sl.list[k];if(!s)return;
+ const id=s.id||(s.go&&s.go.id);
+ if(id&&catalog[id]){const x=catalog[id];if(play&&x.type!=='series')return openPlayer(x);return openItem(id)}
+ if(s.go&&s.go.link)openLink(s.go.link);
+};
+function slGo(k){
+ const el=$('strack');if(!el)return;sl.i=(k+sl.n)%sl.n;
+ el.style.transform=`translateX(${(document.documentElement.dir==='rtl'?1:-1)*sl.i*100}%)`;
+ el.querySelectorAll('.slide').forEach((d,j)=>d.classList.toggle('on',j===sl.i));
+ document.querySelectorAll('#slider .sdots i').forEach((d,j)=>d.classList.toggle('on',j===sl.i));
+ slTimer();
+}
+function slTimer(){
+ clearTimeout(sl.T);const p=$('sprog');if(!p||sl.n<2)return;
+ const ms=Math.max(3,(CFG&&CFG.slider&&CFG.slider.interval)||6)*1000;
+ p.classList.remove('run');void p.offsetWidth;p.style.setProperty('--d',ms+'ms');p.classList.add('run');
+ sl.T=setTimeout(()=>{if(document.hidden||!$('slider')||$('home').classList.contains('hidden'))return slTimer();slGo(sl.i+1)},ms);
+}
+function startSlider(list){
+ clearTimeout(sl.T);sl={i:0,n:list.length,T:null,list,moved:false};
+ const el=$('slider');if(!el||sl.n<2)return;
+ let x0=null;
+ el.addEventListener('pointerdown',e=>{x0=e.clientX;sl.moved=false});
+ el.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>40){sl.moved=true;setTimeout(()=>sl.moved=false,50);const rtl=document.documentElement.dir==='rtl';slGo(sl.i+((dx<0)!==rtl?1:-1))}});
+ slTimer();
 }
 function liveFiltered(){
  const q=liveState.q.trim().toLowerCase(),c=liveState.cat;
@@ -974,10 +1056,11 @@ function paintLogin(){
  $('loginLinks').innerHTML=links.join('');$('loginLinks').classList.toggle('hidden',!links.length);
 }
 function applyConfig(c){
- const old=JSON.stringify(CFG&&CFG.local_channels||[]),oldAds=JSON.stringify(CFG&&CFG.ads||null);
+ const old=JSON.stringify(CFG&&CFG.local_channels||[]),oldAds=JSON.stringify(CFG&&CFG.ads||null),oldSl=JSON.stringify(CFG&&CFG.slider||null);
  CFG=c;store.set('cfg',c);
  paintBrand();paintLogin();paintBell();
  if(JSON.stringify(c.local_channels||[])!==old&&!$('app').classList.contains('hidden'))loadLive();
+ if(JSON.stringify(c.slider||null)!==oldSl&&curScreen==='home'&&!$('app').classList.contains('hidden'))renderHome();
  if(JSON.stringify(c.ads||null)!==oldAds&&!$('app').classList.contains('hidden'))Ads.start();
  setTimeout(popNote,800);
 }
