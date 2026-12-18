@@ -33,7 +33,9 @@ try {
     }
     if ($device) {
       if ($device['status'] === 'blocked') { $pdo->rollBack(); fail('device_blocked'); }
-      q('UPDATE devices SET code_id=? WHERE id=?', [$c['id'], $device['id']]);
+      // A device coming off a free trial drops the trial line and its end date, so the paid code takes over.
+      if (($device['created_by'] ?? '') === 'trial') q("UPDATE devices SET code_id=?, custom_url=NULL, expires_at=NULL, created_by='trial-paid' WHERE id=?", [$c['id'], $device['id']]);
+      else q('UPDATE devices SET code_id=? WHERE id=?', [$c['id'], $device['id']]);
     } else {
       q('INSERT INTO devices(device_id,name,code_id,status,created_at) VALUES(?,?,?,?,?)', [$devId, $devName, $c['id'], 'active', time()]);
     }

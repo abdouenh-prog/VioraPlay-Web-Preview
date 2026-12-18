@@ -312,6 +312,10 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:10px 16px 2
 .sld .sn{position:absolute;top:8px;inset-inline-end:8px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:#000a}
 .sld .fx{display:grid;gap:8px}.sld .fx .field{min-height:40px;font-size:14px}.sld .sa{display:grid;gap:6px;justify-items:center}
 @media(max-width:760px){.sld{grid-template-columns:1fr}.sld .sa{grid-auto-flow:column;justify-content:start}}
+.trst{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:8px 0 12px}
+.trs{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--panel2)}.trs b{display:block;font-size:22px}.trs small{color:var(--muted);font-size:12px}
+.trl{display:grid;gap:8px}.tri{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+.tri small{display:block;color:var(--muted);font-size:12px;margin-top:2px;overflow-wrap:anywhere}.tri .ti{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#0006;flex:none}.tri .ti svg{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -339,7 +343,7 @@ const jsq=s=>esc(String(s??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
 const API='../api/admin.php';
 let csrf='',me=null,counts={expiring:0,feedback:0};
 const P={
- menu:'M4 6h16M4 12h16M4 18h16',slides:'M6 4h12v13H6zM2 7v7M22 7v7M9 21h.01M12 21h.01M15 21h.01',dash:'M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z',key:'M15 7a4 4 0 1 0-3.9 5L4 19v2h3l1-1h2v-2h2l1.1-1.1A4 4 0 0 0 15 7zM16 6h.01',
+ menu:'M4 6h16M4 12h16M4 18h16',gift:'M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C10 4 7 3.5 6.5 5.5S9 8 12 8zM12 8c2-4 5-4.5 5.5-2.5S15 8 12 8z',slides:'M6 4h12v13H6zM2 7v7M22 7v7M9 21h.01M12 21h.01M15 21h.01',dash:'M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z',key:'M15 7a4 4 0 1 0-3.9 5L4 19v2h3l1-1h2v-2h2l1.1-1.1A4 4 0 0 0 15 7zM16 6h.01',
  phone:'M7 2h10v20H7zM11 18h2',gear:'M12 15a3 3 0 1 0 0-6a3 3 0 1 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
  logout:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',dice:'M4 4h16v16H4zM8.5 8.5h.01M15.5 15.5h.01M15.5 8.5h.01M8.5 15.5h.01M12 12h.01',kbd:'M2 6h20v12H2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10',
  globe:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',shield:'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
@@ -417,7 +421,7 @@ en:{panel:'Control Panel',dash:'Dashboard',add:'Add Device',staff:'Staff',acts:'
  rc_reseller:['Create and manage their own codes and devices','Sees only what they created'],rc_guest:['Browse every page (read-only)','Codes, links and IDs are partly hidden','Edit their own account (email and password)'],
  superOnly:'Only the super admin can manage this.',
  setT:'Settings',setD:'What the app shows, who may activate, ads, local channels and integrations.',sections:'Sections',
- s_slider:'Home slider',s_sliderD:'Moving banner on top',sliderOn:'Show the slider',sliderOnD:'A moving banner at the top of the app home screen.',slSrc:'What it shows',slMix:'Mine + latest',slCustom:'Only my slides',slAuto:'Only latest from playlist',slSrcD:'“Latest” uses the newest movies and series in each customer’s playlist.',slInt:'Change every (seconds)',slCount:'Latest titles to add',slides:'Your slides',slidesD:'Use a wide image (about 1280×720). Slides without an image are not saved.',slImg:'Image URL',slTitle:'Title',slText:'Short description',slTag:'Badge (e.g. New)',slTarget:'When tapped: movie / series / channel name, or a https link',addSlide:'Add slide',noSlides:'No slides yet. The slider will show the latest titles.',slPrev:'Preview',s_app:'App',s_appD:'Brand & links',s_access:'Access',s_accessD:'Activation & servers',s_prot:'Protection',s_protD:'VPN & piracy',s_ads:'Ads',s_adsD:'AdMob · Unity · AppLovin · Meta',s_local:'Local channels',s_localD:'App live streams',s_int:'Integrations',s_intD:'TMDB · OneSignal',s_sec:'Security',s_secD:'Sessions',
+ s_trial:'Free trial',s_trialD:'Automatic trial lines',trOn:'Free trial button in the app',trOnD:'Customers without a code tap “Free trial” and start watching at once.',trMode:'Where trial lines come from',trApi:'IPTV panel API (automatic)',trPool:'My ready lines',trApiUrl:'Panel API address',trKey:'Reseller API key',trKeyD:'Kept on your server only — never sent to the app.',trSub:'sub value for the free demo',trSubD:'8K panel: 0 = 1-day demo (check with the test).',trPack:'Package id (pack)',trCountry:'Country (optional)',trTest:'Test: create 1 trial line',trTestD:'Creates one real line. Then open your IPTV panel and check it is a free 1-day demo and your credits did not change.',trTestOk:'It worked — line created',trTestFail:'The panel refused',trPoolL:'Ready trial lines (one m3u link per line)',trPoolD:'Create free 1-day demos in your IPTV panel and paste their links here. Each customer gets the next one.',trLeft:'{n} left',trProt:'Limits & protection',trHours:'Trial length (hours)',trDaily:'Max trials per 24 h',trIpDays:'Same IP may retry after (days)',trPhone:'Ask for a WhatsApp number',trPhoneD:'One trial per number. You see the numbers below.',trList:'Recent trials',trToday:'Last 24 h',trTotal:'Total trials',trPaid:'Became paid',trNone:'No trials yet.',trPaidB:'Paid',trFail:'Failed',trTestB:'Test',trSaveFirst:'Save first, then test.',trAllow:'Remove — lets this device try again',a_trial_start:'Free trial started',a_trial_test:'Tested trial API',s_slider:'Home slider',s_sliderD:'Moving banner on top',sliderOn:'Show the slider',sliderOnD:'A moving banner at the top of the app home screen.',slSrc:'What it shows',slMix:'Mine + latest',slCustom:'Only my slides',slAuto:'Only latest from playlist',slSrcD:'“Latest” uses the newest movies and series in each customer’s playlist.',slInt:'Change every (seconds)',slCount:'Latest titles to add',slides:'Your slides',slidesD:'Use a wide image (about 1280×720). Slides without an image are not saved.',slImg:'Image URL',slTitle:'Title',slText:'Short description',slTag:'Badge (e.g. New)',slTarget:'When tapped: movie / series / channel name, or a https link',addSlide:'Add slide',noSlides:'No slides yet. The slider will show the latest titles.',slPrev:'Preview',s_app:'App',s_appD:'Brand & links',s_access:'Access',s_accessD:'Activation & servers',s_prot:'Protection',s_protD:'VPN & piracy',s_ads:'Ads',s_adsD:'AdMob · Unity · AppLovin · Meta',s_local:'Local channels',s_localD:'App live streams',s_int:'Integrations',s_intD:'TMDB · OneSignal',s_sec:'Security',s_secD:'Sessions',
  appName:'App name in UI',appNameD:'Shown inside the app (screens and messages). Changes without publishing a new app version.',appVer:'App version shown to users',appVerD:'Updated automatically when a newer app checks in. You can still edit it.',
  support:'In-app support contact URL / number',supportD:'A support button appears on the login screen and in Settings → Contact us.',purchase:'In-app purchase link',purchaseD:'Used by the “Buy subscription” button on the login screen. A WhatsApp link works well.',
  announce:'Announcement on the home screen',announceD:'Leave empty to show nothing.',privSrc:'Privacy policy source',privText:'Manual text',privUrl:'Link (URL)',privContent:'Privacy policy content',privLink:'Privacy policy URL',
@@ -483,7 +487,7 @@ ar:{panel:'لوحة التحكم',dash:'الرئيسية',add:'إضافة جها
  rc_reseller:['ينشئ ويدير أكواده وأجهزته فقط','يرى فقط ما أنشأه'],rc_guest:['تصفح كل الصفحات (قراءة فقط)','الأكواد والروابط والمعرّفات مخفية جزئياً','تعديل حسابه (البريد وكلمة المرور)'],
  superOnly:'المدير العام فقط يمكنه إدارة هذا.',
  setT:'الإعدادات',setD:'ما يعرضه التطبيق، ومن يمكنه التفعيل، والإعلانات، والقنوات المحلية، والتكاملات.',sections:'الأقسام',
- s_slider:'سلايدر الرئيسية',s_sliderD:'بانر متحرك في الأعلى',sliderOn:'إظهار السلايدر',sliderOnD:'بانر متحرك أعلى الصفحة الرئيسية في التطبيق.',slSrc:'ماذا يعرض',slMix:'شرائحي + الأحدث',slCustom:'شرائحي فقط',slAuto:'الأحدث من القائمة فقط',slSrcD:'«الأحدث» يأخذ أحدث الأفلام والمسلسلات من قائمة كل عميل.',slInt:'التبديل كل (ثانية)',slCount:'عدد العناوين الأحدث',slides:'شرائحك',slidesD:'استخدم صورة عريضة (حوالي 1280×720). الشرائح بدون صورة لا تُحفظ.',slImg:'رابط الصورة',slTitle:'العنوان',slText:'وصف قصير',slTag:'شارة (مثلاً: جديد)',slTarget:'عند الضغط: اسم فيلم / مسلسل / قناة، أو رابط https',addSlide:'إضافة شريحة',noSlides:'لا توجد شرائح بعد. سيعرض السلايدر أحدث العناوين.',slPrev:'معاينة',s_app:'التطبيق',s_appD:'الاسم والروابط',s_access:'الوصول',s_accessD:'التفعيل والخوادم',s_prot:'الحماية',s_protD:'VPN والقرصنة',s_ads:'الإعلانات',s_adsD:'AdMob · Unity · AppLovin · Meta',s_local:'القنوات المحلية',s_localD:'بث مباشر داخل التطبيق',s_int:'التكاملات',s_intD:'TMDB · OneSignal',s_sec:'الأمان',s_secD:'الجلسات',
+ s_trial:'التجربة المجانية',s_trialD:'اشتراكات تجريبية تلقائية',trOn:'زر التجربة المجانية في التطبيق',trOnD:'العميل الذي ليس عنده كود يضغط «تجربة مجانية» ويبدأ المشاهدة فوراً.',trMode:'من أين تأتي الاشتراكات التجريبية',trApi:'API لوحة IPTV (تلقائي)',trPool:'اشتراكات جاهزة أضعها أنا',trApiUrl:'عنوان API اللوحة',trKey:'مفتاح API الموزّع',trKeyD:'يبقى في سيرفرك فقط — لا يُرسل للتطبيق أبداً.',trSub:'قيمة sub للتجربة المجانية',trSubD:'لوحة 8K: ‏0 = تجربة يوم واحد (تأكد بزر الاختبار).',trPack:'رقم الباقة (pack)',trCountry:'الدولة (اختياري)',trTest:'اختبار: إنشاء اشتراك تجريبي واحد',trTestD:'ينشئ اشتراكاً حقيقياً واحداً. بعدها افتح لوحة IPTV وتأكد أنه تجربة يوم مجانية وأن رصيدك لم يتغير.',trTestOk:'نجح — تم إنشاء الاشتراك',trTestFail:'اللوحة رفضت',trPoolL:'اشتراكات تجريبية جاهزة (رابط m3u في كل سطر)',trPoolD:'أنشئ تجارب يوم مجانية في لوحة IPTV والصق روابطها هنا. كل عميل يأخذ التالي.',trLeft:'متبقي {n}',trProt:'الحدود والحماية',trHours:'مدة التجربة (ساعات)',trDaily:'أقصى عدد تجارب كل 24 ساعة',trIpDays:'نفس الـ IP يمكنه التجربة مجدداً بعد (أيام)',trPhone:'طلب رقم واتساب',trPhoneD:'تجربة واحدة لكل رقم. ترى الأرقام في الأسفل.',trList:'آخر التجارب',trToday:'آخر 24 ساعة',trTotal:'كل التجارب',trPaid:'اشتروا بعدها',trNone:'لا توجد تجارب بعد.',trPaidB:'اشترى',trFail:'فشل',trTestB:'اختبار',trSaveFirst:'احفظ أولاً ثم اختبر.',trAllow:'حذف — يسمح لهذا الجهاز بالتجربة مجدداً',a_trial_start:'بدء تجربة مجانية',a_trial_test:'اختبار API التجربة',s_slider:'سلايدر الرئيسية',s_sliderD:'بانر متحرك في الأعلى',sliderOn:'إظهار السلايدر',sliderOnD:'بانر متحرك أعلى الصفحة الرئيسية في التطبيق.',slSrc:'ماذا يعرض',slMix:'شرائحي + الأحدث',slCustom:'شرائحي فقط',slAuto:'الأحدث من القائمة فقط',slSrcD:'«الأحدث» يأخذ أحدث الأفلام والمسلسلات من قائمة كل عميل.',slInt:'التبديل كل (ثانية)',slCount:'عدد العناوين الأحدث',slides:'شرائحك',slidesD:'استخدم صورة عريضة (حوالي 1280×720). الشرائح بدون صورة لا تُحفظ.',slImg:'رابط الصورة',slTitle:'العنوان',slText:'وصف قصير',slTag:'شارة (مثلاً: جديد)',slTarget:'عند الضغط: اسم فيلم / مسلسل / قناة، أو رابط https',addSlide:'إضافة شريحة',noSlides:'لا توجد شرائح بعد. سيعرض السلايدر أحدث العناوين.',slPrev:'معاينة',s_app:'التطبيق',s_appD:'الاسم والروابط',s_access:'الوصول',s_accessD:'التفعيل والخوادم',s_prot:'الحماية',s_protD:'VPN والقرصنة',s_ads:'الإعلانات',s_adsD:'AdMob · Unity · AppLovin · Meta',s_local:'القنوات المحلية',s_localD:'بث مباشر داخل التطبيق',s_int:'التكاملات',s_intD:'TMDB · OneSignal',s_sec:'الأمان',s_secD:'الجلسات',
  appName:'اسم التطبيق في الواجهة',appNameD:'يظهر داخل التطبيق (الشاشات والرسائل). يتغير بدون نشر إصدار جديد.',appVer:'إصدار التطبيق الظاهر للمستخدمين',appVerD:'يتحدث تلقائياً عندما يتصل إصدار أحدث. يمكنك تعديله يدوياً.',
  support:'رابط / رقم الدعم داخل التطبيق',supportD:'يظهر زر الدعم في شاشة الدخول وفي الإعدادات ← اتصل بنا.',purchase:'رابط الشراء داخل التطبيق',purchaseD:'يستخدمه زر "شراء اشتراك" في شاشة الدخول. رابط واتساب مناسب جداً.',
  announce:'إعلان في الصفحة الرئيسية',announceD:'اتركه فارغاً لعدم عرض شيء.',privSrc:'مصدر سياسة الخصوصية',privText:'نص يدوي',privUrl:'رابط (URL)',privContent:'محتوى سياسة الخصوصية',privLink:'رابط سياسة الخصوصية',
@@ -842,7 +846,7 @@ window.delStaff=async id=>{await api('staff_delete',{id}).catch(()=>{});toast(t(
 
 /* ================= settings ================= */
 let setCache=null,setSec='app',oneSignalOk=false;
-const SECS=[['app','phone','#6cb8ff'],['slider','slides','#ff9f5a'],['access','users','#5fdc8f'],['prot','shield','#a78bfa'],['ads','ad','#f2c14e'],['local','tower','#5fdc8f'],['int','puzzle','#5fdc8f'],['sec','key','#ff8a7a']];
+const SECS=[['app','phone','#6cb8ff'],['slider','slides','#ff9f5a'],['trial','gift','#ff7ab6'],['access','users','#5fdc8f'],['prot','shield','#a78bfa'],['ads','ad','#f2c14e'],['local','tower','#5fdc8f'],['int','puzzle','#5fdc8f'],['sec','key','#ff8a7a']];
 async function renderSettings(){
  $('view').innerHTML=intro('gear',t('setT'),t('setD'))+`<div class="sets"><div class="side"><div class="cap">${t('sections')}</div>${SECS.map(([k,i,c])=>`<button class="${setSec===k?'on':''}" style="--c:${c}" onclick="setSec='${k}';renderSettings()"><span class="si">${ic(i)}</span><span><b>${t('s_'+k)}</b><small>${t('s_'+k+'D')}</small></span></button>`).join('')}</div><div id="spanel"><div class="card"><div class="empty">…</div></div></div></div>`;
  const j=await api('settings').catch(()=>null);if(!j||view!=='settings')return;setCache=j.settings;oneSignalOk=j.onesignal;drawSettings();
@@ -871,6 +875,7 @@ function drawSettings(){
  if(s==='ads')h=drawAds();
  if(s==='local')h=drawLocal();
  if(s==='slider')h=drawSlider();
+ if(s==='trial')h=drawTrial();
  if(s==='int'){const k=role()!=='super'?'disabled':'';h=`${k?`<div class="note info">${ic('lock')}<span>${t('superOnlyKey')}</span></div>`:''}
   ${sField('tmdb_key',t('tmdb'),t('tmdbD'),`autocomplete="off" ${k}`)}
   <div class="f2">${sField('onesignal_app_id',t('osApp'),'',`autocomplete="off" ${k}`)}${sField('onesignal_key',t('osKey'),'',`autocomplete="off" type="password" ${k}`)}</div><div class="hint">${t('osD')}</div>
@@ -880,6 +885,7 @@ function drawSettings(){
   <div class="net"><div class="nh"><span class="lg" style="background:#3a2328;color:var(--bad)">${ic('users')}</span><b>${t('signOutStaff')}<small class="sub" style="display:block;font-weight:400">${t('signOutStaffD')}</small></b><button class="btn sm bad" ${dis('security')} onclick="twoTap(this,signOutStaff)">${ic('logout')}${t('signOutDev')}</button></div></div>
   <div class="note" style="margin:14px 0 0">${ic('key')}<span>${t('pwHint')} <a href="#account" onclick="go('account');return false">${t('account')}</a></span></div>`;
  el.innerHTML=`<div class="card"><div class="in">${secHead(s)}${h}</div></div>`;
+ if(s==='trial')loadTrials();
 }
 window.signOutDevs=async()=>{const j=await api('signout_devices',{}).catch(()=>null);if(j)toast(t('done')+' · '+j.n)};
 window.signOutStaff=async()=>{if(await api('signout_staff',{}).catch(()=>null))toast(t('done'))};
@@ -917,6 +923,41 @@ function drawAds(){
 }
 window.adSum=()=>{const a=setCache.ads;return t('adSum',{m:a.max_count,p:a.period,i:a.interval,d:a.duration})};
 window.adMove=(i,dir)=>{const o=setCache.ads.order,j=i+dir;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];drawSettings()};
+/* free trial */
+let trTest=null;
+function drawTrial(){
+ const v=setCache.trial,d=dis('settings'),sup=role()==='super'?'':'disabled',api=v.mode!=='pool';
+ const fld=(k,label,hint,attrs='')=>`<div><label class="l" for="tr_${k}">${label}</label><input id="tr_${k}" class="field" value="${esc(v[k])}" oninput="setCache.trial.${k}=this.value" autocomplete="off" ${attrs} ${d}>${hint?`<div class="hint">${hint}</div>`:''}</div>`;
+ return `${tog(v.enabled,'setCache.trial.enabled=setCache.trial.enabled?0:1;drawSettings()',t('trOn'),t('trOnD'),d)}
+ <div style="${v.enabled?'':'opacity:.6'}">
+ <label class="l" style="margin-top:16px">${t('trMode')}</label><div class="seg">${[['api',t('trApi')],['pool',t('trPool')]].map(([k,l])=>`<button type="button" class="${v.mode===k?'on':''}" onclick="setCache.trial.mode='${k}';drawSettings()" ${d}>${l}</button>`).join('')}</div>
+ ${api?`<div class="f2">${fld('api_url',t('trApiUrl'),'','inputmode="url" placeholder="https://…/api/api.php"')}
+  <div><label class="l" for="tr_key">${t('trKey')}</label><input id="tr_key" class="field mono" type="password" value="${esc(v.api_key)}" oninput="setCache.trial.api_key=this.value" autocomplete="off" ${sup||d}><div class="hint">${sup?t('superOnlyKey'):t('trKeyD')}</div></div></div>
+  <div class="f2 f3">${fld('sub',t('trSub'),t('trSubD'),'inputmode="numeric"')}${fld('pack',t('trPack'),'','inputmode="numeric" placeholder="132"')}${fld('country',t('trCountry'),'','maxlength="3" placeholder="ALL"')}</div>
+  <div class="net" style="margin-top:14px"><div class="nh"><span class="lg" style="background:#3a2840;color:#ff7ab6">${ic('bolt')}</span><b>${t('trTest')}<small class="sub" style="display:block;font-weight:400">${t('trTestD')}</small></b><button class="btn sm" id="trTestBtn" onclick="testTrial()" ${sup}>${ic('send')}${t('trTestB')}</button></div>
+  ${trTest?`<div class="note ${trTest.success?'':'info'}" style="margin:10px 0 0;${trTest.success?'border-color:var(--ok)':'border-color:var(--bad)'}">${ic(trTest.success?'check':'x')}<span><b>${t(trTest.success?'trTestOk':'trTestFail')}</b>${trTest.line_id?` · #${esc(trTest.line_id)}`:''}<br><small class="mono" style="word-break:break-all">${esc(trTest.success?trTest.url:(trTest.message||trTest.error))}</small></span></div>`:''}</div>`
+ :`<label class="l" for="tr_pool">${t('trPoolL')} · <span style="color:var(--acc)">${t('trLeft',{n:(v.pool||[]).length})}</span></label><textarea id="tr_pool" class="field mono" style="min-height:150px;font-size:13px" placeholder="http://host/get.php?username=…&amp;password=…&amp;type=m3u_plus" oninput="setCache.trial.pool=this.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)" ${d}>${esc((v.pool||[]).join('\n'))}</textarea><div class="hint">${t('trPoolD')}</div>`}
+ <label class="l" style="margin-top:20px">${t('trProt')}</label>
+ <div class="f2 f3">${['hours','daily','ip_days'].map(k=>`<div><label class="l" for="tr_${k}">${t({hours:'trHours',daily:'trDaily',ip_days:'trIpDays'}[k])}</label><input id="tr_${k}" class="field" inputmode="numeric" value="${esc(v[k])}" oninput="setCache.trial.${k}=parseInt(this.value)||0" ${d}></div>`).join('')}</div>
+ ${tog(v.phone,'setCache.trial.phone=setCache.trial.phone?0:1;drawSettings()',t('trPhone'),t('trPhoneD'),d)}
+ </div>
+ ${saveRow(['trial'])}
+ <label class="l" style="margin-top:24px">${t('trList')}</label><div id="trList"><div class="empty">…</div></div>`;
+}
+window.testTrial=async()=>{
+ const b=$('trTestBtn');if(b)b.disabled=true;
+ try{await api('settings_save',{settings:{trial:setCache.trial}});const j=await api('trial_test',{});trTest=j;const r=await api('settings');setCache=r.settings;drawSettings()}catch{if(b)b.disabled=false}
+};
+window.loadTrials=async()=>{
+ const j=await api('trials').catch(()=>null),el=$('trList');if(!j||!el)return;
+ const st=(n,l,c)=>`<div class="trs"><b style="color:${c}">${n}</b><small>${l}</small></div>`;
+ el.innerHTML=`<div class="trst">${st(j.today+' / '+setCache.trial.daily,t('trToday'),'var(--acc)')}${st(j.total,t('trTotal'),'var(--info)')}${st(j.paid,t('trPaid'),'var(--ok)')}${setCache.trial.mode==='pool'?st(j.pool,t('trLeft',{n:''}).trim(),'var(--warn)'):''}</div>
+ ${j.items.length?`<div class="trl">${j.items.map(x=>`<div class="tri"><span class="ti" style="color:${x.status!=='ok'?'var(--bad)':x.source==='test'?'var(--warn)':'var(--ok)'}">${ic(x.status!=='ok'?'x':x.source==='test'?'bolt':'gift')}</span>
+  <div style="min-width:0;flex:1"><b class="mono">${esc(x.device_id)}</b>${x.converted?` <span class="chip ok">${t('trPaidB')}</span>`:''}${x.source==='test'?` <span class="chip">${t('trTestB')}</span>`:''}${x.status!=='ok'?` <span class="chip bad">${t('trFail')}</span>`:''}
+  <small>${[ago(x.at),x.ip,x.phone?'☎ '+x.phone:'',x.line_id?'#'+x.line_id:''].filter(Boolean).map(esc).join(' · ')}</small>${x.error?`<small style="color:var(--bad)">${esc(x.error)}</small>`:''}</div>
+  <button class="btn sm icon" title="${t('trAllow')}" aria-label="${t('trAllow')}" onclick="delTrial(${x.id})" ${dis('settings')}>${ic('trash')}</button></div>`).join('')}</div>`:`<div class="empty">${t('trNone')}</div>`}`;
+};
+window.delTrial=async id=>{if(await api('trial_delete',{id}).catch(()=>null))loadTrials()};
 /* home slider */
 function drawSlider(){
  const v=setCache.slider,d=dis('settings'),L=v.slides;

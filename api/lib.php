@@ -32,6 +32,9 @@ CREATE TABLE IF NOT EXISTS logs(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, adm
 CREATE INDEX IF NOT EXISTS logs_at ON logs(at);
 CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY, device_id TEXT NOT NULL, device_name TEXT, code_id INTEGER, message TEXT NOT NULL, app_version TEXT, ip TEXT, is_read INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS notifications(id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT, image TEXT, link TEXT, target TEXT NOT NULL DEFAULT 'all', target_id TEXT, pushed INTEGER NOT NULL DEFAULT 0, admin TEXT, at INTEGER NOT NULL, expires_at INTEGER);
+CREATE TABLE IF NOT EXISTS trials(id INTEGER PRIMARY KEY, device_id TEXT NOT NULL, ip TEXT, phone TEXT, status TEXT NOT NULL, error TEXT, line_id TEXT, source TEXT, at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS trials_dev ON trials(device_id);
+CREATE INDEX IF NOT EXISTS trials_ip ON trials(ip, at);
 CREATE TABLE IF NOT EXISTS tmdb_cache(k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL);
 SQL);
   migrate($pdo);
@@ -54,7 +57,7 @@ function migrate(PDO $pdo): void {
 
 /* Older PHP (<8.1) returns every SQLite value as a string: cast the numeric columns back. */
 function ints(array $rows): array {
-  $k = ['id','max_devices','used','expires_at','block_vpn','code_id','last_seen','activated_at','created_at','signed_in','ad_free','is_read','at','pushed','last_login','online','eff_expires','reply_at'];
+  $k = ['id','max_devices','used','expires_at','block_vpn','code_id','last_seen','activated_at','created_at','signed_in','ad_free','is_read','at','pushed','last_login','online','eff_expires','reply_at','converted'];
   foreach ($rows as &$r) foreach ($k as $c) if (isset($r[$c]) && is_numeric($r[$c])) $r[$c] = (int)$r[$c];
   return $rows;
 }
@@ -64,7 +67,7 @@ function setting(string $k, string $d = ''): string { $r = q('SELECT v FROM sett
 function setting_set(string $k, string $v): void { q('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)', [$k, $v]); }
 
 /** Every panel setting with its default. JSON-valued keys are listed in JSON_SETTINGS. */
-const JSON_SETTINGS = ['ads', 'local_channels', 'slider'];
+const JSON_SETTINGS = ['ads', 'local_channels', 'slider', 'trial'];
 function defaults(): array {
   return [
     'app_name' => 'VioraPlay', 'app_version' => '3.0', 'support' => '', 'purchase_url' => '', 'announcement' => '',
@@ -88,6 +91,8 @@ function defaults(): array {
       'hours_from' => '', 'hours_to' => '',
     ],
     'local_channels' => [],
+    'trial' => ['enabled' => 0, 'mode' => 'api', 'api_url' => 'https://8k.online-cms.ru/api/api.php', 'api_key' => '', 'sub' => '0', 'pack' => '', 'country' => '',
+                'hours' => 24, 'daily' => 5, 'ip_days' => 30, 'phone' => 0, 'pool' => []],
     'slider' => ['enabled' => 1, 'source' => 'mix', 'interval' => 6, 'auto_count' => 5, 'slides' => []],
   ];
 }
@@ -97,7 +102,7 @@ function cfg(): array {
   $c = defaults();
   foreach (q('SELECT k, v FROM settings')->fetchAll() as $r) {
     if (!array_key_exists($r['k'], $c)) continue;
-    if (in_array($r['k'], JSON_SETTINGS, true)) { $j = json_decode((string)$r['v'], true); if (is_array($j)) $c[$r['k']] = $r['k'] === 'ads' ? array_replace_recursive($c['ads'], $j) : ($r['k'] === 'slider' ? array_replace($c['slider'], $j) : $j); }
+    if (in_array($r['k'], JSON_SETTINGS, true)) { $j = json_decode((string)$r['v'], true); if (is_array($j)) $c[$r['k']] = $r['k'] === 'ads' ? array_replace_recursive($c['ads'], $j) : (in_array($r['k'], ['slider', 'trial'], true) ? array_replace($c[$r['k']], $j) : $j); }
     else $c[$r['k']] = (string)$r['v'];
   }
   if (isset($c['ads']['order']) && is_array($c['ads']['order'])) $c['ads']['order'] = array_values(array_unique(array_merge(array_intersect($c['ads']['order'], array_keys($c['ads']['networks'])), array_keys($c['ads']['networks']))));
@@ -184,7 +189,7 @@ function access_state(array $device): array {
   $code = $device['code_id'] ? q('SELECT * FROM codes WHERE id=?', [$device['code_id']])->fetch() : null;
   $now = time();
   if ($device['status'] === 'blocked') return [false, 'device_blocked', $device, $code];
-  if ($device['status'] === 'expired' || ($device['expires_at'] && $device['expires_at'] < $now)) return [false, 'device_expired', $device, $code];
+  if ($device['status'] === 'expired' || ($device['expires_at'] && $device['expires_at'] < $now)) return [false, !$code && ($device['created_by'] ?? '') === 'trial' ? 'trial_ended' : 'device_expired', $device, $code];
   if ($code) {
     if ($code['status'] === 'blocked') return [false, 'code_blocked', $device, $code];
     if ($code['expires_at'] && $code['expires_at'] < $now) return [false, 'code_expired', $device, $code];
@@ -240,6 +245,8 @@ function app_config(?array $device, ?array $code): array {
       'first_delay' => (int)$a['first_delay'], 'interval' => (int)$a['interval'], 'max_count' => (int)$a['max_count'], 'period' => (int)$a['period'],
       'duration' => (int)$a['duration'], 'skip_after' => (int)$a['skip_after'], 'hours_from' => $a['hours_from'], 'hours_to' => $a['hours_to'],
     ] : null,
+    'trial' => ['on' => !empty($c['trial']['enabled']) && (($c['trial']['mode'] ?? 'api') === 'pool' ? count((array)$c['trial']['pool']) > 0 : $c['trial']['api_key'] !== ''),
+                'phone' => !empty($c['trial']['phone']), 'hours' => (int)$c['trial']['hours']],
     'slider' => [
       'enabled' => !empty($c['slider']['enabled']), 'source' => (string)$c['slider']['source'], 'interval' => (int)$c['slider']['interval'], 'auto_count' => (int)$c['slider']['auto_count'],
       'slides' => array_values(array_filter((array)$c['slider']['slides'], function ($x) { return !empty($x['img']) && empty($x['off']); })),
@@ -254,4 +261,38 @@ function device_by_token(string $token, string $deviceId): ?array {
   if (strlen($token) < 32) return null;
   $d = q('SELECT * FROM devices WHERE token=? AND device_id=?', [$token, $deviceId])->fetch();
   return $d ?: null;
+}
+
+/**
+ * Gets one free-trial line: from the IPTV panel's reseller API, or the next ready line in the pool.
+ * Returns [m3u url or null, panel line id, error code, panel message].
+ */
+function trial_line(array $t, string $note, bool $test = false): array {
+  if (($t['mode'] ?? 'api') === 'pool') {
+    if ($test) return [null, null, 'trial_pool_test', ''];
+    $pool = array_values((array)$t['pool']);
+    if (!$pool) return [null, null, 'trial_empty', ''];
+    $u = array_shift($pool);
+    $t['pool'] = $pool;
+    setting_set('trial', json_encode($t, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    return [$u, null, '', ''];
+  }
+  if (($t['api_key'] ?? '') === '' || !preg_match('#^https://#i', (string)($t['api_url'] ?? ''))) return [null, null, 'trial_unavailable', 'API not set'];
+  $q = array_filter(['action' => 'new', 'type' => 'm3u', 'sub' => (string)$t['sub'], 'pack' => (string)$t['pack'], 'country' => (string)$t['country'], 'notes' => $note, 'api_key' => (string)$t['api_key']],
+    function ($v) { return $v !== ''; });
+  $ch = curl_init($t['api_url'] . (strpos($t['api_url'], '?') === false ? '?' : '&') . http_build_query($q));
+  curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_FOLLOWLOCATION => true, CURLOPT_USERAGENT => 'VioraPlay/1.0']);
+  $raw = (string)curl_exec($ch);
+  $cerr = curl_error($ch);
+  curl_close($ch);
+  if ($raw === '') return [null, null, 'trial_api', $cerr ?: 'empty reply'];
+  $j = json_decode($raw, true);
+  if (is_array($j) && isset($j[0]) && is_array($j[0])) $j = $j[0];
+  $st = $j['status'] ?? null;
+  $url = (string)($j['url'] ?? '');
+  if (is_array($j) && ($st === true || $st === 'true' || $st === 1 || $st === '1') && preg_match('#^https?://\S+$#i', $url)) {
+    return [$url, isset($j['user_id']) ? (string)$j['user_id'] : null, '', (string)($j['message'] ?? '')];
+  }
+  $msg = is_array($j) ? (string)($j['message'] ?? $j['error'] ?? json_encode($j)) : strip_tags($raw);
+  return [null, null, 'trial_api', mb_substr(trim($msg), 0, 300)];
 }

@@ -225,8 +225,9 @@ case 'device_delete':
 case 'settings':
   if ($reseller) fail('forbidden', 403);
   $c = cfg();
-  if ($guest) { foreach (['tmdb_key', 'onesignal_key', 'default_url', 'ip_block'] as $k) $c[$k] = mask($c[$k]); }
+  if ($guest) { foreach (['tmdb_key', 'onesignal_key', 'default_url', 'ip_block'] as $k) $c[$k] = mask($c[$k]); $c['trial']['pool'] = array_map('mask', (array)$c['trial']['pool']); }
   elseif ($role !== 'super') { foreach (['tmdb_key', 'onesignal_key'] as $k) $c[$k] = mask($c[$k]); }
+  if ($role !== 'super') $c['trial']['api_key'] = mask($c['trial']['api_key']);
   json_out(['ok' => true, 'settings' => $c, 'onesignal' => cfg()['onesignal_app_id'] !== '' && cfg()['onesignal_key'] !== '']);
 
 case 'settings_save':
@@ -249,6 +250,30 @@ case 'settings_save':
       foreach (['hours_from', 'hours_to'] as $n) $ads[$n] = preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string)$ads[$n]) ? $ads[$n] : '';
       $ads['audience'] = $ads['audience'] === 'demo' ? 'demo' : 'all';
       setting_set('ads', json_encode($ads, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    } elseif ($k === 'trial') {
+      if (!is_array($v)) continue;
+      $cur = cfg()['trial'];
+      $key = trim((string)($v['api_key'] ?? ''));
+      if ($role !== 'super' || strpos($key, '••••') !== false) $key = $cur['api_key'];
+      $apiUrl = trim((string)($v['api_url'] ?? ''));
+      if ($apiUrl !== '' && !preg_match('#^https://\S+$#i', $apiUrl)) fail('bad_url');
+      $pool = [];
+      foreach (array_slice((array)($v['pool'] ?? []), 0, 1000) as $u) {
+        $u = trim((string)$u);
+        if ($u === '') continue;
+        if (strpos($u, '••••') !== false) { $pool = $cur['pool']; break; }
+        if (!preg_match('#^https?://\S+$#i', $u)) { $skipped++; continue; }
+        $pool[] = mb_substr($u, 0, 2000);
+      }
+      $tr = [
+        'enabled' => empty($v['enabled']) ? 0 : 1, 'mode' => ($v['mode'] ?? '') === 'pool' ? 'pool' : 'api',
+        'api_url' => mb_substr($apiUrl, 0, 500), 'api_key' => mb_substr($key, 0, 200),
+        'sub' => preg_replace('/[^A-Za-z0-9_-]/', '', (string)($v['sub'] ?? '0')), 'pack' => preg_replace('/[^A-Za-z0-9_,-]/', '', (string)($v['pack'] ?? '')),
+        'country' => strtoupper(preg_replace('/[^A-Za-z]/', '', (string)($v['country'] ?? ''))),
+        'hours' => max(1, min(720, (int)($v['hours'] ?? 24))), 'daily' => max(0, min(1000, (int)($v['daily'] ?? 5))),
+        'ip_days' => max(0, min(365, (int)($v['ip_days'] ?? 30))), 'phone' => empty($v['phone']) ? 0 : 1, 'pool' => array_values(array_unique($pool)),
+      ];
+      setting_set('trial', json_encode($tr, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     } elseif ($k === 'slider') {
       if (!is_array($v)) continue;
       $url = function ($x) { $x = trim((string)$x); return preg_match('#^https?://\S+$#i', $x) ? mb_substr($x, 0, 1000) : ''; };
@@ -381,6 +406,36 @@ case 'notify_delete':
   need('notify'); q('DELETE FROM notifications WHERE id=?', [(int)($b['id'] ?? 0)]); $log('notify_delete', (string)(int)($b['id'] ?? 0)); json_out(['ok' => true]);
 
 /* ---------- feedback ---------- */
+/* ---------- free trials ---------- */
+case 'trials':
+  need('settings');
+  $now = time();
+  $rows = q("SELECT t.id,t.device_id,t.ip,t.phone,t.status,t.error,t.line_id,t.source,t.at,(CASE WHEN d.code_id IS NOT NULL THEN 1 ELSE 0 END) AS converted
+             FROM trials t LEFT JOIN devices d ON d.device_id=t.device_id ORDER BY t.id DESC LIMIT 100")->fetchAll();
+  if ($guest) foreach ($rows as &$r) { $r['phone'] = mask($r['phone']); $r['ip'] = mask($r['ip']); } unset($r);
+  json_out(['ok' => true, 'items' => ints($rows),
+    'today' => (int)q("SELECT COUNT(*) FROM trials WHERE status='ok' AND source!='test' AND at>?", [$now - 86400])->fetchColumn(),
+    'total' => (int)q("SELECT COUNT(*) FROM trials WHERE status='ok' AND source!='test'")->fetchColumn(),
+    'paid' => (int)q("SELECT COUNT(*) FROM devices WHERE created_by='trial-paid'")->fetchColumn(),
+    'pool' => count((array)cfg()['trial']['pool'])]);
+
+case 'trial_test':
+  // Creates one real line through the panel API so the owner can check it in the IPTV panel (free, 1 day).
+  if ($role !== 'super') fail('forbidden', 403);
+  if (!rate_ok('trialtest:' . $me['id'], 5, 3600)) fail('rate_limited', 429);
+  [$url, $lineId, $err, $msg] = trial_line(cfg()['trial'], 'VioraPlay test', true);
+  q('INSERT INTO trials(device_id,ip,phone,status,error,line_id,source,at) VALUES(?,?,?,?,?,?,?,?)',
+    ['TEST', client_ip(), null, $url ? 'ok' : 'fail', $url ? null : trim($err . ' ' . $msg), $lineId, 'test', time()]);
+  $log('trial_test', $url ? 'ok' . ($lineId ? ' #' . $lineId : '') : $err);
+  json_out(['ok' => true, 'success' => (bool)$url, 'url' => $url, 'line_id' => $lineId, 'error' => $err, 'message' => $msg]);
+
+case 'trial_delete':
+  need('settings');
+  if ($guest) fail('forbidden', 403);
+  $id = (int)($b['id'] ?? 0);
+  q('DELETE FROM trials WHERE id=?', [$id]);
+  json_out(['ok' => true]);
+
 case 'feedback':
   if ($reseller) fail('forbidden', 403);
   $rows = ints(q('SELECT f.*, d.custom_url, c.code, c.name AS code_name, c.source, c.m3u_url, c.xt_server, c.xt_user, c.xt_pass FROM feedback f LEFT JOIN devices d ON d.device_id=f.device_id LEFT JOIN codes c ON c.id=COALESCE(f.code_id,d.code_id) ORDER BY f.id DESC LIMIT 300')->fetchAll());
