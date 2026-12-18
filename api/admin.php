@@ -102,6 +102,7 @@ case 'logout':
 
 case 'stats':
   $now = time(); $win = max(60, cfg_int('online_window'));
+  $E = '(CASE WHEN d.expires_at IS NULL THEN c.expires_at WHEN c.expires_at IS NULL THEN d.expires_at WHEN c.expires_at<d.expires_at THEN c.expires_at ELSE d.expires_at END)';
   $od = own('d'); $oc = own('c');
   $cnt = function ($sql, $p = []) { return (int)q($sql, $p)->fetchColumn(); };
   $days = [];
@@ -114,15 +115,15 @@ case 'stats':
   $out = ['ok' => true,
     'codes' => $cnt("SELECT COUNT(*) FROM codes c WHERE 1$oc"),
     'devices' => $cnt("SELECT COUNT(*) FROM devices d WHERE 1$od"),
-    'active' => $cnt("SELECT COUNT(*) FROM devices d WHERE status='active' AND (expires_at IS NULL OR expires_at>?)$od", [$now]),
-    'expired' => $cnt("SELECT COUNT(*) FROM devices d WHERE status='expired' OR (status!='blocked' AND expires_at IS NOT NULL AND expires_at<=?)$od", [$now]),
-    'blocked' => $cnt("SELECT COUNT(*) FROM devices d WHERE status='blocked'$od"),
+    'active' => $cnt("SELECT COUNT(*) FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE d.status='active' AND ($E IS NULL OR $E>CAST(? AS INTEGER))$od", [$now]),
+    'expired' => $cnt("SELECT COUNT(*) FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE (d.status='expired' OR (d.status!='blocked' AND $E IS NOT NULL AND $E<=CAST(? AS INTEGER)))$od", [$now]),
+    'blocked' => $cnt("SELECT COUNT(*) FROM devices d WHERE d.status='blocked'$od"),
     'online' => $cnt("SELECT COUNT(*) FROM devices d WHERE last_seen>?$od", [$now - $win]),
     'today' => $cnt("SELECT COUNT(*) FROM devices d WHERE last_seen>?$od", [$now - 86400]),
-    'expiring' => $cnt("SELECT COUNT(*) FROM devices d WHERE status='active' AND expires_at>? AND expires_at<=?$od", [$now, $now + 7 * 86400]),
+    'expiring' => $cnt("SELECT COUNT(*) FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE d.status='active' AND $E>CAST(? AS INTEGER) AND $E<=CAST(? AS INTEGER)$od", [$now, $now + 7 * 86400]),
     'feedback' => $reseller ? 0 : $cnt('SELECT COUNT(*) FROM feedback WHERE is_read=0'),
     'series' => $series,
-    'soon' => ints(q("SELECT d.id,d.device_id,d.name,d.expires_at,c.code,c.name AS code_name FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE d.status='active' AND d.expires_at>?$od ORDER BY d.expires_at LIMIT 6", [$now])->fetchAll()),
+    'soon' => ints(q("SELECT d.id,d.device_id,d.name,$E AS expires_at,c.code,c.name AS code_name FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE d.status='active' AND $E>CAST(? AS INTEGER)$od ORDER BY 4 LIMIT 6", [$now])->fetchAll()),
     'logs' => $reseller ? [] : ints(q('SELECT id,at,admin,action,detail FROM logs ORDER BY id DESC LIMIT 8')->fetchAll()),
   ];
   if ($guest) foreach ($out['soon'] as &$r) { $r['device_id'] = mask($r['device_id']); $r['code'] = mask($r['code']); }
@@ -177,13 +178,14 @@ case 'devices':
   $p = [$like, $like, $like, $like];
   if ($cid = (int)($_GET['code_id'] ?? 0)) { $where .= ' AND d.code_id=?'; $p[] = $cid; }
   $st = $_GET['status'] ?? '';
-  if ($st === 'active') { $where .= " AND d.status='active' AND (d.expires_at IS NULL OR d.expires_at>?)"; $p[] = $now; }
-  elseif ($st === 'expired') { $where .= " AND (d.status='expired' OR (d.status!='blocked' AND d.expires_at IS NOT NULL AND d.expires_at<=?))"; $p[] = $now; }
+  $E = '(CASE WHEN d.expires_at IS NULL THEN c.expires_at WHEN c.expires_at IS NULL THEN d.expires_at WHEN c.expires_at<d.expires_at THEN c.expires_at ELSE d.expires_at END)';
+  if ($st === 'active') { $where .= " AND d.status='active' AND ($E IS NULL OR $E>CAST(? AS INTEGER))"; $p[] = $now; }
+  elseif ($st === 'expired') { $where .= " AND (d.status='expired' OR (d.status!='blocked' AND $E IS NOT NULL AND $E<=CAST(? AS INTEGER)))"; $p[] = $now; }
   elseif ($st === 'blocked') $where .= " AND d.status='blocked'";
   elseif ($st === 'online') { $where .= ' AND d.last_seen>?'; $p[] = $now - $win; }
-  if ($exp = (int)($_GET['expiring'] ?? 0)) { $where .= " AND d.status='active' AND d.expires_at>? AND d.expires_at<=?"; array_push($p, $now, $now + $exp * 86400); }
-  $order = $exp ? 'd.expires_at ASC' : 'd.id DESC';
-  $rows = ints(q("SELECT d.id,d.device_id,d.name,d.code_id,d.status,d.custom_url,d.block_vpn,d.expires_at,d.ip,d.user_agent,d.last_seen,d.activated_at,d.created_at,d.created_by,d.app_version,d.platform,(d.token IS NOT NULL) AS signed_in,(d.last_seen>$now-$win) AS online,c.name AS code_name,c.code,c.expires_at AS code_expires FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE $where" . own('d') . " ORDER BY $order LIMIT 2000", $p)->fetchAll());
+  if ($exp = (int)($_GET['expiring'] ?? 0)) { $where .= " AND d.status='active' AND $E>CAST(? AS INTEGER) AND $E<=CAST(? AS INTEGER)"; array_push($p, $now, $now + $exp * 86400); }
+  $order = $exp ? "$E ASC" : 'd.id DESC';
+  $rows = ints(q("SELECT d.id,d.device_id,d.name,d.code_id,d.status,d.custom_url,d.block_vpn,d.expires_at,d.ip,d.user_agent,d.last_seen,d.activated_at,d.created_at,d.created_by,d.app_version,d.platform,(d.token IS NOT NULL) AS signed_in,(d.last_seen>$now-$win) AS online,c.name AS code_name,c.code,c.expires_at AS code_expires,$E AS eff_expires FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE $where" . own('d') . " ORDER BY $order LIMIT 2000", $p)->fetchAll());
   if ($guest) foreach ($rows as &$r) { foreach (['device_id', 'custom_url', 'ip', 'code'] as $k) $r[$k] = mask($r[$k]); $r['user_agent'] = ''; }
   json_out(['ok' => true, 'items' => $rows, 'online_window' => $win]);
 
@@ -228,6 +230,7 @@ case 'settings':
   json_out(['ok' => true, 'settings' => $c, 'onesignal' => cfg()['onesignal_app_id'] !== '' && cfg()['onesignal_key'] !== '']);
 
 case 'settings_save':
+  $skipped = 0;
   need('settings');
   $in = is_array($b['settings'] ?? null) ? $b['settings'] : [];
   $def = defaults(); $changed = [];
@@ -251,7 +254,9 @@ case 'settings_save':
       $list = [];
       foreach (array_slice($v, 0, 500) as $ch) {
         $u = trim((string)($ch['url'] ?? ''));
-        if (!preg_match('#^https?://#i', $u)) continue;
+        if ($u === '') { $skipped++; continue; }
+        if (!preg_match('#^[a-z][a-z0-9+.-]*://#i', $u)) $u = 'https://' . ltrim($u, '/');
+        if (!preg_match('#^(https?|rtmps?|rtsp)://\S+$#i', $u)) { $skipped++; continue; }
         $list[] = ['name' => mb_substr(trim((string)($ch['name'] ?? '')), 0, 80) ?: 'Channel', 'group' => mb_substr(trim((string)($ch['group'] ?? '')), 0, 60), 'logo' => preg_match('#^https?://#i', (string)($ch['logo'] ?? '')) ? mb_substr((string)$ch['logo'], 0, 1000) : '', 'url' => mb_substr($u, 0, 2000), 'off' => empty($ch['off']) ? 0 : 1];
       }
       setting_set('local_channels', json_encode($list, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
@@ -266,7 +271,7 @@ case 'settings_save':
     $changed[] = $k;
   }
   if ($changed) $log('settings', implode(', ', $changed));
-  json_out(['ok' => true]);
+  json_out(['ok' => true, 'skipped' => $skipped]);
 
 /* ---------- staff ---------- */
 case 'staff':
@@ -374,6 +379,14 @@ case 'feedback_read':
   if ($id) q('UPDATE feedback SET is_read=1 WHERE id=?', [$id]); else q('UPDATE feedback SET is_read=1');
   json_out(['ok' => true]);
 
+case 'feedback_reply':
+  need('feedback');
+  $id = (int)($b['id'] ?? 0); $reply = $str('reply', 1000);
+  if ($reply === '') fail('empty');
+  q('UPDATE feedback SET reply=?, reply_at=?, reply_by=?, is_read=1 WHERE id=?', [$reply, time(), $admin, $id]);
+  $log('feedback_reply', (string)$id);
+  json_out(['ok' => true, 'reply_at' => time()]);
+
 case 'feedback_delete':
   need('feedback'); q('DELETE FROM feedback WHERE id=?', [(int)($b['id'] ?? 0)]); $log('feedback_delete', (string)(int)($b['id'] ?? 0)); json_out(['ok' => true]);
 
@@ -384,6 +397,11 @@ case 'logs':
   $rows = ints(q('SELECT * FROM logs WHERE admin LIKE ? OR action LIKE ? OR IFNULL(detail,\'\') LIKE ? ORDER BY id DESC LIMIT 500', [$like, $like, $like])->fetchAll());
   if ($guest) foreach ($rows as &$r) { $r['ip'] = mask($r['ip']); }
   json_out(['ok' => true, 'items' => $rows]);
+
+case 'log_delete':
+  need('history');
+  if (!empty($b['all'])) q('DELETE FROM logs'); else q('DELETE FROM logs WHERE id=?', [(int)($b['id'] ?? 0)]);
+  json_out(['ok' => true]);
 
 /* ---------- security ---------- */
 case 'signout_devices':

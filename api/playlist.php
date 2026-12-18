@@ -8,6 +8,7 @@ $d = device_by_token((string)($b['token'] ?? ''), strtoupper((string)($b['device
 if (!$d) fail('signed_out', 401);
 [$ok, $err, $d, $code] = access_state($d);
 if (!$ok) fail($err, 403);
+q('UPDATE devices SET last_seen=?, ip=? WHERE id=?', [time(), client_ip(), $d['id']]);
 if (!rate_ok('pl:' . $d['id'], 30, 3600)) fail('rate_limited', 429);
 $url = playlist_url($d, $code);
 if (!preg_match('#^https?://#i', $url)) fail('no_playlist', 404);

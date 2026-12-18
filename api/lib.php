@@ -44,6 +44,7 @@ function migrate(PDO $pdo): void {
     'admins' => ['role' => "TEXT NOT NULL DEFAULT 'super'", 'email' => 'TEXT', 'status' => "TEXT NOT NULL DEFAULT 'active'", 'last_login' => 'INTEGER'],
     'codes' => ['created_by' => 'TEXT', 'ad_free' => 'INTEGER NOT NULL DEFAULT 0'],
     'devices' => ['created_by' => 'TEXT', 'app_version' => 'TEXT', 'platform' => 'TEXT'],
+    'feedback' => ['reply' => 'TEXT', 'reply_at' => 'INTEGER', 'reply_by' => 'TEXT'],
   ];
   foreach ($want as $table => $cols) {
     $have = array_column($pdo->query("PRAGMA table_info($table)")->fetchAll(PDO::FETCH_ASSOC), 'name');
@@ -53,7 +54,7 @@ function migrate(PDO $pdo): void {
 
 /* Older PHP (<8.1) returns every SQLite value as a string: cast the numeric columns back. */
 function ints(array $rows): array {
-  $k = ['id','max_devices','used','expires_at','block_vpn','code_id','last_seen','activated_at','created_at','signed_in','ad_free','is_read','at','pushed','last_login','online'];
+  $k = ['id','max_devices','used','expires_at','block_vpn','code_id','last_seen','activated_at','created_at','signed_in','ad_free','is_read','at','pushed','last_login','online','eff_expires','reply_at'];
   foreach ($rows as &$r) foreach ($k as $c) if (isset($r[$c]) && is_numeric($r[$c])) $r[$c] = (int)$r[$c];
   return $rows;
 }
@@ -239,6 +240,8 @@ function app_config(?array $device, ?array $code): array {
       'duration' => (int)$a['duration'], 'skip_after' => (int)$a['skip_after'], 'hours_from' => $a['hours_from'], 'hours_to' => $a['hours_to'],
     ] : null,
     'notifications' => $notes,
+    'replies' => $device ? array_map(function ($r) { return ['id' => (int)$r['id'], 'message' => $r['message'], 'reply' => $r['reply'], 'at' => (int)$r['reply_at']]; },
+      q('SELECT id,message,reply,reply_at FROM feedback WHERE device_id=? AND reply IS NOT NULL ORDER BY reply_at DESC LIMIT 20', [$device['device_id']])->fetchAll()) : [],
   ];
 }
 

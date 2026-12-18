@@ -78,6 +78,18 @@ main{max-width:1500px;margin:auto;padding:22px 16px calc(40px + env(safe-area-in
 .intro p{margin:0;color:var(--muted);max-width:70ch}
 .ipill{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);font-weight:700}
 .ipill svg{color:var(--acc)}
+.fgrid{display:grid;gap:6px 22px}
+.fgrid>div>label.l:first-child{margin-top:12px}
+@media(min-width:1000px){.fgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.fgrid .s2{grid-column:span 2}.fgrid .s3,.fgrid .endrow{grid-column:1/-1}.tgl3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px}}
+.endrow{justify-content:flex-end}.endrow>*{flex:0 0 auto;min-width:180px}
+.inrow{display:flex;gap:8px}.inrow .field{flex:1}
+.items.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;padding:14px}
+.items.mini .it{border:1px solid var(--line);border-radius:18px;background:var(--panel2);padding:12px 14px;display:flex;flex-direction:column}
+.items.mini .it .acts{margin-top:auto;padding-top:10px;gap:5px}
+.items.mini .big{font-size:20px;letter-spacing:3px}
+.items.mini .chips{margin-top:6px}.items.mini .chip{font-size:11.5px;padding:2px 8px}
+.items.mini .empty{grid-column:1/-1}
+.items.mini .dot{width:10px;height:10px;margin-top:6px}
 .cols{display:grid;gap:16px}
 @media(min-width:1000px){.cols{grid-template-columns:minmax(0,420px) minmax(0,1fr);align-items:start}.cols>.card:first-child{position:sticky;top:92px;max-height:calc(100vh - 106px);overflow:auto}}
 .grid2{display:grid;gap:16px}
@@ -258,6 +270,7 @@ button.stat:hover{border-color:color-mix(in srgb,var(--acc) 40%,var(--line));tra
 .fb .fbody{padding:14px 18px}
 .fb .lab{font-size:11.5px;font-weight:800;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
 .fb .msg{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.fb .msg.rep{border-color:color-mix(in srgb,var(--acc) 40%,var(--line));background:color-mix(in srgb,var(--acc) 7%,var(--bg))}
 .fb .url{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 14px;overflow-wrap:anywhere}
 .preview{border-radius:22px;border:1px solid var(--line);background:var(--bg);padding:14px;display:flex;gap:12px;align-items:flex-start}
 .preview .pi{width:42px;height:42px;border-radius:12px;flex:none;background:url(../icon.svg) center/cover}
@@ -329,7 +342,7 @@ async function api(a,data,qs=''){
  if(!j.ok){if(j.error==='auth'){me=null;boot();}else toast(t('e_'+j.error)||j.error,1);throw new Error(j.error)}
  return j;
 }
-const NUMK=['id','max_devices','used','expires_at','block_vpn','code_id','last_seen','activated_at','created_at','signed_in','ad_free','is_read','at','pushed','last_login','online','code_expires'];
+const NUMK=['id','max_devices','used','expires_at','block_vpn','code_id','last_seen','activated_at','created_at','signed_in','ad_free','is_read','at','pushed','last_login','online','code_expires','eff_expires','reply_at'];
 const numify=a=>(a||[]).map(o=>{const r={...o};NUMK.forEach(k=>{if(r[k]!=null&&r[k]!==''&&!isNaN(r[k]))r[k]=Number(r[k])});return r});
 const loc=()=>L==='ar'?'ar':'en-GB';
 const fmtDate=ts=>ts?new Date(ts*1000).toLocaleDateString(loc(),{day:'numeric',month:'short',year:'numeric'}):t('unlimited');
@@ -408,7 +421,7 @@ en:{panel:'Control Panel',dash:'Dashboard',add:'Add Device',staff:'Staff',acts:'
  fbT:'Customer feedback',fbD:'Messages customers send from the app (Settings → Send feedback).',message:'Message',plUrl:'Playlist URL',showUrl:'Show URL',hideUrl:'Hide URL',openUrl:'Open URL',copyLink:'Copy link',noFb:'No feedback yet.',markRead:'Mark all as read',newTag:'New',
  histT:'Activity history',histD:'Every change made in the panel: who, what and when.',cTime:'Time',cWho:'Staff',cWhat:'Action',cDetail:'Details',noLogs:'No activity yet.',
  a_login:'Signed in',a_logout:'Signed out',a_setup:'Created the panel',a_code_add:'Added code',a_code_edit:'Edited code',a_code_delete:'Deleted code',a_device_add:'Added device',a_device_edit:'Edited device',a_device_delete:'Deleted device',a_device_block:'Blocked device',a_device_unblock:'Unblocked device',a_device_signout:'Signed out device',
- a_settings:'Changed settings',a_staff_add:'Added staff',a_staff_edit:'Edited staff',a_staff_delete:'Removed staff',a_account:'Updated own account',a_notify:'Sent notification',a_notify_delete:'Deleted notification',a_feedback_delete:'Deleted feedback',a_signout_all_devices:'Signed out all devices',a_signout_all_staff:'Signed out all staff',
+ a_settings:'Changed settings',a_staff_add:'Added staff',a_staff_edit:'Edited staff',a_staff_delete:'Removed staff',a_account:'Updated own account',a_notify:'Sent notification',a_notify_delete:'Deleted notification',a_feedback_delete:'Deleted feedback',a_feedback_reply:'Replied to feedback',clearAll:'Clear all',byCode:'Ends with its playlist code',yourReply:'Your reply',reply:'Reply to the customer',editReply:'Send another reply',replyPh:'Write a reply — the customer sees it in the app’s notifications',replySent:'Reply sent — the customer sees it in the app',chSkipped:'Saved — {n} channel(s) without a valid stream link were skipped',a_signout_all_devices:'Signed out all devices',a_signout_all_staff:'Signed out all staff',
  accT:'My account',accD:'Your login details.',curPw:'Current password (required to save)',newPw:'New password (leave empty to keep)',
  never:'never',justNow:'just now',mAgo:'{n} min ago',hAgo:'{n} h ago',dAgo:'{n} days ago',unlimited:'Unlimited',on:'On',
  e_net:'Cannot reach the server',e_server:'Server error',e_bad_login:'Wrong username or password',e_rate_limited:'Too many attempts — wait 15 minutes',e_csrf:'Session expired — reload the page',
@@ -474,7 +487,7 @@ ar:{panel:'لوحة التحكم',dash:'الرئيسية',add:'إضافة جها
  fbT:'ملاحظات العملاء',fbD:'رسائل يرسلها العملاء من التطبيق (الإعدادات ← إرسال ملاحظة).',message:'الرسالة',plUrl:'رابط القائمة',showUrl:'إظهار الرابط',hideUrl:'إخفاء الرابط',openUrl:'فتح الرابط',copyLink:'نسخ الرابط',noFb:'لا توجد ملاحظات بعد.',markRead:'تعليم الكل كمقروء',newTag:'جديد',
  histT:'سجل النشاط',histD:'كل تغيير تم في اللوحة: من، وماذا، ومتى.',cTime:'الوقت',cWho:'العضو',cWhat:'الإجراء',cDetail:'التفاصيل',noLogs:'لا يوجد نشاط بعد.',
  a_login:'تسجيل دخول',a_logout:'تسجيل خروج',a_setup:'إنشاء اللوحة',a_code_add:'إضافة كود',a_code_edit:'تعديل كود',a_code_delete:'حذف كود',a_device_add:'إضافة جهاز',a_device_edit:'تعديل جهاز',a_device_delete:'حذف جهاز',a_device_block:'حظر جهاز',a_device_unblock:'إلغاء حظر جهاز',a_device_signout:'تسجيل خروج جهاز',
- a_settings:'تغيير الإعدادات',a_staff_add:'إضافة عضو',a_staff_edit:'تعديل عضو',a_staff_delete:'حذف عضو',a_account:'تحديث حسابه',a_notify:'إرسال إشعار',a_notify_delete:'حذف إشعار',a_feedback_delete:'حذف ملاحظة',a_signout_all_devices:'تسجيل خروج كل الأجهزة',a_signout_all_staff:'تسجيل خروج كل الفريق',
+ a_settings:'تغيير الإعدادات',a_staff_add:'إضافة عضو',a_staff_edit:'تعديل عضو',a_staff_delete:'حذف عضو',a_account:'تحديث حسابه',a_notify:'إرسال إشعار',a_notify_delete:'حذف إشعار',a_feedback_delete:'حذف ملاحظة',a_feedback_reply:'رد على ملاحظة',clearAll:'حذف الكل',byCode:'ينتهي مع كود القائمة',yourReply:'ردك',reply:'الرد على العميل',editReply:'إرسال رد آخر',replyPh:'اكتب رداً — يراه العميل في إشعارات التطبيق',replySent:'تم إرسال الرد — يراه العميل في التطبيق',chSkipped:'تم الحفظ — تم تخطي {n} قناة بدون رابط بث صالح',a_signout_all_devices:'تسجيل خروج كل الأجهزة',a_signout_all_staff:'تسجيل خروج كل الفريق',
  accT:'حسابي',accD:'بيانات دخولك.',curPw:'كلمة المرور الحالية (مطلوبة للحفظ)',newPw:'كلمة المرور الجديدة (اتركها فارغة للإبقاء)',
  never:'أبداً',justNow:'الآن',mAgo:'منذ {n} دقيقة',hAgo:'منذ {n} ساعة',dAgo:'منذ {n} يوم',unlimited:'غير محدود',on:'مفعّل',
  e_net:'تعذر الوصول إلى الخادم',e_server:'خطأ في الخادم',e_bad_login:'اسم المستخدم أو كلمة المرور غير صحيحة',e_rate_limited:'محاولات كثيرة — انتظر 15 دقيقة',e_csrf:'انتهت الجلسة — أعد تحميل الصفحة',
@@ -509,7 +522,7 @@ async function boot(){
 async function refreshCounts(){const s=await api('stats').catch(()=>null);if(!s)return;counts={expiring:s.expiring,feedback:s.feedback};drawBar()}
 
 /* ================= shell ================= */
-const NAV=[['dash','dash'],['add','addc'],['staff','users'],['acts','list'],['codes','grid'],['settings','gear']];
+const NAV=[['dash','dash'],['add','addc'],['acts','list'],['codes','grid'],['staff','users'],['settings','gear']];
 const QUICK=[['expiring','hour','expiring'],['notify','bell'],['feedback','bug','feedback'],['history','hist']];
 const VIEWS=['dash','add','staff','acts','codes','settings','expiring','notify','feedback','history','account'];
 let view='dash',devFilter=null;
@@ -543,7 +556,8 @@ window.go=(v,keep)=>{
 };
 const intro=(icon,h,p,extra='')=>`<section class="intro"><div class="tx"><span class="eyebrow">${t('cc')}</span><h2>${ic(icon)}${h}</h2><p>${p}</p></div>${extra}</section>`;
 const statusChip=s=>`<span class="chip ${s==='active'?'ok':s==='expired'?'warn':'bad'}"><span class="dot"></span>${t(s)}</span>`;
-const devState=d=>d.status==='active'&&d.expires_at&&d.expires_at<Date.now()/1000?'expired':d.status;
+const effExp=d=>d.eff_expires!==undefined?d.eff_expires:d.expires_at;
+const devState=d=>d.status==='active'&&effExp(d)&&effExp(d)<Date.now()/1000?'expired':d.status;
 const connChip=d=>`<span class="chip ${d.online?'ok':''}"><span class="dot" style="${d.online?'':'opacity:.5'}"></span>${t(d.online?'online':'offline')}</span>`;
 const tog=(on,fn,label,sub,dsb)=>`<button type="button" class="tog" onclick="${fn}" ${dsb||''}><span class="tx"><b>${label}</b>${sub?`<small>${sub}</small>`:''}</span><span class="sw ${on?'on':''}"></span></button>`;
 const head=cols=>`<div class="tr th" style="--cols:${cols}">`;
@@ -592,7 +606,7 @@ async function renderDash(){
    <div class="legend"><span><i style="background:var(--ok)"></i>${ic('check')}${t('active')} · <b>${nf(s.active)}</b></span><span><i style="background:var(--warn)"></i>${ic('clock')}${t('expired')} · <b>${nf(s.expired)}</b></span><span><i style="background:var(--bad)"></i>${ic('ban')}${t('blocked')} · <b>${nf(s.blocked)}</b></span></div></div></div>
  </div><div>
   <div class="card"><h3>${ic('hour')}${t('soonT')}<span class="sp"></span><button class="btn sm" onclick="go('expiring')">${t('manage')}</button></h3><div class="items">${s.soon.length?numify(s.soon).map(d=>{const n=daysLeft(d.expires_at);return `<div class="it"><div class="top"><div style="flex:1"><div class="nm">${esc(d.name||d.device_id)}</div><div class="sub">${esc(d.device_id)}${d.code?' · '+esc(d.code):''}</div></div><span class="chip ${n<=1?'bad':'warn'}">${ic('cal')}${n?t('dLeft',{n}):t('today')}</span></div></div>`}).join(''):`<div class="empty">${t('noSoon')}</div>`}</div></div>
-  ${hidden('history')?'':`<div class="card"><h3>${ic('hist')}${t('recentT')}<span class="sp"></span><button class="btn sm" onclick="go('history')">${t('history')}</button></h3><div class="items">${s.logs.length?numify(s.logs).map(l=>`<div class="it"><div class="top"><div style="flex:1"><div class="nm">${esc(t('a_'+l.action)||l.action)}</div><div class="sub">${esc(l.detail||'')}</div></div><div class="sub" style="text-align:end">${esc(l.admin)}<br>${ago(l.at)}</div></div></div>`).join(''):`<div class="empty">${t('noRecent')}</div>`}</div></div>`}
+  ${hidden('history')?'':`<div class="card"><h3>${ic('hist')}${t('recentT')}<span class="sp"></span>${can('history')&&s.logs.length?`<button class="btn sm bad" onclick="twoTap(this,clearLogs)">${ic('trash')}${t('clearAll')}</button>`:''}<button class="btn sm" onclick="go('history')">${t('history')}</button></h3><div class="items">${s.logs.length?numify(s.logs).map(l=>`<div class="it"><div class="top"><div style="flex:1;min-width:0"><div class="nm">${esc(t('a_'+l.action)||l.action)}</div><div class="sub">${esc(l.detail||'')}</div></div><div class="sub" style="text-align:end">${esc(l.admin)}<br>${ago(l.at)}</div>${can('history')?`<button class="btn sm icon bad" onclick="delLog(${l.id},this)" title="${t('del')}" aria-label="${t('del')}">${ic('x')}</button>`:''}</div></div>`).join(''):`<div class="empty">${t('noRecent')}</div>`}</div></div>`}
  </div></div>`;
  window.chartData=s.series;drawChart();
 }
@@ -624,35 +638,36 @@ let cf=null,codesCache=[];
 const blankCode=()=>({id:0,name:'',code:'',codeSrc:'random',digits:5,type:'general',max_devices:1,device_id:'',source:'m3u',m3u_url:'',xt_server:'',xt_user:'',xt_pass:'',dur:'m1',date:'',block_vpn:0,ad_free:0,status:'active',note:''});
 async function renderCodes(){
  if(!cf){cf=blankCode();if(can('codes'))genCode()}
- $('view').innerHTML=intro('grid',t('codesT'),t('codesD'))+`<div class="cols"><div class="card" id="cform"></div>
-  <div class="card"><h3>${ic('lock')}${t('savedCodes')}</h3><div class="lhead"><input class="field" id="cq" placeholder="${t('search')}" oninput="loadCodes()"></div><div class="items grid" id="clist"><div class="empty">…</div></div></div></div>`;
+ $('view').innerHTML=intro('grid',t('codesT'),t('codesD'))+`<div class="card" id="cform"></div>
+  <div class="card"><h3>${ic('lock')}${t('savedCodes')}<span class="sp"></span><small id="ccount"></small></h3><div class="lhead"><input class="field" id="cq" placeholder="${t('search')}" oninput="loadCodes()"></div><div class="items mini" id="clist"><div class="empty">…</div></div></div>`;
  drawCodeForm();loadCodes();
 }
 window.cfSet=(k,v)=>{cf[k]=v;if(k==='codeSrc'&&v==='random'&&!cf.id)genCode();drawCodeForm()};
 function drawCodeForm(){
  const f=cf,el=$('cform');if(!el)return;
  const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l,i])=>`<button type="button" class="${f[k]===v?'on':''}" onclick="cfSet('${k}','${v}')">${i?ic(i):''}${l}</button>`).join('')}</div>`;
- el.innerHTML=`<h3>${ic(f.id?'edit':'plus')}${t(f.id?'editCode':'newCode')}</h3><div class="in">
- <label class="l" for="c_name">${t('listName')}</label><input id="c_name" class="field" placeholder="${t('listPh')}" value="${esc(f.name)}" oninput="cf.name=this.value">
- <label class="l">${t('codeSrc')}</label>${seg('codeSrc',[['random',t('random'),'dice'],['custom',t('custom'),'kbd']])}
- <label class="l" for="c_code">${t('numCode')}</label><input id="c_code" class="field code-in" inputmode="numeric" maxlength="6" value="${esc(f.code)}" ${f.codeSrc==='random'?'readonly':''} oninput="this.value=this.value.replace(/\\D/g,'').slice(0,6);cf.code=this.value">
- ${f.codeSrc==='random'?`<div class="row" style="margin-top:10px"><div class="seg" style="flex:0 0 auto;grid-template-columns:auto auto">${[5,6].map(n=>`<button type="button" class="${f.digits===n?'on':''}" onclick="cf.digits=${n};genCode();drawCodeForm()">${t('digits',{n})}</button>`).join('')}</div><button type="button" class="btn gold" onclick="genCode()" ${dis('codes')}>${ic('dice')}${t('gen')}</button></div>`:''}
- <label class="l">${t('codeType')}</label><div class="opts">
+ el.innerHTML=`<h3>${ic(f.id?'edit':'plus')}${t(f.id?'editCode':'newCode')}${f.id?`<span class="sp"></span><span class="chip info">${ic('key')}${esc(f.code)}</span>`:''}</h3><div class="in"><div class="fgrid">
+ <div><label class="l" for="c_name">${t('listName')}</label><input id="c_name" class="field" placeholder="${t('listPh')}" value="${esc(f.name)}" oninput="cf.name=this.value"></div>
+ <div><label class="l">${t('codeSrc')}</label>${seg('codeSrc',[['random',t('random'),'dice'],['custom',t('custom'),'kbd']])}</div>
+ <div><label class="l" for="c_code">${t('numCode')}</label><div class="inrow"><input id="c_code" class="field code-in" inputmode="numeric" maxlength="6" value="${esc(f.code)}" ${f.codeSrc==='random'?'readonly':''} oninput="this.value=this.value.replace(/\\D/g,'').slice(0,6);cf.code=this.value">
+  ${f.codeSrc==='random'?`<button type="button" class="btn gold icon" style="width:48px;min-height:48px" onclick="genCode()" title="${t('gen')}" aria-label="${t('gen')}" ${dis('codes')}>${ic('dice')}</button>`:''}</div>
+  ${f.codeSrc==='random'?`<div class="chipseg" style="margin-top:8px">${[5,6].map(n=>`<button type="button" class="${f.digits===n?'on':''}" onclick="cf.digits=${n};genCode();drawCodeForm()">${t('digits',{n})}</button>`).join('')}</div>`:''}</div>
+ <div><label class="l">${t('codeType')}</label><div class="opts">
   <button type="button" class="opt ${f.type==='general'?'on':''}" onclick="cfSet('type','general')"><span class="ico">${ic('globe')}</span><span>${t('general')}<small>${t('generalD')}</small></span></button>
-  <button type="button" class="opt ${f.type==='device'?'on':''}" onclick="cfSet('type','device')"><span class="ico">${ic('phone')}</span><span>${t('specific')}<small>${t('specificD')}</small></span></button></div>
- ${f.type==='general'?`<label class="l">${t('maxDev')}</label><div class="step"><button type="button" onclick="cf.max_devices=Math.max(1,cf.max_devices-1);$('c_max').value=cf.max_devices" aria-label="-">−</button><input id="c_max" inputmode="numeric" value="${f.max_devices}" oninput="cf.max_devices=Math.max(1,Math.min(9999,parseInt(this.value)||1))" aria-label="${t('maxDev')}"><button type="button" onclick="cf.max_devices=Math.min(9999,cf.max_devices+1);$('c_max').value=cf.max_devices" aria-label="+">+</button></div><div class="hint">${t('maxDevD')}</div>`
-  :`<label class="l" for="c_dev">${t('devId')}</label><input id="c_dev" class="field" style="text-transform:uppercase" placeholder="ABCD-1234-EF56" value="${esc(f.device_id)}" oninput="cf.device_id=this.value"><div class="hint">${t('devIdD')}</div>`}
- <label class="l">${t('plSrc')}</label>${seg('source',[['m3u','M3U','link'],['xtream','Xtream','key']])}
+  <button type="button" class="opt ${f.type==='device'?'on':''}" onclick="cfSet('type','device')"><span class="ico">${ic('phone')}</span><span>${t('specific')}<small>${t('specificD')}</small></span></button></div></div>
+ <div>${f.type==='general'?`<label class="l">${t('maxDev')}</label><div class="step"><button type="button" onclick="cf.max_devices=Math.max(1,cf.max_devices-1);$('c_max').value=cf.max_devices" aria-label="-">−</button><input id="c_max" inputmode="numeric" value="${f.max_devices}" oninput="cf.max_devices=Math.max(1,Math.min(9999,parseInt(this.value)||1))" aria-label="${t('maxDev')}"><button type="button" onclick="cf.max_devices=Math.min(9999,cf.max_devices+1);$('c_max').value=cf.max_devices" aria-label="+">+</button></div><div class="hint">${t('maxDevD')}</div>`
+  :`<label class="l" for="c_dev">${t('devId')}</label><input id="c_dev" class="field" style="text-transform:uppercase" placeholder="ABCD-1234-EF56" value="${esc(f.device_id)}" oninput="cf.device_id=this.value"><div class="hint">${t('devIdD')}</div>`}</div>
+ <div><label class="l">${t('plSrc')}</label>${seg('source',[['m3u','M3U','link'],['xtream','Xtream','key']])}
  ${f.source==='m3u'?`<input class="field" style="margin-top:8px" inputmode="url" placeholder="https://…" value="${esc(f.m3u_url)}" oninput="cf.m3u_url=this.value" aria-label="${t('m3uUrl')}">`
   :`<input class="field" style="margin-top:8px" inputmode="url" placeholder="${t('xtServer')} — http://server:8080" value="${esc(f.xt_server)}" oninput="cf.xt_server=this.value" aria-label="${t('xtServer')}">
     <input class="field" style="margin-top:8px" placeholder="${t('xtUser')}" value="${esc(f.xt_user)}" oninput="cf.xt_user=this.value" autocomplete="off" aria-label="${t('xtUser')}">
-    <input class="field" style="margin-top:8px" placeholder="${t('xtPass')}" value="${esc(f.xt_pass)}" oninput="cf.xt_pass=this.value" autocomplete="off" aria-label="${t('xtPass')}">`}
- <label class="l">${t('durT')}</label>${durCards(f,'cfSet')}
- ${tog(f.ad_free,'cf.ad_free=cf.ad_free?0:1;drawCodeForm()',t('adFree'),t('adFreeD'))}
+    <input class="field" style="margin-top:8px" placeholder="${t('xtPass')}" value="${esc(f.xt_pass)}" oninput="cf.xt_pass=this.value" autocomplete="off" aria-label="${t('xtPass')}">`}</div>
+ <div class="s3"><label class="l">${t('durT')}</label>${durCards(f,'cfSet')}</div>
+ <div class="s3 tgl3">${tog(f.ad_free,'cf.ad_free=cf.ad_free?0:1;drawCodeForm()',t('adFree'),t('adFreeD'))}
  ${tog(f.block_vpn,'cf.block_vpn=cf.block_vpn?0:1;drawCodeForm()',t('blockVpn'),t('blockVpnD'))}
- ${f.id?tog(f.status==='active',"cf.status=cf.status==='active'?'blocked':'active';drawCodeForm()",t('codeActive'),t('codeActiveD')):''}
- <label class="l" for="c_note">${t('note')}</label><textarea id="c_note" class="field" oninput="cf.note=this.value">${esc(f.note)}</textarea>
- <div class="row">${f.id?`<button type="button" class="btn" onclick="cf=null;renderCodes()">${t('cancel')}</button>`:''}<button type="button" class="btn gold" id="c_save" onclick="saveCode()" ${dis('codes')}>${ic('save')}${t('save')}</button></div></div>`;
+ ${f.id?tog(f.status==='active',"cf.status=cf.status==='active'?'blocked':'active';drawCodeForm()",t('codeActive'),t('codeActiveD')):''}</div>
+ <div class="s2"><label class="l" for="c_note">${t('note')}</label><textarea id="c_note" class="field" style="min-height:48px" oninput="cf.note=this.value">${esc(f.note)}</textarea></div>
+ <div class="row endrow">${f.id?`<button type="button" class="btn" onclick="cf=null;renderCodes()">${t('cancel')}</button>`:''}<button type="button" class="btn gold" id="c_save" onclick="saveCode()" ${dis('codes')}>${ic('save')}${t('save')}</button></div></div></div>`;
 }
 window.genCode=async()=>{try{const j=await api('code_gen',{len:cf.digits});cf.code=j.code;if($('c_code'))$('c_code').value=j.code}catch{}};
 window.saveCode=async()=>{
@@ -662,17 +677,13 @@ window.saveCode=async()=>{
 };
 window.loadCodes=async()=>{
  const j=await api('codes',null,'&q='+encodeURIComponent($('cq')?.value||'')).catch(()=>null);if(!j)return;codesCache=numify(j.items);if(!$('clist'))return;
- const now=Date.now()/1000,w=can('codes');
+ const now=Date.now()/1000,w=can('codes');$('ccount').textContent=nf(codesCache.length);
+ const ib=(i,lab,fn,cls='')=>`<button class="btn sm icon ${cls}" onclick="${fn}" title="${lab}" aria-label="${lab}">${ic(i)}</button>`;
  $('clist').innerHTML=codesCache.length?codesCache.map(c=>{const exp=c.expires_at&&c.expires_at<now;return `<div class="it">
-  <div class="top"><div style="flex:1"><div class="nm">${esc(c.name||'—')}</div><div class="big">${esc(c.code)}</div></div>${ro()?'':`<button class="btn sm" onclick="copyText('${jsq(c.code)}')">${ic('copy')}${t('copy')}</button>`}</div>
-  <div class="chips"><span class="chip ${c.status==='blocked'?'bad':exp?'warn':'ok'}"><span class="dot"></span>${t(c.status==='blocked'?'blocked':exp?'expired':'active')}</span>
-   <span class="chip">${c.type==='device'?ic('phone')+t('tSpecific'):ic('globe')+t('tGeneral')}</span>
-   ${c.type==='general'?`<span class="chip">${t('devCount',{u:c.used,m:c.max_devices})}</span>`:`<span class="chip mono">${esc(c.device_id)}</span>`}
-   <span class="chip">${ic('cal')}${fmtDate(c.expires_at)}</span><span class="chip">${c.source==='xtream'?'Xtream':'M3U'}</span>${c.ad_free?`<span class="chip info">${t('adFree')}</span>`:''}${c.block_vpn?`<span class="chip warn">${t('vpn')}</span>`:''}</div>
-  ${c.note?`<div class="sub" style="margin-top:6px">${esc(c.note)}</div>`:''}
-  <div class="acts">${w?`<button class="btn sm" onclick="editCode(${c.id})">${ic('edit')}${t('edit')}</button>`:''}<button class="btn sm" onclick="devFilter={code_id:${c.id},code:'${jsq(c.code)}'};go('acts')">${ic('phone')}${t('devicesOf')}</button>
-   ${w?`<button class="btn sm" onclick="quickCode(${c.id},'${c.status==='blocked'?'active':'blocked'}')">${ic(c.status==='blocked'?'check':'ban')}${t(c.status==='blocked'?'unblock':'block')}</button>
-   <button class="btn sm bad" onclick="twoTap(this,()=>delCode(${c.id}))">${ic('trash')}${t('del')}</button>`:''}</div></div>`}).join(''):`<div class="empty">${t('noCodes')}</div>`;
+  <div class="top"><div style="flex:1;min-width:0"><div class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name||'—')}</div><div class="big">${esc(c.code)}</div></div><span class="dot" style="color:${c.status==='blocked'?'var(--bad)':exp?'var(--warn)':'var(--ok)'}" title="${t(c.status==='blocked'?'blocked':exp?'expired':'active')}"></span></div>
+  <div class="chips"><span class="chip">${c.type==='device'?ic('phone')+esc(c.device_id):ic('globe')+t('devCount',{u:c.used,m:c.max_devices})}</span><span class="chip ${exp?'warn':''}">${ic('cal')}${fmtDate(c.expires_at)}</span>${c.ad_free?`<span class="chip info">${t('adFree')}</span>`:''}${c.block_vpn?`<span class="chip warn">VPN</span>`:''}</div>
+  <div class="acts">${ro()?'':ib('copy',t('copy'),`copyText('${jsq(c.code)}')`)}${w?ib('edit',t('edit'),`editCode(${c.id})`,'info'):''}${ib('phone',t('devicesOf'),`devFilter={code_id:${c.id},code:'${jsq(c.code)}'};go('acts')`)}
+   ${w?ib(c.status==='blocked'?'check':'ban',t(c.status==='blocked'?'unblock':'block'),`quickCode(${c.id},'${c.status==='blocked'?'active':'blocked'}')`)+`<button class="btn sm icon bad" onclick="twoTap(this,()=>delCode(${c.id}))" title="${t('del')}" aria-label="${t('del')}">${ic('trash')}</button>`:''}</div></div>`}).join(''):`<div class="empty">${t('noCodes')}</div>`;
 };
 window.editCode=id=>{const c=codesCache.find(x=>+x.id===+id);if(!c)return;
  cf={...blankCode(),...c,codeSrc:'custom',device_id:c.device_id||'',m3u_url:c.m3u_url||'',xt_server:c.xt_server||'',xt_user:c.xt_user||'',xt_pass:c.xt_pass||'',note:c.note||'',block_vpn:+c.block_vpn,ad_free:+c.ad_free,max_devices:+c.max_devices,
@@ -728,13 +739,13 @@ async function renderActs(){
  loadDevices();
 }
 function devRow(d,exp){
- const st=devState(d),w=can('devices'),n=d.expires_at?daysLeft(d.expires_at):null;
+ const st=devState(d),w=can('devices'),ex=effExp(d),n=ex?daysLeft(ex):null;
  return `<div class="tr" style="--cols:${exp?EXPCOLS:ACOLS}">
   <div class="c full" data-l="${t('cDevice')}"><div><div class="nm">${esc(d.name||t('devId'))}</div><div class="sub mono">${esc(d.device_id)}</div>${d.app_version?`<div class="sub">${t('ver',{v:esc(d.app_version)})}</div>`:''}</div></div>
-  ${exp?`<div class="c" data-l="${t('cExpiry')}"><span class="chip">${ic('cal')}${fmtDT(d.expires_at)}</span></div><div class="c" data-l="${t('remaining')}"><span class="chip ${n<=1?'bad':'warn'}">${ic('hour')}${n?t('dLeft',{n}):t('today')}</span></div>`
+  ${exp?`<div class="c" data-l="${t('cExpiry')}"><span class="chip">${ic('cal')}${fmtDT(ex)}</span></div><div class="c" data-l="${t('remaining')}"><span class="chip ${n<=1?'bad':'warn'}">${ic('hour')}${n?t('dLeft',{n}):t('today')}</span></div>`
   :`<div class="c" data-l="${t('cAccount')}">${d.code?`<span class="chip info">${ic('key')}${esc(d.code)}</span>${d.code_name?`<span class="sub">${esc(d.code_name)}</span>`:''}`:`<span class="sub">${t('notBound')}</span>`}</div>
   <div class="c" data-l="${t('cActivated')}"><span class="chip">${ic('cal')}${d.activated_at?fmtDT(d.activated_at):'—'}</span></div>
-  <div class="c" data-l="${t('cExpiry')}"><span class="chip ${d.expires_at?(st==='expired'?'bad':n<=7?'warn':''):'ok'}">${ic('cal')}${d.expires_at?fmtDT(d.expires_at):t('unlimited')}</span></div>`}
+  <div class="c" data-l="${t('cExpiry')}"><span class="chip ${ex?(st==='expired'?'bad':n<=7?'warn':''):'ok'}" title="${ex&&ex!==d.expires_at?t('byCode'):''}">${ic(ex&&ex!==d.expires_at?'key':'cal')}${ex?fmtDT(ex):t('unlimited')}</span></div>`}
   <div class="c" data-l="${t('cConn')}" title="${t('lastSeen',{t:ago(d.last_seen)})}">${connChip(d)}</div>
   ${exp?'':`<div class="c" data-l="${t('cStatus')}">${statusChip(st)}</div>`}
   <div class="c end full">${w?`<button class="btn sm ${exp?'':'icon'} info" onclick="editDev(${d.id})" title="${t(exp?'manage':'edit')}" aria-label="${t('edit')}">${ic('edit')}${exp?t('manage'):''}</button>
@@ -851,7 +862,7 @@ window.signOutStaff=async()=>{if(await api('signout_staff',{}).catch(()=>null))t
 window.saveSettings=async keys=>{
  const out={};keys.forEach(k=>out[k]=setCache[k]);
  const b=$('st_save');if(b)b.disabled=true;
- try{await api('settings_save',{settings:out});toast(t('saved'))}catch{}
+ try{const j=await api('settings_save',{settings:out});toast(j.skipped?t('chSkipped',{n:j.skipped}):t('saved'),!!j.skipped);const r=await api('settings');setCache=r.settings;drawSettings()}catch{}
  if(b)b.disabled=false;
 };
 /* ads */
@@ -907,25 +918,25 @@ let nf_=null;
 const blankNote=()=>({title:'',body:'',image:'',link:'',target:'all',target_id:'',days:7,push:1});
 async function renderNotify(){
  if(!nf_)nf_=blankNote();
- $('view').innerHTML=intro('bell',t('notT'),t('notD'))+`<div class="cols"><div class="card" id="nform"><div class="empty">…</div></div><div class="card"><h3>${ic('hist')}${t('history2')}</h3><div class="items" id="nlist"><div class="empty">…</div></div></div></div>`;
+ $('view').innerHTML=intro('bell',t('notT'),t('notD'))+`<div class="card" id="nform"><div class="empty">…</div></div><div class="card"><h3>${ic('hist')}${t('history2')}</h3><div class="items mini" id="nlist"><div class="empty">…</div></div></div>`;
  const j=await api('notifications').catch(()=>null);if(!j||view!=='notify')return;oneSignalOk=j.onesignal;window.notes=numify(j.items);
  if(!codesCache.length){const c=await api('codes').catch(()=>null);if(c)codesCache=numify(c.items)}
  drawNoteForm();drawNotes();
 }
 function drawNoteForm(){
  const f=nf_,d=dis('notify'),el=$('nform');if(!el)return;
- el.innerHTML=`<h3>${ic('send')}${t('compose')}</h3><div class="in">
-  <label class="l" for="n_t">${t('nTitle')}</label><input id="n_t" class="field" maxlength="120" value="${esc(f.title)}" oninput="nf_.title=this.value;notePrev()" ${d}>
-  <label class="l" for="n_b">${t('nBody')}</label><textarea id="n_b" class="field" maxlength="1000" oninput="nf_.body=this.value;notePrev()" ${d}>${esc(f.body)}</textarea>
-  <label class="l" for="n_i">${t('nImg')}</label><input id="n_i" class="field" inputmode="url" placeholder="https://…" value="${esc(f.image)}" onchange="nf_.image=this.value;notePrev()" ${d}>
-  <label class="l" for="n_l">${t('nLink')}</label><input id="n_l" class="field" inputmode="url" placeholder="https://…" value="${esc(f.link)}" oninput="nf_.link=this.value" ${d}>
-  <label class="l">${t('target')}</label><div class="seg">${[['all',t('tAll'),'globe'],['device',t('tDevice'),'phone'],['code',t('tCode'),'key']].map(([k,l,i])=>`<button type="button" class="${f.target===k?'on':''}" onclick="nf_.target='${k}';nf_.target_id='';drawNoteForm()">${ic(i)}${l}</button>`).join('')}</div>
+ el.innerHTML=`<h3>${ic('send')}${t('compose')}</h3><div class="in"><div class="fgrid">
+  <div class="s2"><label class="l" for="n_t">${t('nTitle')}</label><input id="n_t" class="field" maxlength="120" value="${esc(f.title)}" oninput="nf_.title=this.value;notePrev()" ${d}>
+   <label class="l" for="n_b">${t('nBody')}</label><textarea id="n_b" class="field" maxlength="1000" oninput="nf_.body=this.value;notePrev()" ${d}>${esc(f.body)}</textarea></div>
+  <div><label class="l">${t('preview')}</label><div id="nprev"></div></div>
+  <div><label class="l" for="n_i">${t('nImg')}</label><input id="n_i" class="field" inputmode="url" placeholder="https://…" value="${esc(f.image)}" onchange="nf_.image=this.value;notePrev()" ${d}></div>
+  <div><label class="l" for="n_l">${t('nLink')}</label><input id="n_l" class="field" inputmode="url" placeholder="https://…" value="${esc(f.link)}" oninput="nf_.link=this.value" ${d}></div>
+  <div><label class="l" for="n_d">${t('validFor')}</label><input id="n_d" class="field" inputmode="numeric" value="${f.days}" oninput="nf_.days=parseInt(this.value)||0" ${d}></div>
+  <div class="s2"><label class="l">${t('target')}</label><div class="seg">${[['all',t('tAll'),'globe'],['device',t('tDevice'),'phone'],['code',t('tCode'),'key']].map(([k,l,i])=>`<button type="button" class="${f.target===k?'on':''}" onclick="nf_.target='${k}';nf_.target_id='';drawNoteForm()">${ic(i)}${l}</button>`).join('')}</div>
   ${f.target==='device'?`<input class="field" style="margin-top:8px;text-transform:uppercase" placeholder="ABCD-1234-EF56" value="${esc(f.target_id)}" oninput="nf_.target_id=this.value" aria-label="${t('devId')}" ${d}>`:''}
-  ${f.target==='code'?`<select class="field" style="margin-top:8px" onchange="nf_.target_id=this.value" aria-label="${t('tCode')}" ${d}><option value="">—</option>${codesCache.map(c=>`<option value="${c.id}" ${String(f.target_id)===String(c.id)?'selected':''}>${esc(c.code)}${c.name?' · '+esc(c.name):''}</option>`).join('')}</select>`:''}
-  <label class="l" for="n_d">${t('validFor')}</label><input id="n_d" class="field" inputmode="numeric" value="${f.days}" oninput="nf_.days=parseInt(this.value)||0" ${d}>
-  ${oneSignalOk?tog(f.push,'nf_.push=nf_.push?0:1;drawNoteForm()',t('push'),t('pushD'),d):`<div class="note info" style="margin:14px 0 0">${ic('info')}<span>${t('pushOff')}</span></div>`}
-  <label class="l">${t('preview')}</label><div id="nprev"></div>
-  <div class="row"><button class="btn gold" id="n_send" onclick="sendNote()" ${d}>${ic('send')}${t('send')}</button></div></div>`;
+  ${f.target==='code'?`<select class="field" style="margin-top:8px" onchange="nf_.target_id=this.value" aria-label="${t('tCode')}" ${d}><option value="">—</option>${codesCache.map(c=>`<option value="${c.id}" ${String(f.target_id)===String(c.id)?'selected':''}>${esc(c.code)}${c.name?' · '+esc(c.name):''}</option>`).join('')}</select>`:''}</div>
+  <div>${oneSignalOk?tog(f.push,'nf_.push=nf_.push?0:1;drawNoteForm()',t('push'),t('pushD'),d):`<div class="note info" style="margin:12px 0 0">${ic('info')}<span>${t('pushOff')}</span></div>`}</div>
+  <div class="row endrow"><button class="btn gold" id="n_send" onclick="sendNote()" ${d}>${ic('send')}${t('send')}</button></div></div></div>`;
  notePrev();
 }
 window.notePrev=()=>{const f=nf_,el=$('nprev');if(el)el.innerHTML=`<div class="preview"><span class="pi"></span><div style="flex:1"><b>${esc(f.title||t('nTitle'))}</b><div class="sub" style="white-space:pre-wrap">${esc(f.body||t('nBody'))}</div>${/^https?:\/\//.test(f.image)?`<img src="${esc(f.image)}" alt="" onerror="this.remove()">`:''}</div></div>`};
@@ -952,24 +963,32 @@ function drawFeedback(){
   <span class="chip info mono">${esc(f.device_id)}</span><span class="chip">${ic('clock')}${fmtDT(f.at)}</span>${f.code?`<span class="chip">${ic('key')}${esc(f.code)}${f.code_name?' · '+esc(f.code_name):''}</span>`:''}${f.app_version?`<span class="chip">${t('ver',{v:esc(f.app_version)})}</span>`:''}
   <span style="flex:1"></span>${f.playlist?`<a class="btn sm info" href="${esc(f.playlist)}" target="_blank" rel="noopener noreferrer">${ic('ext')}${t('openUrl')}</a><button class="btn sm" onclick="copyText('${jsq(f.playlist)}')">${ic('copy')}${t('copyLink')}</button>`:''}${w?`<button class="btn sm bad" onclick="twoTap(this,()=>delFb(${f.id}))">${ic('trash')}${t('del')}</button>`:''}</div>
   <div class="fbody"><div class="lab">${t('message')}</div><div class="msg">${esc(f.message)}</div>
+  ${f.reply?`<div class="lab" style="margin-top:12px">${t('yourReply')} · ${esc(f.reply_by||'')} · ${fmtDT(f.reply_at)}</div><div class="msg rep">${esc(f.reply)}</div>`:''}
+  ${w?`<div class="lab" style="margin-top:12px">${t(f.reply?'editReply':'reply')}</div><div class="inrow"><textarea class="field" id="rp${f.id}" style="min-height:48px" maxlength="1000" placeholder="${t('replyPh')}"></textarea><button class="btn gold" onclick="sendReply(${f.id})">${ic('send')}${t('send')}</button></div>`:''}
   ${f.playlist?`<div class="lab" style="margin-top:12px">${t('plUrl')}</div><div class="url" data-u="${esc(f.playlist)}">${esc(hidePw(f.playlist))}</div><button class="btn sm" style="margin-top:6px;min-height:30px" onclick="toggleUrl(this)">${t('showUrl')}</button>`:''}</div></div>`).join(''):`<div class="card"><div class="empty">${t('noFb')}</div></div>`;
 }
+window.sendReply=async id=>{const el=$('rp'+id),v=el.value.trim();if(!v){el.focus();return}
+ const j=await api('feedback_reply',{id,reply:v}).catch(()=>null);if(!j)return;
+ const f=window.fbs.find(x=>x.id===id);Object.assign(f,{reply:v,reply_at:j.reply_at,reply_by:me.admin,is_read:1});toast(t('replySent'));drawFeedback();refreshCounts()};
 window.toggleUrl=b=>{const u=b.previousElementSibling,full=u.dataset.full==='1';u.textContent=full?hidePw(u.dataset.u):u.dataset.u;u.dataset.full=full?'0':'1';b.textContent=t(full?'showUrl':'hideUrl')};
 window.markAllRead=async()=>{await api('feedback_read',{}).catch(()=>{});window.fbs.forEach(f=>f.is_read=1);counts.feedback=0;drawBar();drawFeedback()};
 window.delFb=async id=>{await api('feedback_delete',{id}).catch(()=>{});window.fbs=window.fbs.filter(f=>f.id!==id);drawFeedback();refreshCounts()};
 
 /* ================= history ================= */
 async function renderHistory(){
- $('view').innerHTML=intro('hist',t('histT'),t('histD'))+`<div class="card"><div class="lhead"><input class="field" id="hq" placeholder="${t('search')}" oninput="loadHistory()"></div><div id="hlist"><div class="empty">…</div></div></div>`;
+ $('view').innerHTML=intro('hist',t('histT'),t('histD'),can('history')?`<button class="btn bad" onclick="twoTap(this,clearLogs)">${ic('trash')}${t('clearAll')}</button>`:'')+`<div class="card"><div class="lhead"><input class="field" id="hq" placeholder="${t('search')}" oninput="loadHistory()"></div><div id="hlist"><div class="empty">…</div></div></div>`;
  loadHistory();
 }
 window.loadHistory=async()=>{
  const j=await api('logs',null,'&q='+encodeURIComponent($('hq')?.value||'')).catch(()=>null);if(!j||!$('hlist'))return;const rows=numify(j.items);
- const cols='minmax(0,1fr) minmax(0,.8fr) minmax(0,1.1fr) minmax(0,2fr) minmax(0,.8fr)';
- $('hlist').innerHTML=rows.length?head(cols)+[t('cTime'),t('cWho'),t('cWhat'),t('cDetail'),'IP'].map(x=>`<div>${x}</div>`).join('')+'</div>'+rows.map(l=>`<div class="tr" style="--cols:${cols}">
+ const cols='minmax(0,1fr) minmax(0,.8fr) minmax(0,1.1fr) minmax(0,2fr) minmax(0,.8fr) 48px';
+ $('hlist').innerHTML=rows.length?head(cols)+[t('cTime'),t('cWho'),t('cWhat'),t('cDetail'),'IP',''].map(x=>`<div>${x}</div>`).join('')+'</div>'+rows.map(l=>`<div class="tr" style="--cols:${cols}">
   <div class="c" data-l="${t('cTime')}"><span class="sub">${fmtDT(l.at)}</span></div><div class="c" data-l="${t('cWho')}"><span class="chip">${ic('user')}${esc(l.admin)}</span></div>
-  <div class="c" data-l="${t('cWhat')}"><span class="nm">${esc(t('a_'+l.action)||l.action)}</span></div><div class="c full" data-l="${t('cDetail')}"><span class="sub">${esc(l.detail||'—')}</span></div><div class="c" data-l="IP"><span class="sub mono">${esc(l.ip||'')}</span></div></div>`).join(''):`<div class="empty">${t('noLogs')}</div>`;
+  <div class="c" data-l="${t('cWhat')}"><span class="nm">${esc(t('a_'+l.action)||l.action)}</span></div><div class="c full" data-l="${t('cDetail')}"><span class="sub">${esc(l.detail||'—')}</span></div><div class="c" data-l="IP"><span class="sub mono">${esc(l.ip||'')}</span></div><div class="c end">${can('history')?`<button class="btn sm icon bad" onclick="delLog(${l.id},this)" title="${t('del')}" aria-label="${t('del')}">${ic('trash')}</button>`:''}</div></div>`).join(''):`<div class="empty">${t('noLogs')}</div>`;
 };
+
+window.delLog=async(id,btn)=>{if(await api('log_delete',{id}).catch(()=>null)){const r=btn.closest('.it,.tr');if(r)r.remove()}};
+window.clearLogs=async()=>{if(await api('log_delete',{all:1}).catch(()=>null)){toast(t('deleted'));go(view,1)}};
 
 /* ================= account ================= */
 function renderAccount(){

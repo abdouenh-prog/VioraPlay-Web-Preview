@@ -220,6 +220,7 @@ textarea.field{min-height:96px;font-family:ui-monospace,monospace;font-size:13px
 .note .ni{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
 .note b{display:block}.note p{margin:3px 0 0;color:#cfd8d8;font-size:14px;white-space:pre-line}
 .note img,.npop img{width:100%;border-radius:12px;margin-top:8px;max-height:220px;object-fit:cover}
+.note .quote{border-inline-start:3px solid var(--line);padding-inline-start:8px;color:var(--muted);font-size:13px}
 .note small{color:var(--muted);font-size:12px}
 /* login extra links */
 .lgl{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:12px}
@@ -436,7 +437,7 @@ actTitle:'Enter your activation code to start watching',activate:'Activate',conn
  g_action:'Action',g_drama:'Drama',g_comedy:'Comedy',g_scifi:'Sci‑Fi',g_thriller:'Thriller',g_family:'Family',g_documentary:'Documentary',g_adventure:'Adventure',
  noPip:'Picture-in-picture is not supported here',startFirst:'Start playback first',version:'{a} · version {v}',
  err_ip_blocked:'Access from your network is blocked',err_device_activation_off:'Activation by Device ID is turned off — enter your code',
- buy:'Buy subscription',demoBtn:'Try demo',support:'Support',notes:'Notifications',noNotes:'No notifications yet.',open:'Open',close:'Close',ad:'Ad',skip:'Skip',skipIn:'Skip in {n}',
+ buy:'Buy subscription',replyT:'Reply from support',demoBtn:'Try demo',support:'Support',notes:'Notifications',noNotes:'No notifications yet.',open:'Open',close:'Close',ad:'Ad',skip:'Skip',skipIn:'Skip in {n}',
  feedback:'Send feedback',feedbackD:'Tell us what is not working or what you would like. Your Device ID is sent with it.',feedbackPh:'Write your message…',send:'Send',sentThanks:'Thank you — your message was sent',fbShort:'Write a few words first',
  push:'Push notifications',pushD:'Get messages even when the app is closed',pushOn:'Push notifications are on',pushNo:'Notifications are blocked in your browser settings',rating:'Rating'},
 ar:{deviceId:'معرّف الجهاز',copied:'تم النسخ',byDevice:'التفعيل بمعرّف الجهاز',serverDown:'تعذر الوصول إلى خادم التفعيل.',tryDemo:'جرّب النسخة التجريبية',demoMode:'الوضع التجريبي',
@@ -476,7 +477,7 @@ actTitle:'أدخل كود التفعيل لبدء المشاهدة',activate:'ت
  g_action:'أكشن',g_drama:'دراما',g_comedy:'كوميديا',g_scifi:'خيال علمي',g_thriller:'إثارة',g_family:'عائلي',g_documentary:'وثائقي',g_adventure:'مغامرة',
  noPip:'وضع الصورة داخل الصورة غير مدعوم هنا',startFirst:'ابدأ التشغيل أولاً',version:'{a} · الإصدار {v}',
  err_ip_blocked:'الوصول من شبكتك محظور',err_device_activation_off:'التفعيل بمعرّف الجهاز متوقف — أدخل الكود',
- buy:'شراء اشتراك',demoBtn:'جرّب مجاناً',support:'الدعم',notes:'الإشعارات',noNotes:'لا توجد إشعارات بعد.',open:'فتح',close:'إغلاق',ad:'إعلان',skip:'تخطي',skipIn:'تخطي بعد {n}',
+ buy:'شراء اشتراك',replyT:'رد من الدعم',demoBtn:'جرّب مجاناً',support:'الدعم',notes:'الإشعارات',noNotes:'لا توجد إشعارات بعد.',open:'فتح',close:'إغلاق',ad:'إعلان',skip:'تخطي',skipIn:'تخطي بعد {n}',
  feedback:'إرسال ملاحظة',feedbackD:'أخبرنا بما لا يعمل أو بما تريده. يُرسل معرّف جهازك معها.',feedbackPh:'اكتب رسالتك…',send:'إرسال',sentThanks:'شكراً — تم إرسال رسالتك',fbShort:'اكتب بضع كلمات أولاً',
  push:'الإشعارات الفورية',pushD:'استلم الرسائل حتى عندما يكون التطبيق مغلقاً',pushOn:'تم تفعيل الإشعارات الفورية',pushNo:'الإشعارات محظورة في إعدادات المتصفح',rating:'التقييم'}
 };
@@ -983,9 +984,9 @@ function applyConfig(c){
 
 /* ================= Notifications inbox ================= */
 let seenN=store.get('seenN',[]);
-const notes=()=>(CFG&&CFG.notifications)||[];
+const notes=()=>[...((CFG&&CFG.replies)||[]).map(r=>({id:'r'+r.id,title:t('replyT'),body:r.reply,quote:r.message,at:r.at})),...((CFG&&CFG.notifications)||[])].sort((a,b)=>b.at-a.at);
 function paintBell(){const b=$('bellBtn');if(!b)return;const n=notes().some(x=>!seenN.includes(x.id));b.innerHTML=ic('bell')+(n?'<span class="ndot"></span>':'');b.classList.toggle('hidden',!CFG)}
-const noteHtml=(x,isNew)=>`<div class="note ${isNew?'new':''}"><span class="ni">${ic('bell')}</span><div style="flex:1;min-width:0"><b>${esc(x.title)}</b>${x.body?`<p>${esc(x.body)}</p>`:''}${/^https?:\/\//.test(x.image||'')?`<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">`:''}
+const noteHtml=(x,isNew)=>`<div class="note ${isNew?'new':''}"><span class="ni">${ic('bell')}</span><div style="flex:1;min-width:0"><b>${esc(x.title)}</b>${x.quote?`<p class="quote">${esc(x.quote)}</p>`:''}${x.body?`<p>${esc(x.body)}</p>`:''}${/^https?:\/\//.test(x.image||'')?`<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">`:''}
  <small>${new Date(x.at*1000).toLocaleString(S.lang==='ar'?'ar':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small>${x.link?`<div><button class="btn gold" style="margin-top:8px;min-height:40px" onclick="openLink('${esc(x.link).replace(/'/g,'%27')}')">${ic('ext')}${t('open')}</button></div>`:''}</div></div>`;
 function markSeen(){seenN=[...new Set([...notes().map(x=>x.id),...seenN])].slice(0,200);store.set('seenN',seenN);paintBell()}
 function openInbox(){
