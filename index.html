@@ -50,6 +50,18 @@ svg.i{width:22px;height:22px;flex:none;display:block}
 .ib.on{color:#ff5c7a}
 .sub{display:inline-flex;align-items:center;gap:7px;margin:2px 16px 14px;padding:6px 12px;border-radius:20px;border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);color:var(--acc);font-size:12.5px;font-weight:600}
 .sub svg{width:15px;height:15px}
+/* loading overlay */
+.lov{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:radial-gradient(60% 50% at 50% 40%,color-mix(in srgb,var(--acc) 14%,transparent),transparent 70%),color-mix(in srgb,var(--bg,#05090b) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.lov.hidden{display:none}
+.lring{position:relative;width:112px;height:112px;border-radius:50%;display:grid;place-items:center;margin-bottom:14px}
+.lring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 55%,var(--acc) 85%,transparent);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));animation:spin 1.1s linear infinite}
+.lring img{width:64px;height:64px;animation:beat 1.6s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes beat{50%{transform:scale(.88);opacity:.8}}
+.lov b{font-size:19px}.lov small{color:var(--muted);font-size:14px;min-height:1.2em}
+.lbar{width:min(260px,70vw);height:4px;border-radius:4px;background:#ffffff14;overflow:hidden;margin-top:8px}
+.lbar i{display:block;height:100%;width:40%;border-radius:4px;background:var(--acc);animation:slide 1.3s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@media(prefers-reduced-motion:reduce){.lring::before,.lring img,.lbar i{animation-duration:4s}}
 /* slider */
 .slider{margin:0 16px 6px;border-radius:20px;overflow:hidden;position:relative;aspect-ratio:16/10;border:1px solid var(--line);background:#08080a;touch-action:pan-y;user-select:none}
 .strack{display:flex;height:100%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
@@ -71,6 +83,13 @@ svg.i{width:22px;height:22px;flex:none;display:block}
 [dir=rtl] .sprog{left:auto;right:0}
 .sprog.run{animation:sp var(--d,6s) linear forwards}@keyframes sp{to{width:100%}}
 @media(prefers-reduced-motion:reduce){.strack{transition:none}.slide.on .bg,.sprog.run{animation:none}}
+.slide.pm .bg{filter:blur(24px) brightness(.5) saturate(1.3);transform:scale(1.3)}
+.slide.pm.on .bg{animation:none}
+.slide .pst{position:absolute;z-index:1;top:9%;height:74%;aspect-ratio:2/3;inset-inline-end:18px;object-fit:cover;border-radius:12px;box-shadow:0 14px 40px #000b;border:1px solid #ffffff24;transform:scale(.96);transition:transform .8s}
+.slide.pm.on .pst{transform:none}
+.slide.pm .in{inset-inline-end:auto;width:calc(100% - 50px - 49.4cqh);max-width:62%}
+.slide.pm h2{font-size:clamp(19px,5.2vw,26px)}
+.slider{container-type:size}
 /* hero */
 .hero{margin:0 16px 6px;border-radius:20px;overflow:hidden;position:relative;aspect-ratio:16/10;border:1px solid var(--line);background:radial-gradient(70% 80% at 80% 15%,var(--c2),transparent 70%),linear-gradient(160deg,var(--c1),#08080a 80%)}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff12 48%,transparent 60%),linear-gradient(transparent 35%,#000c)}
@@ -291,6 +310,7 @@ textarea.field{min-height:96px;font-family:ui-monospace,monospace;font-size:13px
  <div class="feat"><span data-ic="tv"></span><span data-i="f1">Live TV</span><span data-ic="movie"></span><span data-i="f2">Movies &amp; Series</span><span data-ic="lock"></span><span data-i="f3">Device activation</span></div>
 </section>
 
+<div id="loadOv" class="lov hidden" role="status" aria-live="polite"><div class="lring"><img src="icon.svg" alt=""></div><b id="lovT"></b><small id="lovS"></small><div class="lbar"><i></i></div></div>
 <div id="app" class="app hidden">
  <!-- Home -->
  <main id="home">
@@ -439,7 +459,7 @@ actTitle:'Enter your activation code to start watching',activate:'Activate',conn
  all:'All',recent:'Recently added',watched:'Watched',recentCh:'Recently watched',nChannels:'{n} channels',loadMore:'Load more',noResults:'No results',
  recentSearches:'Recent searches',clear:'Clear',typeToSearch:'Search across live channels, movies and series.',
  episodes:'Episodes',season:'Season {n}',episode:'Episode {n}',upNext:'Up next',moreCh:'More channels',next:'Next',retry:'Retry',liveBadge:'LIVE',
- loading:'Loading…',buffering:'Buffering…',streamErr:'Stream unavailable',streamErrD:'Tap Retry or choose another channel.',tapPlay:'Tap play to start',
+ ldConnect:'Connecting to the server…',ldDown:'Downloading your channels…',ldWait:'Big lists can take up to a minute — please wait',ldMb:'{n} MB received',ldParse:'Preparing channels, movies and series…',ldReady:'Almost ready',ldCount:'{n} items found',mixedErr:'This stream uses an http link, which browsers block on a secure (https) site. It plays in the VioraPlay app, or ask your provider for https links.',fmtErr:'This video is in {f} format, which this browser may not play. Try another browser or the app.',loading:'Loading…',buffering:'Buffering…',streamErr:'Stream unavailable',streamErrD:'Tap Retry or choose another channel.',tapPlay:'Tap play to start',
  emptyFav:'Nothing saved yet. Tap the heart on any channel or title.',channels:'Channels',
  account:'Account',active:'Active',expires:'Expires {d}',code:'Code',signOut:'Sign out',tapAgain:'Tap again to sign out',
  prefs:'Settings',language:'Language',player:'Video player',pHls:'Advanced player (HLS)',pNative:'Native player',theme:'App theme',
@@ -479,7 +499,7 @@ actTitle:'أدخل كود التفعيل لبدء المشاهدة',activate:'ت
  all:'الكل',recent:'أضيف حديثاً',watched:'تمت مشاهدته',recentCh:'شوهدت مؤخراً',nChannels:'{n} قناة',loadMore:'عرض المزيد',noResults:'لا توجد نتائج',
  recentSearches:'عمليات البحث الأخيرة',clear:'مسح',typeToSearch:'ابحث في القنوات المباشرة والأفلام والمسلسلات.',
  episodes:'الحلقات',season:'الموسم {n}',episode:'الحلقة {n}',upNext:'التالي',moreCh:'قنوات أخرى',next:'التالي',retry:'إعادة المحاولة',liveBadge:'مباشر',
- loading:'جارٍ التحميل…',buffering:'جارٍ التخزين المؤقت…',streamErr:'البث غير متاح',streamErrD:'اضغط إعادة المحاولة أو اختر قناة أخرى.',tapPlay:'اضغط تشغيل للبدء',
+ ldConnect:'جارٍ الاتصال بالسيرفر…',ldDown:'جارٍ تحميل قنواتك…',ldWait:'القوائم الكبيرة قد تأخذ حتى دقيقة — يرجى الانتظار',ldMb:'تم استلام {n} ميغابايت',ldParse:'جارٍ تجهيز القنوات والأفلام والمسلسلات…',ldReady:'جاهز تقريباً',ldCount:'تم العثور على {n} عنصر',mixedErr:'هذا البث برابط http، والمتصفحات تمنعه داخل موقع آمن (https). يعمل في تطبيق VioraPlay، أو اطلب من المزوّد روابط https.',fmtErr:'هذا الفيديو بصيغة {f} وقد لا يشغّلها هذا المتصفح. جرّب متصفحاً آخر أو التطبيق.',loading:'جارٍ التحميل…',buffering:'جارٍ التخزين المؤقت…',streamErr:'البث غير متاح',streamErrD:'اضغط إعادة المحاولة أو اختر قناة أخرى.',tapPlay:'اضغط تشغيل للبدء',
  emptyFav:'لا شيء محفوظ بعد. اضغط على القلب في أي قناة أو عنوان.',channels:'القنوات',
  account:'الحساب',active:'نشط',expires:'ينتهي في {d}',code:'الكود',signOut:'تسجيل الخروج',tapAgain:'اضغط مرة أخرى للخروج',
  prefs:'الإعدادات',language:'اللغة',player:'مشغل الفيديو',pHls:'المشغل المتقدم (HLS)',pNative:'المشغل الأصلي',theme:'مظهر التطبيق',
@@ -585,6 +605,23 @@ async function callApi(path,data){
  if(!r.ok)return {down:true,status:r.status};
  return {status:r.status,text:await r.text()};
 }
+/** Like callApi, but reads a text reply in pieces and reports the bytes received (big playlists take a while). */
+async function callApiProgress(path,data,onp){
+ let r;try{r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),cache:'no-store'})}catch{return {down:true}}
+ const ct=r.headers.get('content-type')||'';
+ if(ct.includes('json')){try{return {status:r.status,j:await r.json()}}catch{return {down:true}}}
+ if(!r.ok)return {down:true,status:r.status};
+ if(!r.body||!r.body.getReader)return {status:r.status,text:await r.text()};
+ try{const rd=r.body.getReader(),dec=new TextDecoder(),parts=[];let n=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;n+=value.length;parts.push(dec.decode(value,{stream:true}));if(onp)onp(n)}
+  parts.push(dec.decode());return {status:r.status,text:parts.join('')};
+ }catch{return {down:true}}
+}
+/* full-screen "please wait" while a playlist downloads and is prepared */
+let loadUi=false;
+function showLoad(head,sub){const o=$('loadOv');o.classList.remove('hidden');$('lovT').textContent=head;$('lovS').textContent=sub||''}
+function hideLoad(){$('loadOv').classList.add('hidden');loadUi=false}
+const tick=()=>new Promise(r=>setTimeout(r,40));
 const isDemo=()=>!acct||acct.demo;
 function cachedRemote(){try{const c=JSON.parse(localStorage.getItem('vp_remote')||'null');return c&&c.map(([name,group,logo,url])=>({name,group,logo,url}))}catch{return null}}
 function loadLive(){
@@ -632,13 +669,16 @@ async function syncPlaylist(quiet){
  if(acct.demo){
   try{const r=await fetch(DEMO_URL,{cache:'no-cache'});if(!r.ok)throw 0;text=await r.text()}catch{if(!quiet)toast(t('unreach',{w:t(cachedRemote()?'saved':'demo')}));return false}
  }else{
-  const r=await callApi('playlist.php',{token:acct.token,device_id:deviceId()});
+  if(loadUi)showLoad(t('ldDown'),t('ldWait'));
+  const r=await callApiProgress('playlist.php',{token:acct.token,device_id:deviceId()},loadUi?n=>{$('lovS').textContent=t('ldMb',{n:(n/1048576).toFixed(1)})}:null);
   if(r.down){if(!quiet)toast(t('unreach',{w:t('saved')}));return false}
   if(r.j&&!r.j.ok){if([401,403].includes(r.status))revoked(r.j.error);else if(!quiet)toast(t('err_'+r.j.error));return false}
   text=r.text||'';
  }
+ if(loadUi){showLoad(t('ldParse'),t('ldMb',{n:(text.length/1048576).toFixed(1)}));await tick()}
  const list=parseM3U(text);
  if(!list.length){if(!quiet)toast(t('noCh'));return false}
+ if(loadUi){showLoad(t('ldReady'),t('ldCount',{n:list.length.toLocaleString()}));await tick()}
  remote=list;
  try{localStorage.setItem('vp_remote',JSON.stringify(list.map(x=>[x.name,x.group,x.logo,x.url])))}catch{try{localStorage.removeItem('vp_remote')}catch{}}
  loadLive();refresh();
@@ -682,10 +722,11 @@ async function doTrial(phone){
  const b=$('trGo')||$('trialBtn');if(b&&b.disabled)return;
  const label=b?b.innerHTML:'';if(b){b.disabled=true;b.textContent=t('connecting')}
  $('actErr').classList.add('hidden');
+ loadUi=true;showLoad(t('ldConnect'),t('ldWait'));
  const r=await callApi('trial.php',{device_id:deviceId(),device_name:deviceName(),phone,version:APP_VERSION,platform:platformName()});
  if(b){b.disabled=false;b.innerHTML=label}
- if(r.down||!r.j){closeSheet();showActErr(t('serverDown'),1);return}
- if(!r.j.ok){closeSheet();if(r.j.error==='trial_used'||r.j.error==='already_active'){store.set('trialUsed',1);paintLogin()}showActErr(t('err_'+r.j.error)||r.j.error,0,['trial_used','trial_limit','trial_unavailable','trial_off'].includes(r.j.error));return}
+ if(r.down||!r.j){hideLoad();closeSheet();showActErr(t('serverDown'),1);return}
+ if(!r.j.ok){hideLoad();closeSheet();if(r.j.error==='trial_used'||r.j.error==='already_active'){store.set('trialUsed',1);paintLogin()}showActErr(t('err_'+r.j.error)||r.j.error,0,['trial_used','trial_limit','trial_unavailable','trial_off'].includes(r.j.error));return}
  closeSheet();store.set('trialUsed',1);
  const {config,trial,...a}=r.j;if(config)applyConfig(config);acct={...a,demo:false,trial:true};store.set('acct',acct);store.set('code','');remote=null;try{localStorage.removeItem('vp_remote')}catch{}
  await syncPlaylist(true);
@@ -719,16 +760,17 @@ async function activate(byDevice){
  if(!byDevice&&!/^\d{5,6}$/.test(c)){toast(t('enterCode'));$('code').focus();return}
  if(b.disabled)return;
  const label=b.textContent;b.disabled=true;b.textContent=t('connecting');$('actErr').classList.add('hidden');
+ loadUi=true;showLoad(t('ldConnect'),t('ldWait'));
  const r=await callApi('activate.php',{code:c,device_id:deviceId(),device_name:deviceName(),version:APP_VERSION,platform:platformName()});
- if(r.down||!r.j){b.disabled=false;b.textContent=label;showActErr(t('serverDown'),1);return}
- if(!r.j.ok){b.disabled=false;b.textContent=label;showActErr(t('err_'+r.j.error)||r.j.error);return}
+ if(r.down||!r.j){hideLoad();b.disabled=false;b.textContent=label;showActErr(t('serverDown'),1);return}
+ if(!r.j.ok){hideLoad();b.disabled=false;b.textContent=label;showActErr(t('err_'+r.j.error)||r.j.error);return}
  const {config,...a}=r.j;if(config)applyConfig(config);acct={...a,demo:false};store.set('acct',acct);store.set('code',c);remote=null;try{localStorage.removeItem('vp_remote')}catch{}
  const ok=await syncPlaylist(true);
  b.disabled=false;b.textContent=label;
  enterApp();
  toast(ok?t('activated',{n:live.length.toLocaleString()}):t('err_no_playlist'));
 }
-function enterApp(){$('login').classList.add('hidden');$('app').classList.remove('hidden');loadLive();go('home',1);Ads.start()}
+function enterApp(){hideLoad();$('login').classList.add('hidden');$('app').classList.remove('hidden');loadLive();go('home',1);Ads.start()}
 let armed=0;
 function signOut(btn){
  if(!armed){armed=1;btn.querySelector('b').textContent=t('tapAgain');setTimeout(()=>{armed=0;if(curScreen==='settings')renderSettings()},3000);return}
@@ -819,7 +861,8 @@ function sliderHtml(list){
   const meta=x?[x.year,esc(gname(x.genre)),x.dur].filter(Boolean).join(' · '):'';
   const btn=tid?`<button class="btn gold" onclick="event.stopPropagation();slOpen(${k},1)">${ic('play',1)}${t(prog[tid]?'resume':'play')}</button><button class="btn" onclick="event.stopPropagation();toggleFav('${tid}')">${ic(isFav(tid)?'check':'plus')}${t(isFav(tid)?'inList':'watchlist')}</button>`
    :s.go&&s.go.link?`<button class="btn gold" onclick="event.stopPropagation();slOpen(${k})">${ic('ext')}${t('open')}</button>`:'';
-  return `<div class="slide ${k?'':'on'}" style="${x?pal(x):''}" onclick="slOpen(${k})" aria-label="${esc(ttl)}">${img?`<div class="bg" style="background-image:url('${esc(img)}')"></div>`:'<div class="bg"></div>'}
+  const pm=!s.img&&!!img; // a playlist poster is portrait: show it whole beside the text, over a blurred copy
+  return `<div class="slide ${k?'':'on'} ${pm?'pm':''}" style="${x?pal(x):''}" onclick="slOpen(${k})" aria-label="${esc(ttl)}">${img?`<div class="bg" style="background-image:url('${esc(img)}')"></div>`:'<div class="bg"></div>'}${pm?`<img class="pst" src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">`:''}
    <div class="in">${s.tag||s.id?`<span class="tag">${esc(s.tag||t('featured'))}</span>`:''}<h2>${esc(ttl)}</h2>${s.text?`<div class="tx">${esc(s.text)}</div>`:meta?`<div class="meta">${meta}</div>`:''}${btn?`<div class="btns">${btn}</div>`:''}</div></div>`}).join('')}</div>
   ${list.length>1?`<div class="sdots">${list.map((_,k)=>`<i class="${k?'':'on'}" onclick="event.stopPropagation();slGo(${k})"></i>`).join('')}</div>`:''}</div>`;
 }
@@ -973,7 +1016,7 @@ function pinDone(setting){
 
 /* ================= Player ================= */
 const video=$('video'),pbox=$('pbox'),pctl=$('pctl');
-let hls=null,pItem=null,pPool=[],hideT=null,lastSave=0,errored=false;
+let hls=null,mts=null,pItem=null,pPool=[],hideT=null,lastSave=0,errored=false,pTry=[],pTryI=0,pTimer=null,pSeq=0;
 function poolFor(x){
  if(x.type==='live'){const g=live.filter(c=>c.group===x.group&&visible(c));return g.length>1?g:live.filter(visible)}
  if(x.type==='episode')return catalog[x.parent].episodes;
@@ -1005,18 +1048,57 @@ function msg(head,sub,withRetry){
  const m=$('pmsg');pbox.classList.toggle('msg',!!head);if(!head){m.classList.add('hidden');return}
  m.classList.remove('hidden');m.innerHTML=`<div><b>${esc(head)}</b><span class="meta">${esc(sub||'')}</span>${withRetry?`<br><button class="btn gold" onclick="retry()">${ic('refresh')}${t('retry')}</button>`:''}</div>`;
 }
-function stopVideo(){if(hls){hls.destroy();hls=null}video.pause();video.removeAttribute('src');video.load();clearTimeout(hideT)}
+function stopVideo(){clearTimeout(pTimer);if(hls){hls.destroy();hls=null}if(mts){try{mts.destroy()}catch{}mts=null}video.pause();video.removeAttribute('src');video.load();clearTimeout(hideT)}
+/* The ways to try one stream, best first. IPTV panels give live channels as MPEG-TS (.ts), which browsers
+   cannot play directly: the same channel is usually also served as HLS (.m3u8), and mpegts.js plays raw TS. */
+const pageHttps=()=>location.protocol==='https:';
+function streamTries(url){
+ const out=[],m=url.match(/^(https?:\/\/[^?#]+?)\.ts(\?[^#]*)?$/i);
+ const xtLive=m&&/\/\d+$/.test(m[1]);
+ if(xtLive)out.push(m[1]+'.m3u8'+(m[2]||''));
+ out.push(url);
+ // A secure (https) page may not load http video: try the https address of the same server.
+ return [...new Set(out.map(u=>pageHttps()&&/^http:/i.test(u)?u.replace(/^http:/i,'https:'):u))];
+}
+let mtsLoad=null;
+function needMpegts(){
+ if(window.mpegts)return Promise.resolve(true);
+ return mtsLoad||(mtsLoad=new Promise(ok=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js';sc.onload=()=>ok(!!window.mpegts);sc.onerror=()=>{mtsLoad=null;ok(false)};document.head.appendChild(sc)}));
+}
 function play(url){
  stopVideo();errored=false;msg(t('loading'));showCtl();
- const isHls=/\.m3u8?(\?|$)/i.test(url)||/\/\.m3u8/.test(url);
- const nativeHls=video.canPlayType('application/vnd.apple.mpegurl');
- if(isHls&&window.Hls&&Hls.isSupported()&&(S.player==='hls'||!nativeHls)){ // auto/native use the built-in player when the browser has one
-  hls=new Hls({enableWorker:true,lowLatencyMode:true});hls.loadSource(url);hls.attachMedia(video);
-  hls.on(Hls.Events.MANIFEST_PARSED,()=>video.play().catch(()=>msg(t('tapPlay'))));
-  hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)fail()});
- }else{video.src=url;video.play().catch(()=>{if(!errored)msg(t('tapPlay'))})}
+ pTry=streamTries(url);pTryI=0;pSeq++;tryStream(pSeq);
 }
-function fail(){errored=true;msg(t('streamErr'),t('streamErrD'),1);showCtl()}
+async function tryStream(seq){
+ if(seq!==pSeq)return;
+ const url=pTry[pTryI];if(!url)return fail();
+ clearTimeout(pTimer);if(hls){hls.destroy();hls=null}if(mts){try{mts.destroy()}catch{}mts=null}
+ video.removeAttribute('src');
+ // give up on this way if nothing plays in 20 s
+ pTimer=setTimeout(()=>{if(seq===pSeq&&video.readyState<2)nextTry(seq)},20000);
+ const isHls=/\.m3u8?(\?|$)/i.test(url),isTs=/\.ts(\?|$)/i.test(url);
+ const nativeHls=video.canPlayType('application/vnd.apple.mpegurl');
+ const go=()=>video.play().catch(e=>{if(seq===pSeq&&!errored&&e&&e.name==='NotAllowedError')msg(t('tapPlay'))});
+ if(isHls&&window.Hls&&Hls.isSupported()&&(S.player==='hls'||!nativeHls)){
+  hls=new Hls({enableWorker:true,lowLatencyMode:false,manifestLoadingMaxRetry:1,levelLoadingMaxRetry:2});hls.loadSource(url);hls.attachMedia(video);
+  hls.on(Hls.Events.MANIFEST_PARSED,go);
+  hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal&&seq===pSeq)nextTry(seq)});
+  return;
+ }
+ if(isTs&&!video.canPlayType('video/mp2t')&&S.player!=='native'&&await needMpegts()&&seq===pSeq&&mpegts.isSupported()){
+  mts=mpegts.createPlayer({type:'mpegts',isLive:pItem&&pItem.type==='live',url},{enableWorker:true,liveBufferLatencyChasing:true,lazyLoad:false});
+  mts.attachMediaElement(video);mts.load();go();
+  mts.on(mpegts.Events.ERROR,()=>{if(seq===pSeq)nextTry(seq)});
+  return;
+ }
+ video.src=url;go();
+}
+function nextTry(seq){if(seq!==pSeq)return;pTryI++;if(pTryI<pTry.length){msg(t('loading'));tryStream(seq)}else fail()}
+function fail(){
+ clearTimeout(pTimer);errored=true;
+ const u=pItem&&pItem.url||'',mixed=pageHttps()&&/^http:/i.test(u),ext=(u.split('?')[0].match(/\.(\w{2,4})$/)||[])[1]||'';
+ msg(t('streamErr'),mixed?t('mixedErr'):/^(mkv|avi)$/i.test(ext)?t('fmtErr',{f:ext.toUpperCase()}):t('streamErrD'),1);showCtl();
+}
 function retry(){if(pItem)play(pItem.url)}
 function togglePlay(){if(video.paused){msg('');video.play().catch(()=>{})}else video.pause()}
 function skip(s){if(isFinite(video.duration))video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+s));showCtl()}
@@ -1024,11 +1106,13 @@ function toggleMute(){video.muted=!video.muted;$('pMute').innerHTML=ic(video.mut
 function playNext(){if(pPool.length<2)return;const i=pPool.findIndex(p=>p.id===pItem.id);openPlayer(pPool[(i+1)%pPool.length])}
 function showCtl(){pctl.classList.remove('off');clearTimeout(hideT);hideT=setTimeout(()=>{if(!video.paused&&!errored)pctl.classList.add('off')},3500)}
 pbox.addEventListener('click',e=>{if(e.target.closest('button,input'))return showCtl();if(pctl.classList.contains('off'))showCtl();else if(!video.paused)pctl.classList.add('off')});
-video.addEventListener('playing',()=>{msg('');showCtl()});
+video.addEventListener('playing',()=>{clearTimeout(pTimer);msg('');showCtl()});
 video.addEventListener('waiting',()=>msg(t('buffering')));
+video.addEventListener('canplay',()=>{if(!errored&&!video.paused&&$('pmsg').innerText.trim()===t('buffering'))msg('')});
+video.addEventListener('timeupdate',()=>{if(!errored&&!video.paused&&video.readyState>=3&&pbox.classList.contains('msg')&&/^(Buffering|Loading|جارٍ)/.test($('pmsg').innerText.trim()))msg('')});
 video.addEventListener('play',()=>$('pPlay').innerHTML=ic('pause',1));
 video.addEventListener('pause',()=>{$('pPlay').innerHTML=ic('play',1);showCtl()});
-video.addEventListener('error',()=>{if(video.getAttribute('src'))fail()});
+video.addEventListener('error',()=>{if(video.getAttribute('src')&&!hls&&!mts)nextTry(pSeq)});
 video.addEventListener('loadedmetadata',()=>{
  const p=pItem&&prog[pItem.id];
  if(pItem&&pItem.type!=='live'&&p&&p.t>10&&p.t<video.duration-15){video.currentTime=p.t;toast(t('resumed',{t:fmt(p.t)}))}
