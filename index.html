@@ -183,6 +183,13 @@ svg.i{width:22px;height:22px;flex:none;display:block}
 .pbox{position:relative;background:#000;aspect-ratio:16/9;width:100%;overflow:hidden;margin-top:env(safe-area-inset-top)}
 #player .pbox{position:sticky;top:0;z-index:6;box-shadow:0 10px 30px #000a}
 #player .pinfo{padding-top:14px}
+/* Android app: the video plays natively under a transparent box; the list scrolls in its own area below it */
+html.natp,html.natp body{background:transparent!important;overflow:hidden}
+html.natp .pbox{background:transparent}html.natp #video{display:none}
+html.natp #player .pscroll{height:calc(100vh - var(--pbb,56.25vw));overflow-y:auto;background:var(--bg);overscroll-behavior:contain}
+html.natp [aria-label="Picture in picture"]{display:none}
+html.nfs #player .pbox{position:fixed;inset:0;width:100vw;height:100vh;aspect-ratio:auto;margin:0;z-index:100;box-shadow:none}
+html.nfs #player .pscroll{display:none}
 .pbox video{width:100%;height:100%;display:block;background:#000}
 .pbox:fullscreen{aspect-ratio:auto;margin:0}
 .pmsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:#000b;z-index:4;pointer-events:none}
@@ -400,9 +407,11 @@ textarea.field{min-height:96px;font-family:ui-monospace,monospace;font-size:13px
      <button class="pb" id="pMute" onclick="toggleMute()" aria-label="Mute" data-ic="vol"></button><button class="pb" onclick="fullscreen()" aria-label="Fullscreen" data-ic="full"></button></div>
    </div>
   </div>
+  <div class="pscroll" id="pscroll">
   <div class="pinfo"><div class="tx"><h2 id="pName"></h2><div class="meta" id="pMeta"></div></div></div>
   <div class="sec"><h3 id="pListTitle"></h3></div>
   <div id="pList" class="list" style="padding-bottom:24px"></div>
+  </div>
  </main>
 
  <!-- Settings -->
@@ -843,6 +852,7 @@ function back(){const id=stack.pop()||'home';setScreen(id,scrollMem[id]||0)}
 /* Android app: the phone's back button asks the page first. true = handled here, false = leave the app. */
 function appBack(){
  if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return true}
+ if(NATIVE&&document.documentElement.classList.contains('nfs')){fullscreen();return true}
  if(!$('modal').classList.contains('hidden')){closeSheet();return true}
  if($('app').classList.contains('hidden'))return false;
  if(stack.length||!TABS.includes(curScreen)){back();return true}
@@ -857,6 +867,7 @@ function setScreen(id,y){
  const tab=TABS.includes(id)?id:null;
  if(tab)document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===tab));
  $('app').classList.toggle('playing',id==='player');
+ if(NATIVE){document.documentElement.classList.toggle('natp',id==='player');if(id!=='player'&&document.documentElement.classList.contains('nfs')){document.documentElement.classList.remove('nfs');window.VioraNative.full(false)}requestAnimationFrame(placeVideo)}
  refresh();window.scrollTo(0,y||0);requestAnimationFrame(()=>window.scrollTo(0,y||0));
  if(id==='search')setTimeout(()=>$('searchQ').focus(),60);
 }
@@ -1115,7 +1126,34 @@ function pinDone(setting){
 }
 
 /* ================= Player ================= */
-const video=$('video'),pbox=$('pbox'),pctl=$('pctl');
+/* In the Android app the stream is played natively (ExoPlayer, like VLC) under a transparent box of this page.
+   nativeVideo() stands in for the <video> element, so the player code below works the same either way. */
+const NATIVE=!!(window.VioraNative&&/VioraPlayApp/.test(navigator.userAgent));
+function nativeVideo(){
+ const et=new EventTarget(),N=window.VioraNative;let src='',paused=true,ct=0,du=NaN,rs=0,muted=false;
+ window.__vpEv=(type,c,d,r,p)=>{if(!src)return;ct=c;du=d<0?Infinity:d;rs=r;paused=p;et.dispatchEvent(new Event(type))};
+ return {
+  addEventListener:(a,b,c)=>et.addEventListener(a,b,c),
+  get paused(){return paused},get readyState(){return rs},get duration(){return du},
+  get currentTime(){return ct},set currentTime(x){ct=x;N.seek(x)},
+  get muted(){return muted},set muted(m){muted=!!m;N.mute(muted)},
+  get src(){return src},set src(u){src=u;paused=false;rs=0;du=NaN;ct=0;placeVideo();N.play(u,0)},
+  getAttribute:k=>k==='src'?(src||null):null,
+  removeAttribute:k=>{if(k==='src'&&src){src='';paused=true;rs=0;N.stop()}},
+  load(){},canPlayType:()=>'probably',
+  play(){if(src){paused=false;N.resume()}return Promise.resolve()},
+  pause(){paused=true;N.pause()}
+ };
+}
+/** Tells the app where the video box is, and sizes the list area below it. */
+function placeVideo(){
+ if(!NATIVE||curScreen!=='player')return;
+ const r=$('pbox').getBoundingClientRect();
+ document.documentElement.style.setProperty('--pbb',Math.max(0,r.bottom)+'px');
+ window.VioraNative.rect(r.left,r.top,r.width,r.height);
+}
+addEventListener('resize',()=>{placeVideo();setTimeout(placeVideo,300)});
+const video=NATIVE?nativeVideo():$('video'),pbox=$('pbox'),pctl=$('pctl');
 let hls=null,mts=null,pItem=null,pPool=[],hideT=null,lastSave=0,errored=false,pTry=[],pTryI=0,pTimer=null,pSeq=0;
 function poolFor(x){
  if(x.type==='live'){const v=live.filter(visible);return [...v.filter(c=>c.group===x.group),...v.filter(c=>c.group!==x.group)]} // its group first, then every other channel
@@ -1159,6 +1197,7 @@ const pageHttps=()=>location.protocol==='https:'&&!inApp;
 function streamTries(url){
  const out=[],m=url.match(/^(https?:\/\/[^?#]+?)\.ts(\?[^#]*)?$/i);
  const xtLive=m&&/\/\d+$/.test(m[1]);
+ if(NATIVE)return xtLive?[url,m[1]+'.m3u8'+(m[2]||'')]:[url]; // the app plays .ts itself; HLS is the second try
  if(xtLive)out.push(m[1]+'.m3u8'+(m[2]||''));
  out.push(url);
  // A secure (https) page may not load http video: try the https address of the same server.
@@ -1183,13 +1222,13 @@ async function tryStream(seq){
  const isHls=/\.m3u8?(\?|$)/i.test(url),isTs=/\.ts(\?|$)/i.test(url);
  const nativeHls=video.canPlayType('application/vnd.apple.mpegurl');
  const go=()=>video.play().catch(e=>{if(seq===pSeq&&!errored&&e&&e.name==='NotAllowedError')msg(t('tapPlay'))});
- if(isHls&&window.Hls&&Hls.isSupported()&&(S.player==='hls'||!nativeHls)){
+ if(!NATIVE&&isHls&&window.Hls&&Hls.isSupported()&&(S.player==='hls'||!nativeHls)){
   hls=new Hls({enableWorker:true,lowLatencyMode:false,manifestLoadingMaxRetry:1,levelLoadingMaxRetry:2});hls.loadSource(url);hls.attachMedia(video);
   hls.on(Hls.Events.MANIFEST_PARSED,go);
   hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal&&seq===pSeq)nextTry(seq)});
   return;
  }
- if(isTs&&!video.canPlayType('video/mp2t')&&S.player!=='native'&&await needMpegts()&&seq===pSeq&&mpegts.isSupported()){
+ if(!NATIVE&&isTs&&!video.canPlayType('video/mp2t')&&S.player!=='native'&&await needMpegts()&&seq===pSeq&&mpegts.isSupported()){
   mts=mpegts.createPlayer({type:'mpegts',isLive:pItem&&pItem.type==='live',url},{enableWorker:true,liveBufferLatencyChasing:true,lazyLoad:false});
   mts.attachMediaElement(video);mts.load();go();
   mts.on(mpegts.Events.ERROR,()=>{if(seq===pSeq)nextTry(seq)});
@@ -1235,6 +1274,7 @@ async function pip(){
   else toast(t('noPip'))}catch{toast(t('startFirst'))}
 }
 function fullscreen(){
+ if(NATIVE){const on=!document.documentElement.classList.contains('nfs');document.documentElement.classList.toggle('nfs',on);window.VioraNative.full(on);placeVideo();setTimeout(placeVideo,400);setTimeout(placeVideo,900);return}
  if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}
  if(pbox.requestFullscreen)pbox.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{video.webkitEnterFullscreen&&video.webkitEnterFullscreen()});
  else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen();
