@@ -81,6 +81,22 @@ main{max-width:1500px;margin:auto;padding:22px 16px calc(40px + env(safe-area-in
 .fgrid{display:grid;gap:6px 22px}
 .fgrid>div>label.l:first-child{margin-top:12px}
 @media(min-width:1000px){.fgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.fgrid .s2{grid-column:span 2}.fgrid .s3,.fgrid .endrow{grid-column:1/-1}.tgl3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px}}
+.split{display:grid;gap:16px;align-items:start}.split>.card{margin-bottom:0}
+@media(min-width:1100px){.split{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.split .fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.split .tgl3{grid-template-columns:repeat(2,minmax(0,1fr))}.split .fgrid .s2{grid-column:1/-1}}
+.compact .in{padding:12px 18px 16px}.compact>h3{padding:12px 18px}
+.compact .field{min-height:40px;border-radius:12px;font-size:14.5px;padding:8px 12px}
+.compact .code-in{font-size:19px;letter-spacing:6px}
+.compact label.l{font-size:13.5px;margin:10px 0 5px}.compact .fgrid>div>label.l:first-child{margin-top:8px}
+.compact .seg button{min-height:38px;font-size:13.5px}
+.compact .opt{min-height:46px;padding:6px 10px;border-radius:14px;font-size:14px}.compact .opt .ico{width:32px;height:32px}
+.compact .step button{min-height:40px;font-size:18px}.compact .step input{font-size:17px}
+.compact .durs{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:7px}
+.compact .dur{min-height:70px;border-radius:14px;padding:6px 4px}.compact .dur .di{width:22px;height:22px;margin-bottom:2px}.compact .dur .di svg{width:13px;height:13px}
+.compact .dur b{font-size:17px}.compact .dur small{font-size:11px}.compact .dur.on::after{width:15px;height:15px;top:5px;inset-inline-end:5px;background-size:10px}
+.compact .tog{padding:8px 12px;border-radius:14px;margin-top:8px}.compact .tog b{font-size:14px}.compact .tog small{font-size:11.5px}
+.compact .sw{width:42px;height:24px}.compact .sw::after{width:18px;height:18px}.compact .sw.on::after{inset-inline-start:21px}
+.compact .btn{min-height:42px}.compact .inrow .btn.icon{width:40px!important;min-height:40px!important}
+.compact .preview{padding:10px}.compact textarea.field{min-height:70px}
 .endrow{justify-content:flex-end}.endrow>*{flex:0 0 auto;min-width:180px}
 .inrow{display:flex;gap:8px}.inrow .field{flex:1}
 .items.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;padding:14px}
@@ -638,8 +654,8 @@ let cf=null,codesCache=[];
 const blankCode=()=>({id:0,name:'',code:'',codeSrc:'random',digits:5,type:'general',max_devices:1,device_id:'',source:'m3u',m3u_url:'',xt_server:'',xt_user:'',xt_pass:'',dur:'m1',date:'',block_vpn:0,ad_free:0,status:'active',note:''});
 async function renderCodes(){
  if(!cf){cf=blankCode();if(can('codes'))genCode()}
- $('view').innerHTML=intro('grid',t('codesT'),t('codesD'))+`<div class="card" id="cform"></div>
-  <div class="card"><h3>${ic('lock')}${t('savedCodes')}<span class="sp"></span><small id="ccount"></small></h3><div class="lhead"><input class="field" id="cq" placeholder="${t('search')}" oninput="loadCodes()"></div><div class="items mini" id="clist"><div class="empty">…</div></div></div>`;
+ $('view').innerHTML=intro('grid',t('codesT'),t('codesD'))+`<div class="split"><div class="card compact" id="cform"></div>
+  <div class="card"><h3>${ic('lock')}${t('savedCodes')}<span class="sp"></span><small id="ccount"></small></h3><div class="lhead"><input class="field" id="cq" placeholder="${t('search')}" oninput="loadCodes()"></div><div class="items mini" id="clist"><div class="empty">…</div></div></div></div>`;
  drawCodeForm();loadCodes();
 }
 window.cfSet=(k,v)=>{cf[k]=v;if(k==='codeSrc'&&v==='random'&&!cf.id)genCode();drawCodeForm()};
@@ -918,7 +934,7 @@ let nf_=null;
 const blankNote=()=>({title:'',body:'',image:'',link:'',target:'all',target_id:'',days:7,push:1});
 async function renderNotify(){
  if(!nf_)nf_=blankNote();
- $('view').innerHTML=intro('bell',t('notT'),t('notD'))+`<div class="card" id="nform"><div class="empty">…</div></div><div class="card"><h3>${ic('hist')}${t('history2')}</h3><div class="items mini" id="nlist"><div class="empty">…</div></div></div>`;
+ $('view').innerHTML=intro('bell',t('notT'),t('notD'))+`<div class="split"><div class="card compact" id="nform"><div class="empty">…</div></div><div class="card"><h3>${ic('hist')}${t('history2')}</h3><div class="items mini" id="nlist"><div class="empty">…</div></div></div></div>`;
  const j=await api('notifications').catch(()=>null);if(!j||view!=='notify')return;oneSignalOk=j.onesignal;window.notes=numify(j.items);
  if(!codesCache.length){const c=await api('codes').catch(()=>null);if(c)codesCache=numify(c.items)}
  drawNoteForm();drawNotes();
