@@ -1,16 +1,20 @@
 package com.vioraplay.tv;
 
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -18,13 +22,45 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
-/** VioraPlay: the site in a WebView that, unlike a browser, may play http video inside the https site. */
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.MimeTypes;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.common.VideoSize;
+import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.extractor.DefaultExtractorsFactory;
+import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory;
+
+/**
+ * VioraPlay: the site in a WebView, with a native video player (ExoPlayer) behind it.
+ * The page keeps its own controls and lists; it leaves the video box transparent and tells the app where
+ * the box is, and the app plays the stream there. Native playback has none of the browser's limits:
+ * http links, raw MPEG-TS (.ts), MKV and servers without CORS all play, like in VLC.
+ */
 public class MainActivity extends Activity {
+    // Many IPTV servers only answer known players.
+    private static final String PLAYER_UA = "VLC/3.0.20 LibVLC/3.0.20";
+
     private WebView web;
-    private FrameLayout root;
+    private FrameLayout root, videoBox;
+    private SurfaceView surface;
+    private ExoPlayer player;
     private View fullView;
     private WebChromeClient.CustomViewCallback fullCallback;
     private String home;
+    private boolean sentMeta, nativeFull;
+    private float vw = 16, vh = 9;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final Runnable ticker = new Runnable() {
+        @Override public void run() {
+            if (player != null && player.getPlayWhenReady()) send("timeupdate");
+            ui.postDelayed(this, 500);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -34,8 +70,17 @@ public class MainActivity extends Activity {
 
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#071015"));
+
+        // the video sits under the page
+        videoBox = new FrameLayout(this);
+        videoBox.setBackgroundColor(Color.BLACK);
+        videoBox.setVisibility(View.GONE);
+        surface = new SurfaceView(this);
+        videoBox.addView(surface, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+        root.addView(videoBox, new FrameLayout.LayoutParams(0, 0));
+
         web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#071015"));
+        web.setBackgroundColor(Color.TRANSPARENT);
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
@@ -44,14 +89,15 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        // IPTV streams and logos are often plain http: allow them inside the https site.
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/1.0");
+        s.setTextZoom(100);
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/1.1");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+        web.addJavascriptInterface(new Bridge(), "VioraNative");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -62,7 +108,7 @@ public class MainActivity extends Activity {
                 boolean ours = ("http".equals(u.getScheme()) || "https".equals(u.getScheme()))
                         && (host.equals(h.getHost()) || host.endsWith("." + h.getHost()));
                 if (ours) return false;
-                // WhatsApp, Telegram, phone, e-mail and other sites open in their own apps.
+                // WhatsApp, Telegram, YouTube, phone, e-mail and other sites open in their own apps.
                 try {
                     Intent i = url.startsWith("intent:") ? Intent.parseUri(url, Intent.URI_INTENT_SCHEME) : new Intent(Intent.ACTION_VIEW, u);
                     i.addCategory(Intent.CATEGORY_BROWSABLE);
@@ -74,6 +120,11 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView view, int code, String desc, String failingUrl) {
                 showOffline(); // called for the main page only
+            }
+
+            @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                stopVideo(); // a reload: the page starts without video
             }
         });
 
@@ -95,7 +146,113 @@ public class MainActivity extends Activity {
 
         if (saved != null) web.restoreState(saved);
         else web.loadUrl(home);
+        ui.post(ticker);
     }
+
+    /* ---------------- native player ---------------- */
+
+    private void ensurePlayer() {
+        if (player != null) return;
+        DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
+                .setUserAgent(PLAYER_UA)
+                .setAllowCrossProtocolRedirects(true)
+                .setConnectTimeoutMs(15000)
+                .setReadTimeoutMs(25000);
+        DefaultExtractorsFactory ex = new DefaultExtractorsFactory()
+                .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES | DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS);
+        DefaultRenderersFactory rf = new DefaultRenderersFactory(this).setEnableDecoderFallback(true);
+        player = new ExoPlayer.Builder(this, rf)
+                .setMediaSourceFactory(new DefaultMediaSourceFactory(this, ex).setDataSourceFactory(http))
+                .build();
+        player.setVideoSurfaceView(surface);
+        player.addListener(new Player.Listener() {
+            @Override public void onPlaybackStateChanged(int state) {
+                if (state == Player.STATE_BUFFERING) send("waiting");
+                else if (state == Player.STATE_READY) {
+                    if (!sentMeta) { sentMeta = true; send("loadedmetadata"); send("canplay"); }
+                    if (player.getPlayWhenReady()) send("playing");
+                } else if (state == Player.STATE_ENDED) send("ended");
+            }
+            @Override public void onPlayWhenReadyChanged(boolean play, int reason) { send(play ? "play" : "pause"); }
+            @Override public void onPlayerError(PlaybackException e) { send("error"); }
+            @Override public void onVideoSizeChanged(VideoSize v) {
+                if (v.width > 0 && v.height > 0) { vw = v.width * v.pixelWidthHeightRatio; vh = v.height; fitSurface(); }
+            }
+        });
+    }
+
+    private void playUrl(String url, double startSec) {
+        ensurePlayer();
+        sentMeta = false;
+        MediaItem.Builder b = new MediaItem.Builder().setUri(Uri.parse(url));
+        if (url.matches("(?i).*\\.m3u8?(\\?.*)?$")) b.setMimeType(MimeTypes.APPLICATION_M3U8);
+        player.setMediaItem(b.build(), startSec > 0 ? (long) (startSec * 1000) : C.TIME_UNSET);
+        player.prepare();
+        player.setPlayWhenReady(true);
+        videoBox.setVisibility(View.VISIBLE);
+    }
+
+    private void stopVideo() {
+        if (player != null) { player.stop(); player.clearMediaItems(); }
+        videoBox.setVisibility(View.GONE);
+        if (nativeFull) setFull(false);
+    }
+
+    /** Tells the page what the player is doing, in the shape of a <video> element's events. */
+    private void send(String type) {
+        if (player == null || web == null) return;
+        long d = player.getDuration();
+        boolean live = player.isCurrentMediaItemLive() || d == C.TIME_UNSET;
+        int st = player.getPlaybackState();
+        String js = "window.__vpEv&&__vpEv('" + type + "'," + (player.getCurrentPosition() / 1000.0) + ","
+                + (live ? -1 : d / 1000.0) + "," + (st == Player.STATE_READY ? 4 : st == Player.STATE_BUFFERING ? 1 : 0) + ","
+                + (!player.getPlayWhenReady()) + ")";
+        web.evaluateJavascript(js, null);
+    }
+
+    /** The page gives the video box in CSS pixels. */
+    private void place(float x, float y, float w, float h) {
+        float k = getResources().getDisplayMetrics().density;
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(w * k), Math.round(h * k));
+        lp.leftMargin = Math.round(x * k);
+        lp.topMargin = Math.round(y * k);
+        videoBox.setLayoutParams(lp);
+        videoBox.post(new Runnable() { @Override public void run() { fitSurface(); } });
+    }
+
+    /** Keeps the picture's shape inside the box (letterbox). */
+    private void fitSurface() {
+        int bw = videoBox.getWidth(), bh = videoBox.getHeight();
+        if (bw == 0 || bh == 0) return;
+        float r = vw / vh;
+        int w = bw, h = Math.round(bw / r);
+        if (h > bh) { h = bh; w = Math.round(bh * r); }
+        surface.setLayoutParams(new FrameLayout.LayoutParams(w, h, Gravity.CENTER));
+    }
+
+    private void setFull(boolean on) {
+        nativeFull = on;
+        if (on) { setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); hideBars(); }
+        else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        }
+    }
+
+    /** Called from the page's JavaScript (on a background thread: everything is passed to the UI thread). */
+    public class Bridge {
+        @JavascriptInterface public void play(final String url, final double start) { ui.post(new Runnable() { @Override public void run() { playUrl(url, start); } }); }
+        @JavascriptInterface public void pause() { ui.post(new Runnable() { @Override public void run() { if (player != null) player.setPlayWhenReady(false); } }); }
+        @JavascriptInterface public void resume() { ui.post(new Runnable() { @Override public void run() { if (player != null) { if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare(); player.setPlayWhenReady(true); } } }); }
+        @JavascriptInterface public void stop() { ui.post(new Runnable() { @Override public void run() { stopVideo(); } }); }
+        @JavascriptInterface public void seek(final double sec) { ui.post(new Runnable() { @Override public void run() { if (player != null) player.seekTo((long) (sec * 1000)); } }); }
+        @JavascriptInterface public void mute(final boolean m) { ui.post(new Runnable() { @Override public void run() { if (player != null) player.setVolume(m ? 0f : 1f); } }); }
+        @JavascriptInterface public void rect(final float x, final float y, final float w, final float h) { ui.post(new Runnable() { @Override public void run() { place(x, y, w, h); } }); }
+        @JavascriptInterface public void full(final boolean on) { ui.post(new Runnable() { @Override public void run() { setFull(on); } }); }
+        @JavascriptInterface public String version() { return "1.1"; }
+    }
+
+    /* ---------------- window ---------------- */
 
     private void hideBars() {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
@@ -128,7 +285,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (fullView != null) { leaveFull(); return; }
-        // Let the page close a pop-up or go back a screen first; leave the app only from home.
+        // Let the page close a pop-up, leave full screen or go back a screen first; leave the app only from home.
         web.evaluateJavascript("(window.appBack&&appBack())?1:0", new ValueCallback<String>() {
             @Override
             public void onReceiveValue(String r) {
@@ -142,7 +299,7 @@ public class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
-        if (focus && fullView != null) hideBars();
+        if (focus && (fullView != null || nativeFull)) hideBars();
     }
 
     @Override
@@ -152,13 +309,19 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onPause() { super.onPause(); web.onPause(); }
+    protected void onPause() {
+        super.onPause();
+        if (player != null && player.getPlayWhenReady()) player.setPlayWhenReady(false);
+        web.onPause();
+    }
 
     @Override
     protected void onResume() { super.onResume(); web.onResume(); }
 
     @Override
     protected void onDestroy() {
+        ui.removeCallbacks(ticker);
+        if (player != null) { player.release(); player = null; }
         if (web != null) { root.removeView(web); web.destroy(); }
         super.onDestroy();
     }

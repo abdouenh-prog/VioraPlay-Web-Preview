@@ -1,0 +1,26 @@
+// Built on GitHub (see .github/workflows/apk.yml); the APK is then signed with the app's own key (sign.sh).
+plugins { id 'com.android.application' version '8.5.2' }
+android {
+    namespace 'com.vioraplay.tv'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.vioraplay.tv'
+        minSdk 23
+        targetSdk 34
+        versionCode 2
+        versionName '1.1'
+    }
+    sourceSets { main { manifest.srcFile 'AndroidManifest.xml'; java.srcDirs = ['src']; res.srcDirs = ['res'] } }
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+dependencies {
+    implementation 'androidx.media3:media3-exoplayer:1.4.1'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.4.1'
+}

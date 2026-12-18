@@ -1,2 +1,4 @@
 build/
 *.jks
+build.log
+.gradle/
