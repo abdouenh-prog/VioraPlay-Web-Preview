@@ -796,6 +796,15 @@ function go(id,tab){
  setScreen(id);
 }
 function back(){setScreen(stack.pop()||'home')}
+/* Android app: the phone's back button asks the page first. true = handled here, false = leave the app. */
+function appBack(){
+ if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return true}
+ if(!$('modal').classList.contains('hidden')){closeSheet();return true}
+ if($('app').classList.contains('hidden'))return false;
+ if(stack.length||!TABS.includes(curScreen)){back();return true}
+ if(curScreen!=='home'){go('home',1);return true}
+ return false;
+}
 function setScreen(id){
  if(curScreen==='player'&&id!=='player')stopVideo();
  curScreen=id;
@@ -1082,7 +1091,8 @@ function msg(head,sub,withRetry){
 function stopVideo(){clearTimeout(pTimer);if(hls){hls.destroy();hls=null}if(mts){try{mts.destroy()}catch{}mts=null}video.pause();video.removeAttribute('src');video.load();clearTimeout(hideT)}
 /* The ways to try one stream, best first. IPTV panels give live channels as MPEG-TS (.ts), which browsers
    cannot play directly: the same channel is usually also served as HLS (.m3u8), and mpegts.js plays raw TS. */
-const pageHttps=()=>location.protocol==='https:';
+const inApp=/VioraPlayApp/.test(navigator.userAgent); // the Android app allows http video, so nothing needs rewriting there
+const pageHttps=()=>location.protocol==='https:'&&!inApp;
 function streamTries(url){
  const out=[],m=url.match(/^(https?:\/\/[^?#]+?)\.ts(\?[^#]*)?$/i);
  const xtLive=m&&/\/\d+$/.test(m[1]);
