@@ -21,13 +21,19 @@ curl_setopt_array($ch, [
   CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 5, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => 120,
   CURLOPT_USERAGENT => 'VioraPlay/3.0', CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
   CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_ENCODING => '',
-  CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$started) {
+  CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$started, &$buf) {
     $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     if ($status >= 400) return 0;
-    $started = true; echo $chunk; flush(); return strlen($chunk);
+    // pass on whole lines only, so logo links can be rewritten safely
+    $started = true; $buf .= $chunk;
+    $cut = strrpos($buf, "\n");
+    if ($cut !== false) { echo m3u_fix_logos(substr($buf, 0, $cut + 1)); $buf = (string)substr($buf, $cut + 1); flush(); }
+    return strlen($chunk);
   },
 ]);
+$buf = '';
 curl_exec($ch);
+if ($buf !== '') echo m3u_fix_logos($buf);
 $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
 curl_close($ch);
 if (!$started) { header_remove('Content-Type'); fail('upstream', 502); }

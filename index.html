@@ -62,6 +62,14 @@ svg.i{width:22px;height:22px;flex:none;display:block}
 .lbar i{display:block;height:100%;width:40%;border-radius:4px;background:var(--acc);animation:slide 1.3s ease-in-out infinite}
 @keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
 @media(prefers-reduced-motion:reduce){.lring::before,.lring img,.lbar i{animation-duration:4s}}
+.catbtn{display:inline-flex;align-items:center;gap:7px;max-width:62vw}.catbtn span{overflow:hidden;text-overflow:ellipsis}.catbtn svg{width:16px;height:16px;flex:none}
+.catbtn small{font-size:11px;opacity:.7;font-weight:700}.pill.on small{opacity:.8}
+.sheet.wide{width:min(760px,100%)}
+.cath{display:flex;align-items:center;justify-content:space-between;gap:10px}.cath h3{margin:0}
+.catgrid{display:flex;flex-wrap:wrap;gap:8px;max-height:58vh;overflow:auto;padding-bottom:4px}
+.catgrid button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.catgrid button small{font-size:11px;color:var(--muted);font-weight:700}
+.catgrid button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
 /* slider */
 .slider{margin:0 16px 6px;border-radius:20px;overflow:hidden;position:relative;aspect-ratio:16/10;border:1px solid var(--line);background:#08080a;touch-action:pan-y;user-select:none}
 .strack{display:flex;height:100%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
@@ -131,7 +139,8 @@ svg.i{width:22px;height:22px;flex:none;display:block}
 .list{display:flex;flex-direction:column;gap:8px;padding:0 16px}
 .lr{display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;background:var(--panel);border:1px solid var(--line);cursor:pointer;text-align:start;width:100%}
 .lr.cur{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--panel))}
-.lr .chl{width:54px;border-radius:12px;font-size:14px;flex:none}
+.lr .chl{width:54px;border-radius:12px;font-size:14px;flex:none}.lr .chl img{padding:5px}
+.chl img{background:radial-gradient(circle,#ffffff1f,var(--panel2) 75%)}
 .lr .tx{flex:1;min-width:0}
 .lr .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lr .ht{width:40px;height:40px;display:grid;place-items:center;border:0;background:none;color:var(--muted);flex:none}
@@ -158,6 +167,8 @@ svg.i{width:22px;height:22px;flex:none;display:block}
 .desc{color:#cfcfd6;margin:12px 16px 0;max-width:62ch}
 /* player */
 .pbox{position:relative;background:#000;aspect-ratio:16/9;width:100%;overflow:hidden;margin-top:env(safe-area-inset-top)}
+#player .pbox{position:sticky;top:0;z-index:6;box-shadow:0 10px 30px #000a}
+#player .pinfo{padding-top:14px}
 .pbox video{width:100%;height:100%;display:block;background:#000}
 .pbox:fullscreen{aspect-ratio:auto;margin:0}
 .pmsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:#000b;z-index:4;pointer-events:none}
@@ -376,7 +387,6 @@ textarea.field{min-height:96px;font-family:ui-monospace,monospace;font-size:13px
    </div>
   </div>
   <div class="pinfo"><div class="tx"><h2 id="pName"></h2><div class="meta" id="pMeta"></div></div></div>
-  <div class="prow"><button class="btn" onclick="retry()"><span data-ic="refresh"></span><span data-i="retry">Retry</span></button><button class="btn" id="pNextBtn" onclick="playNext()"><span data-ic="next"></span><span data-i="next">Next</span></button></div>
   <div class="sec"><h3 id="pListTitle"></h3></div>
   <div id="pList" class="list" style="padding-bottom:24px"></div>
  </main>
@@ -437,7 +447,7 @@ const ICONS={
  upload:'M12 16V4M6 10l6-6 6 6M4 20h16',copy:'M8 8h12v12H8zM4 16V4h12',megaphone:'M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 8a5 5 0 0 1 0 8M18 5a9 9 0 0 1 0 14', link:'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7',
  trash:'M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15', logout:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
  bell:'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',cart:'M3 3h2l2.4 12.4a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 7H6M9 21h.01M18 21h.01',msg:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',star:'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z',ext:'M15 3h6v6M10 14L21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6',
- clock:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3 3', check:'M20 6L9 17l-5-5', x:'M18 6L6 18M6 6l12 12', plus:'M12 5v14M5 12h14'
+ clock:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3 3', check:'M20 6L9 17l-5-5', x:'M18 6L6 18M6 6l12 12', plus:'M12 5v14M5 12h14', grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', down:'M6 9l6 6 6-6'
 };
 const ic=(n,f)=>`<svg class="i" viewBox="0 0 24 24" ${f?'fill="currentColor" stroke="none"':'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
 function paintIcons(root=document){root.querySelectorAll('[data-ic]').forEach(e=>e.innerHTML=ic(e.dataset.ic));root.querySelectorAll('[data-icf]').forEach(e=>e.innerHTML=ic(e.dataset.icf,1))}
@@ -456,7 +466,7 @@ actTitle:'Enter your activation code to start watching',activate:'Activate',conn
  subEnds:'Subscription ends in: {n} days',featured:'Featured',play:'Play',resume:'Resume',watchlist:'Watchlist',inList:'Saved',
  cont:'Continue watching',liveNow:'Live channels',moviesSug:'Movies suggested',seriesSug:'Series suggested',seeAll:'See all',
  searchChannels:'Search channels…',searchIn:'Search in categories…',searchAll:'Channels, movies, series…',
- all:'All',recent:'Recently added',watched:'Watched',recentCh:'Recently watched',nChannels:'{n} channels',loadMore:'Load more',noResults:'No results',
+ categories:'Categories',allCats:'All categories',findCat:'Find a category…',all:'All',recent:'Recently added',watched:'Watched',recentCh:'Recently watched',nChannels:'{n} channels',loadMore:'Load more',noResults:'No results',
  recentSearches:'Recent searches',clear:'Clear',typeToSearch:'Search across live channels, movies and series.',
  episodes:'Episodes',season:'Season {n}',episode:'Episode {n}',upNext:'Up next',moreCh:'More channels',next:'Next',retry:'Retry',liveBadge:'LIVE',
  ldConnect:'Connecting to the server…',ldDown:'Downloading your channels…',ldWait:'Big lists can take up to a minute — please wait',ldMb:'{n} MB received',ldParse:'Preparing channels, movies and series…',ldReady:'Almost ready',ldCount:'{n} items found',mixedErr:'This stream uses an http link, which browsers block on a secure (https) site. It plays in the VioraPlay app, or ask your provider for https links.',fmtErr:'This video is in {f} format, which this browser may not play. Try another browser or the app.',loading:'Loading…',buffering:'Buffering…',streamErr:'Stream unavailable',streamErrD:'Tap Retry or choose another channel.',tapPlay:'Tap play to start',
@@ -496,7 +506,7 @@ actTitle:'أدخل كود التفعيل لبدء المشاهدة',activate:'ت
  subEnds:'ينتهي الاشتراك خلال: {n} يوم',featured:'مميز',play:'تشغيل',resume:'استئناف',watchlist:'قائمتي',inList:'محفوظ',
  cont:'تابع المشاهدة',liveNow:'القنوات المباشرة',moviesSug:'أفلام مقترحة',seriesSug:'مسلسلات مقترحة',seeAll:'عرض الكل',
  searchChannels:'ابحث عن قناة…',searchIn:'ابحث في الأقسام…',searchAll:'قنوات، أفلام، مسلسلات…',
- all:'الكل',recent:'أضيف حديثاً',watched:'تمت مشاهدته',recentCh:'شوهدت مؤخراً',nChannels:'{n} قناة',loadMore:'عرض المزيد',noResults:'لا توجد نتائج',
+ categories:'التصنيفات',allCats:'كل التصنيفات',findCat:'ابحث عن تصنيف…',all:'الكل',recent:'أضيف حديثاً',watched:'تمت مشاهدته',recentCh:'شوهدت مؤخراً',nChannels:'{n} قناة',loadMore:'عرض المزيد',noResults:'لا توجد نتائج',
  recentSearches:'عمليات البحث الأخيرة',clear:'مسح',typeToSearch:'ابحث في القنوات المباشرة والأفلام والمسلسلات.',
  episodes:'الحلقات',season:'الموسم {n}',episode:'الحلقة {n}',upNext:'التالي',moreCh:'قنوات أخرى',next:'التالي',retry:'إعادة المحاولة',liveBadge:'مباشر',
  ldConnect:'جارٍ الاتصال بالسيرفر…',ldDown:'جارٍ تحميل قنواتك…',ldWait:'القوائم الكبيرة قد تأخذ حتى دقيقة — يرجى الانتظار',ldMb:'تم استلام {n} ميغابايت',ldParse:'جارٍ تجهيز القنوات والأفلام والمسلسلات…',ldReady:'جاهز تقريباً',ldCount:'تم العثور على {n} عنصر',mixedErr:'هذا البث برابط http، والمتصفحات تمنعه داخل موقع آمن (https). يعمل في تطبيق VioraPlay، أو اطلب من المزوّد روابط https.',fmtErr:'هذا الفيديو بصيغة {f} وقد لا يشغّلها هذا المتصفح. جرّب متصفحاً آخر أو التطبيق.',loading:'جارٍ التحميل…',buffering:'جارٍ التخزين المؤقت…',streamErr:'البث غير متاح',streamErrD:'اضغط إعادة المحاولة أو اختر قناة أخرى.',tapPlay:'اضغط تشغيل للبدء',
@@ -810,7 +820,7 @@ const chTile=x=>`<button class="ch" onclick="openItem('${x.id}')">${logo(x)}<div
 function row(x,curId){
  if(x.type==='live')return `<div class="lr ${x.id===curId?'cur':''}" onclick="openItem('${x.id}')" role="button" tabindex="0">${logo(x)}<div class="tx"><div class="nm">${esc(x.name)}</div><div class="meta"><span class="dot"></span>${esc(x.group)}</div></div><button class="ht ${isFav(x.id)?'on':''}" onclick="event.stopPropagation();toggleFav('${x.id}')" aria-label="Favourite">${ic('heart',isFav(x.id))}</button></div>`;
  if(x.type==='episode'){const p=progOf(x.id);return `<div class="lr ${x.id===curId?'cur':''}" onclick="openItem('${x.id}')" role="button" tabindex="0"><div class="ep" style="${pal(catalog[x.parent])}">${x.n}${p?`<div class="bar"><i style="width:${p*100}%"></i></div>`:''}</div><div class="tx"><div class="nm">${esc(x.label||t('episode',{n:x.n}))}</div><div class="meta">${esc(x.label?t('episode',{n:x.n}):t('season',{n:1}))}${prog[x.id]?' · '+fmt(prog[x.id].t)+' / '+fmt(prog[x.id].d):''}</div></div>${ic('play',1)}</div>`}
- return `<div class="lr ${x.id===curId?'cur':''}" onclick="openItem('${x.id}')" role="button" tabindex="0"><div class="ep" style="${pal(x)};aspect-ratio:2/3;width:40px"></div><div class="tx"><div class="nm">${esc(title(x))}</div><div class="meta">${[x.year,esc(gname(x.genre))].filter(Boolean).join(' · ')}</div></div><button class="ht ${isFav(x.id)?'on':''}" onclick="event.stopPropagation();toggleFav('${x.id}')" aria-label="Favourite">${ic('heart',isFav(x.id))}</button></div>`;
+ return `<div class="lr ${x.id===curId?'cur':''}" onclick="openItem('${x.id}')" role="button" tabindex="0"><div class="ep" style="${pal(x)};aspect-ratio:2/3;width:40px${x.poster?`;background:center/cover url('${esc(x.poster)}')`:''}"></div><div class="tx"><div class="nm">${esc(title(x))}</div><div class="meta">${[x.year,esc(gname(x.genre))].filter(Boolean).join(' · ')}</div></div><button class="ht ${isFav(x.id)?'on':''}" onclick="event.stopPropagation();toggleFav('${x.id}')" aria-label="Favourite">${ic('heart',isFav(x.id))}</button></div>`;
 }
 function openItem(id){const x=catalog[id];if(!x)return;if(x.type==='live'||x.type==='episode')return openPlayer(x);cur=x;go('details')}
 
@@ -904,8 +914,8 @@ function renderLive(onlyList){
  if(!onlyList){
   const groups=liveGroups.filter(g=>!(S.parental&&isAdult({group:g})));
   if(!['all','fav','recent',...groups].includes(liveState.cat))liveState.cat='all';
-  const pills=[['all',t('all')],['fav',t('favourites')],['recent',t('recentCh')],...groups.map(g=>[g,g])];
-  $('livePills').innerHTML=pills.map(([k,l])=>`<button class="pill ${k===liveState.cat?'on':''}" data-k="${esc(k)}" onclick="liveState.cat=this.dataset.k;liveState.limit=300;renderLive()">${esc(l)}</button>`).join('');
+  const cnt={};live.forEach(c=>cnt[c.group]=(cnt[c.group]||0)+1);
+  $('livePills').innerHTML=catBar('live',[['all',t('all')],['fav',t('favourites')],['recent',t('recentCh')]],groups.map(g=>[g,g,cnt[g]]),liveState.cat);
  }
  const list=liveFiltered();
  $('liveCount').textContent=t('nChannels',{n:list.length.toLocaleString()});
@@ -917,8 +927,8 @@ function renderVod(ty,onlyGrid){
  const genres=[...new Set(all.map(x=>x.genre))];
  if(!onlyGrid){
   if(!['recent','watched',...genres].includes(st.cat))st.cat='recent';
-  const pills=[['recent',t('recent')],['watched',t('watched')],...genres.map(g=>[g,gname(g)])];
-  $(pre+'Pills').innerHTML=pills.map(([k,l])=>`<button class="pill ${k===st.cat?'on':''}" data-k="${esc(k)}" onclick="vod.${ty}.cat=this.dataset.k;vod.${ty}.limit=60;renderVod('${ty}')">${esc(l)}</button>`).join('');
+  const cnt={};all.forEach(x=>cnt[x.genre]=(cnt[x.genre]||0)+1);
+  $(pre+'Pills').innerHTML=catBar(ty,[['recent',t('recent')],['watched',t('watched')]],genres.map(g=>[g,gname(g),cnt[g]]),st.cat);
  }
  let list=all;
  if(st.cat==='recent'){if(!list.some(x=>x.pl))list=[...list].sort((a,b)=>b.year-a.year)}
@@ -930,6 +940,27 @@ function renderVod(ty,onlyGrid){
  $(pre+'Grid').innerHTML=(list.slice(0,lim).map(poster).join('')||`<div class="empty" style="grid-column:1/-1">${all.length?t('noResults'):t(ty==='movie'?'noMovies':'noSeries')}</div>`)+
   (list.length>lim?`<button class="btn wide" style="grid-column:1/-1" onclick="vod.${ty}.limit=${lim+60};renderVod('${ty}',true)">${t('loadMore')}</button>`:'');
 }
+/* Category bar: a few quick choices, then one button that opens every category in a pop-up grid. */
+let catOpts={};
+function setCat(kind,k){
+ closeSheet();
+ if(kind==='live'){liveState.cat=k;liveState.limit=300;renderLive()}else{vod[kind].cat=k;vod[kind].limit=60;renderVod(kind)}
+ scrollTo({top:0,behavior:'smooth'});
+}
+function catBar(kind,quick,cats,cur){
+ catOpts[kind]=cats;
+ const inCat=cats.find(c=>c[0]===cur);
+ return (cats.length?`<button class="pill catbtn ${inCat?'on':''}" onclick="openCats('${kind}')">${ic('grid')}<span>${esc(inCat?inCat[1]:t('categories'))}</span>${inCat?`<small>${inCat[2]||''}</small>`:`<small>${cats.length}</small>`}${ic('down')}</button>`:'')+
+  quick.map(([k,l])=>`<button class="pill ${k===cur?'on':''}" data-k="${esc(k)}" onclick="setCat('${kind}',this.dataset.k)">${esc(l)}</button>`).join('');
+}
+function openCats(kind){
+ const cats=catOpts[kind]||[],cur=kind==='live'?liveState.cat:vod[kind].cat;
+ openSheet(`<div class="cath"><h3>${t('allCats')} · ${cats.length}</h3><button class="ib" onclick="closeSheet()" aria-label="${t('close')}">${ic('x')}</button></div>
+  <input class="field" id="catQ" placeholder="${t('findCat')}" oninput="filterCats()" autocomplete="off" style="width:100%;margin:4px 0 12px">
+  <div class="catgrid" id="catGrid">${cats.map(([k,l,n])=>`<button class="${k===cur?'on':''}" data-k="${esc(k)}" data-n="${esc(String(l).toLowerCase())}" onclick="setCat('${kind}',this.dataset.k)">${esc(l)}${n?`<small>${n.toLocaleString()}</small>`:''}</button>`).join('')}</div>`);
+ $('sheet').classList.add('wide');
+}
+function filterCats(){const q=$('catQ').value.trim().toLowerCase();document.querySelectorAll('#catGrid button').forEach(b=>b.style.display=!q||b.dataset.n.includes(q)?'':'none')}
 function renderFavs(){
  const tabs=[['live',t('channels')],['movie',t('movies')],['series',t('series')]];
  $('favPills').innerHTML=tabs.map(([k,l])=>`<button class="pill ${k===favTab?'on':''}" onclick="favTab='${k}';renderFavs()">${l}</button>`).join('');
@@ -991,7 +1022,7 @@ function renderSettings(){
 }
 /* sheets */
 let sheetCb=null;
-function openSheet(html){$('sheet').innerHTML=html;$('modal').classList.remove('hidden')}
+function openSheet(html){$('sheet').classList.remove('wide');$('sheet').innerHTML=html;$('modal').classList.remove('hidden')}
 function closeSheet(){$('modal').classList.add('hidden');sheetCb=null}
 function choose(head,opts,curV,cb){sheetCb=cb;openSheet(`<h3>${head}</h3>${opts.map(([v,l],i)=>`<button class="opt ${v===curV?'on':''}" onclick="const f=sheetCb;closeSheet();f(${JSON.stringify(v).replace(/"/g,'&quot;')})">${esc(l)}${v===curV?ic('check'):''}</button>`).join('')}<button class="btn wide" style="margin-top:12px" onclick="closeSheet()">${t('cancel')}</button>`)}
 function chooseLang(){choose(t('language'),[['en','English'],['ar','العربية']],S.lang,v=>{S.lang=v;saveS();applyLang();refresh()})}
@@ -1018,7 +1049,7 @@ function pinDone(setting){
 const video=$('video'),pbox=$('pbox'),pctl=$('pctl');
 let hls=null,mts=null,pItem=null,pPool=[],hideT=null,lastSave=0,errored=false,pTry=[],pTryI=0,pTimer=null,pSeq=0;
 function poolFor(x){
- if(x.type==='live'){const g=live.filter(c=>c.group===x.group&&visible(c));return g.length>1?g:live.filter(visible)}
+ if(x.type==='live'){const v=live.filter(visible);return [...v.filter(c=>c.group===x.group),...v.filter(c=>c.group!==x.group)]} // its group first, then every other channel
  if(x.type==='episode')return catalog[x.parent].episodes;
  return byType('movie');
 }
@@ -1038,11 +1069,11 @@ function renderPlayerInfo(){
  $('pTitle').textContent=title(x);$('pName').textContent=title(x);
  $('pMeta').textContent=x.type==='live'?x.group:x.type==='episode'?t('season',{n:1}):`${x.year} · ${gname(x.genre)} · ${x.dur}`;
  const fid=favId(x);$('pFav').classList.toggle('on',isFav(fid));$('pFav').innerHTML=ic('heart',isFav(fid));
- const i=pPool.findIndex(p=>p.id===x.id);
- const list=x.type==='live'?pPool.slice(Math.max(0,i-5),Math.max(0,i-5)+40):[...pPool.slice(i+1),...pPool.slice(0,Math.max(i,0))].slice(0,8);
+ // the whole list in its own order (a page of 200 around the current one), so nothing moves or vanishes
+ const i=Math.max(0,pPool.findIndex(p=>p.id===x.id)),from=Math.floor(i/200)*200;
+ const list=pPool.slice(from,from+200);
  $('pListTitle').textContent=t(x.type==='live'?'moreCh':'upNext');
  $('pList').innerHTML=list.map(n=>row(n,x.id)).join('');
- $('pNextBtn').disabled=pPool.length<2;
 }
 function msg(head,sub,withRetry){
  const m=$('pmsg');pbox.classList.toggle('msg',!!head);if(!head){m.classList.add('hidden');return}

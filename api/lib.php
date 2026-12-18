@@ -238,7 +238,7 @@ function app_config(?array $device, ?array $code): array {
     'privacy' => $c['privacy_mode'] === 'url' ? ['url' => $c['privacy_url']] : ['text' => $c['privacy_text']],
     'show_demo' => $c['show_demo'] === '1', 'allow_device_activation' => $c['allow_device_activation'] === '1',
     'tmdb' => $c['tmdb_key'] !== '', 'onesignal_app_id' => $c['onesignal_app_id'],
-    'local_channels' => array_values(array_filter($c['local_channels'], function ($x) { return !empty($x['url']) && empty($x['off']); })),
+    'local_channels' => array_values(array_map(function ($x) { $x['logo'] = img_proxy((string)($x['logo'] ?? '')); return $x; }, array_filter($c['local_channels'], function ($x) { return !empty($x['url']) && empty($x['off']); }))),
     'ads' => $showAds && $nets ? [
       'networks' => $nets, 'house' => array_values(array_filter($a['house'], function ($h) { return !empty($h['img']) && empty($h['off']); })),
       'banner' => (int)$a['banner'], 'interstitial' => (int)$a['interstitial'], 'placements' => $a['placements'],
@@ -249,7 +249,7 @@ function app_config(?array $device, ?array $code): array {
                 'phone' => !empty($c['trial']['phone']), 'hours' => (int)$c['trial']['hours']],
     'slider' => [
       'enabled' => !empty($c['slider']['enabled']), 'source' => (string)$c['slider']['source'], 'interval' => (int)$c['slider']['interval'], 'auto_count' => (int)$c['slider']['auto_count'],
-      'slides' => array_values(array_filter((array)$c['slider']['slides'], function ($x) { return !empty($x['img']) && empty($x['off']); })),
+      'slides' => array_values(array_map(function ($x) { $x['img'] = img_proxy((string)$x['img']); return $x; }, array_filter((array)$c['slider']['slides'], function ($x) { return !empty($x['img']) && empty($x['off']); }))),
     ],
     'notifications' => $notes,
     'replies' => $device ? array_map(function ($r) { return ['id' => (int)$r['id'], 'message' => $r['message'], 'reply' => $r['reply'], 'at' => (int)$r['reply_at']]; },
@@ -313,4 +313,21 @@ function find_balance(array $j): ?float {
   }
   foreach ($j as $v) if (is_array($v) && ($b = find_balance($v)) !== null) return $b;
   return null;
+}
+
+/** Signature for img.php links, so it cannot be used to fetch arbitrary addresses. */
+function img_sig(string $u): string { return substr(hash_hmac('sha256', $u, 'img|' . SETUP_KEY), 0, 24); }
+function request_https(): bool {
+  return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https' || (int)($_SERVER['SERVER_PORT'] ?? 0) === 443;
+}
+/** On a secure (https) site, http pictures are blocked by browsers: route them through img.php. */
+function img_proxy(string $u): string {
+  if (!request_https() || !preg_match('#^http://#i', $u)) return $u;
+  $base = 'https://' . ($_SERVER['HTTP_HOST'] ?? '') . rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/api/x.php')), '/') . '/img.php';
+  return $base . '?u=' . rawurlencode($u) . '&s=' . img_sig($u);
+}
+/** Rewrites the tvg-logo="http://…" pictures of an M3U text. */
+function m3u_fix_logos(string $text): string {
+  if (!request_https()) return $text;
+  return preg_replace_callback('/tvg-logo="(http:\/\/[^"]{1,900})"/i', function ($m) { return 'tvg-logo="' . htmlspecialchars(img_proxy(html_entity_decode($m[1])), ENT_QUOTES) . '"'; }, $text);
 }
