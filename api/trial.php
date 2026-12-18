@@ -38,9 +38,22 @@ if ((int)$t['ip_days'] > 0 && q("SELECT 1 FROM trials WHERE ip=? AND status='ok'
 if ($phone !== '' && q("SELECT 1 FROM trials WHERE phone=? AND status='ok'", [$phone])->fetchColumn()) fail('trial_used');
 if ((int)q("SELECT COUNT(*) FROM trials WHERE status='ok' AND source!='test' AND at>?", [$now - 86400])->fetchColumn() >= max(0, (int)$t['daily'])) fail('trial_limit');
 
+// Credit guard: a trial must be free. If the panel's balance drops, trials are switched off at once.
+$guard = $t['mode'] !== 'pool' && !empty($t['guard']);
+$before = $guard ? panel_balance($t) : null;
+$guardMsg = null;
 [$url, $lineId, $err, $msg] = trial_line($t, 'VioraPlay trial ' . $devId);
+if ($url && $before !== null) {
+  $after = panel_balance($t);
+  if ($after !== null && $after < $before) {
+    $t2 = cfg()['trial']; $t2['enabled'] = 0;
+    setting_set('trial', json_encode($t2, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    log_action('app', 'trial_guard', "credits $before → $after");
+    $guardMsg = "GUARD: credits $before → $after, trials switched off";
+  }
+}
 q('INSERT INTO trials(device_id,ip,phone,status,error,line_id,source,at) VALUES(?,?,?,?,?,?,?,?)',
-  [$devId, $ip, $phone ?: null, $url ? 'ok' : 'fail', $url ? null : trim($err . ' ' . $msg), $lineId, $t['mode'] === 'pool' ? 'pool' : 'api', $now]);
+  [$devId, $ip, $phone ?: null, $url ? 'ok' : 'fail', $url ? $guardMsg : trim($err . ' ' . $msg), $lineId, $t['mode'] === 'pool' ? 'pool' : 'api', $now]);
 if (!$url) { error_log('trial: ' . $err . ' ' . $msg); fail($err === 'trial_empty' ? 'trial_limit' : 'trial_unavailable', 503); }
 
 $exp = $now + max(1, (int)$t['hours']) * 3600;

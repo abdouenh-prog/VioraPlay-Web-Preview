@@ -92,7 +92,7 @@ function defaults(): array {
     ],
     'local_channels' => [],
     'trial' => ['enabled' => 0, 'mode' => 'api', 'api_url' => 'https://8k.online-cms.ru/api/api.php', 'api_key' => '', 'sub' => '0', 'pack' => '', 'country' => '',
-                'hours' => 24, 'daily' => 5, 'ip_days' => 30, 'phone' => 0, 'pool' => []],
+                'hours' => 24, 'daily' => 5, 'ip_days' => 30, 'phone' => 0, 'guard' => 1, 'pool' => []],
     'slider' => ['enabled' => 1, 'source' => 'mix', 'interval' => 6, 'auto_count' => 5, 'slides' => []],
   ];
 }
@@ -277,16 +277,8 @@ function trial_line(array $t, string $note, bool $test = false): array {
     setting_set('trial', json_encode($t, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     return [$u, null, '', ''];
   }
-  if (($t['api_key'] ?? '') === '' || !preg_match('#^https://#i', (string)($t['api_url'] ?? ''))) return [null, null, 'trial_unavailable', 'API not set'];
-  $q = array_filter(['action' => 'new', 'type' => 'm3u', 'sub' => (string)$t['sub'], 'pack' => (string)$t['pack'], 'country' => (string)$t['country'], 'notes' => $note, 'api_key' => (string)$t['api_key']],
-    function ($v) { return $v !== ''; });
-  $ch = curl_init($t['api_url'] . (strpos($t['api_url'], '?') === false ? '?' : '&') . http_build_query($q));
-  curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_FOLLOWLOCATION => true, CURLOPT_USERAGENT => 'VioraPlay/1.0']);
-  $raw = (string)curl_exec($ch);
-  $cerr = curl_error($ch);
-  curl_close($ch);
-  if ($raw === '') return [null, null, 'trial_api', $cerr ?: 'empty reply'];
-  $j = json_decode($raw, true);
+  [$j, $raw, $cerr] = panel_call($t, ['action' => 'new', 'type' => 'm3u', 'sub' => (string)$t['sub'], 'pack' => (string)$t['pack'], 'country' => (string)$t['country'], 'notes' => $note]);
+  if ($cerr !== '') return [null, null, 'trial_api', $cerr];
   if (is_array($j) && isset($j[0]) && is_array($j[0])) $j = $j[0];
   $st = $j['status'] ?? null;
   $url = (string)($j['url'] ?? '');
@@ -295,4 +287,30 @@ function trial_line(array $t, string $note, bool $test = false): array {
   }
   $msg = is_array($j) ? (string)($j['message'] ?? $j['error'] ?? json_encode($j)) : strip_tags($raw);
   return [null, null, 'trial_api', mb_substr(trim($msg), 0, 300)];
+}
+
+/** Calls the IPTV panel's reseller API (GET, api_key added). Returns [decoded json or null, raw text, error]. */
+function panel_call(array $t, array $params): array {
+  if (($t['api_key'] ?? '') === '' || !preg_match('#^https://#i', (string)($t['api_url'] ?? ''))) return [null, '', 'API not set'];
+  $q = array_filter($params + ['api_key' => (string)$t['api_key']], function ($v) { return $v !== '' && $v !== null; });
+  $ch = curl_init($t['api_url'] . (strpos($t['api_url'], '?') === false ? '?' : '&') . http_build_query($q));
+  curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_FOLLOWLOCATION => true, CURLOPT_USERAGENT => 'VioraPlay/1.0']);
+  $raw = (string)curl_exec($ch);
+  $cerr = curl_error($ch);
+  curl_close($ch);
+  if ($raw === '') return [null, '', $cerr ?: 'empty reply'];
+  return [json_decode($raw, true), $raw, ''];
+}
+
+/** The reseller's credit balance from the panel (action=reseller), or null when it cannot be read. */
+function panel_balance(array $t): ?float {
+  [$j] = panel_call($t, ['action' => 'reseller']);
+  return is_array($j) ? find_balance($j) : null;
+}
+function find_balance(array $j): ?float {
+  foreach ($j as $k => $v) {
+    if (is_string($k) && preg_match('/^(credits?|balance)$/i', $k) && is_numeric($v)) return (float)$v;
+  }
+  foreach ($j as $v) if (is_array($v) && ($b = find_balance($v)) !== null) return $b;
+  return null;
 }

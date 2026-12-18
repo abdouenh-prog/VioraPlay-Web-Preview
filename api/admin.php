@@ -271,7 +271,7 @@ case 'settings_save':
         'sub' => preg_replace('/[^A-Za-z0-9_-]/', '', (string)($v['sub'] ?? '0')), 'pack' => preg_replace('/[^A-Za-z0-9_,-]/', '', (string)($v['pack'] ?? '')),
         'country' => strtoupper(preg_replace('/[^A-Za-z]/', '', (string)($v['country'] ?? ''))),
         'hours' => max(1, min(720, (int)($v['hours'] ?? 24))), 'daily' => max(0, min(1000, (int)($v['daily'] ?? 5))),
-        'ip_days' => max(0, min(365, (int)($v['ip_days'] ?? 30))), 'phone' => empty($v['phone']) ? 0 : 1, 'pool' => array_values(array_unique($pool)),
+        'ip_days' => max(0, min(365, (int)($v['ip_days'] ?? 30))), 'phone' => empty($v['phone']) ? 0 : 1, 'guard' => array_key_exists('guard', $v) && empty($v['guard']) ? 0 : 1, 'pool' => array_values(array_unique($pool)),
       ];
       setting_set('trial', json_encode($tr, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     } elseif ($k === 'slider') {
@@ -423,11 +423,31 @@ case 'trial_test':
   // Creates one real line through the panel API so the owner can check it in the IPTV panel (free, 1 day).
   if ($role !== 'super') fail('forbidden', 403);
   if (!rate_ok('trialtest:' . $me['id'], 5, 3600)) fail('rate_limited', 429);
-  [$url, $lineId, $err, $msg] = trial_line(cfg()['trial'], 'VioraPlay test', true);
+  $tc = cfg()['trial'];
+  $before = $tc['mode'] === 'pool' ? null : panel_balance($tc);
+  [$url, $lineId, $err, $msg] = trial_line($tc, 'VioraPlay test', true);
+  $after = $url && $before !== null ? panel_balance($tc) : null;
   q('INSERT INTO trials(device_id,ip,phone,status,error,line_id,source,at) VALUES(?,?,?,?,?,?,?,?)',
     ['TEST', client_ip(), null, $url ? 'ok' : 'fail', $url ? null : trim($err . ' ' . $msg), $lineId, 'test', time()]);
   $log('trial_test', $url ? 'ok' . ($lineId ? ' #' . $lineId : '') : $err);
-  json_out(['ok' => true, 'success' => (bool)$url, 'url' => $url, 'line_id' => $lineId, 'error' => $err, 'message' => $msg]);
+  json_out(['ok' => true, 'success' => (bool)$url, 'url' => $url, 'line_id' => $lineId, 'error' => $err, 'message' => $msg, 'before' => $before, 'after' => $after]);
+
+case 'panel_info':
+  // Reseller info (balance) and the package / bouquet lists, to pick the trial package.
+  if ($role !== 'super') fail('forbidden', 403);
+  $tc = cfg()['trial'];
+  [$info, $raw, $e1] = panel_call($tc, ['action' => 'reseller']);
+  if ($e1 !== '') json_out(['ok' => true, 'error' => $e1]);
+  $lists = [];
+  foreach (['package', 'bouquet'] as $a) {
+    [$j] = panel_call($tc, ['action' => $a]);
+    if (!is_array($j)) continue;
+    foreach ($j as $x) if (is_array($x) && isset($x['id'])) $lists[] = ['id' => (string)$x['id'], 'name' => (string)($x['name'] ?? $x['package_name'] ?? $x['bouquet_name'] ?? ''), 'from' => $a];
+  }
+  $flat = [];
+  if (is_array($info)) { $i0 = isset($info[0]) && is_array($info[0]) ? $info[0] : $info; foreach ($i0 as $k => $v) if (is_scalar($v) && !preg_match('/key|pass|token|^status$/i', (string)$k)) $flat[(string)$k] = (string)$v; }
+  else $flat['reply'] = mb_substr(strip_tags($raw), 0, 200);
+  json_out(['ok' => true, 'balance' => is_array($info) ? find_balance($info) : null, 'info' => $flat, 'packages' => $lists]);
 
 case 'trial_delete':
   need('settings');
