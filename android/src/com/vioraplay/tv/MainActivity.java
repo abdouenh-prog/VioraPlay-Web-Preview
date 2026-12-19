@@ -29,6 +29,18 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.net.http.SslError;
+import android.net.http.SslCertificate;
+import java.io.InputStream;
+import java.security.cert.CertPathValidator;
+import java.security.cert.CertificateFactory;
+import java.security.cert.PKIXParameters;
+import java.security.cert.TrustAnchor;
+import java.security.cert.X509Certificate;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -77,7 +89,7 @@ public class MainActivity extends Activity {
     private ProgressBar splashSpin;
     private TextView splashText;
     private Button splashRetry;
-    private boolean pageShown;
+    private boolean pageShown, pageFailed;
     private final Runnable slowCheck = new Runnable() {
         @Override public void run() { if (!pageShown) showProblem("slow"); }
     };
@@ -126,7 +138,7 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/1.5");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/1.6");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
@@ -178,6 +190,9 @@ public class MainActivity extends Activity {
 
             @Override
             public void onReceivedSslError(WebView view, SslErrorHandler h, SslError e) {
+                // Older phones do not know the authority of the site's certificate: check it against the
+                // certificates the app carries, for our own site only. Anything else stays refused.
+                if (ourCertificateOk(e)) { h.proceed(); return; }
                 h.cancel(); // never load the page over a broken secure connection
                 if (e.getUrl() != null && e.getUrl().startsWith(home)) showProblem("ssl " + e.getPrimaryError());
             }
@@ -191,13 +206,15 @@ public class MainActivity extends Activity {
             }
 
             @Override
-            public void onPageCommitVisible(WebView view, String url) { if (url != null && url.startsWith("http")) hideSplash(); }
+            public void onPageCommitVisible(WebView view, String url) { if (!pageFailed && url != null && url.startsWith("http")) hideSplash(); }
 
+            // also called after a failed load: the error message must stay on screen then
             @Override
-            public void onPageFinished(WebView view, String url) { if (url != null && url.startsWith("http")) hideSplash(); openPendingLink(); }
+            public void onPageFinished(WebView view, String url) { if (!pageFailed && url != null && url.startsWith("http")) hideSplash(); openPendingLink(); }
 
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                if (!pageShown) pageFailed = false;
                 stopVideo(); // a reload: the page starts without video
             }
         });
@@ -409,7 +426,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
         @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
-        @JavascriptInterface public String version() { return "1.5"; }
+        @JavascriptInterface public String version() { return "1.6"; }
     }
 
     /* ---------------- window ---------------- */
@@ -429,6 +446,68 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         if (fullCallback != null) { fullCallback.onCustomViewHidden(); fullCallback = null; }
+    }
+
+    /* ---------------- the site's certificate on phones that lack its authority ---------------- */
+
+    private static final int[] OWN_CERTS = { R.raw.sslcom_tls_rsa_root_2022, R.raw.sslcom_tls_rsa_ca_r1 };
+
+    private boolean ourCertificateOk(SslError e) {
+        try {
+            if (e.getUrl() == null) return false;
+            String host = Uri.parse(e.getUrl()).getHost(), ours = Uri.parse(home).getHost();
+            if (host == null || ours == null || !(host.equalsIgnoreCase(ours) || host.toLowerCase().endsWith("." + ours.toLowerCase()))) return false;
+            CertificateFactory cf = CertificateFactory.getInstance("X.509");
+            X509Certificate leaf = leafOf(e.getCertificate(), cf);
+            if (leaf == null) return false;
+            leaf.checkValidity();
+            if (!nameMatches(leaf, host)) return false;
+            Set<TrustAnchor> anchors = new HashSet<>();
+            List<X509Certificate> middle = new ArrayList<>();
+            for (int id : OWN_CERTS) {
+                try (InputStream in = getResources().openRawResource(id)) {
+                    X509Certificate c = (X509Certificate) cf.generateCertificate(in);
+                    if (c.getSubjectX500Principal().equals(c.getIssuerX500Principal())) anchors.add(new TrustAnchor(c, null));
+                    else middle.add(c);
+                }
+            }
+            List<X509Certificate> chain = new ArrayList<>();
+            chain.add(leaf);
+            X509Certificate cur = leaf;
+            for (int i = 0; i < 4; i++) {
+                X509Certificate next = null;
+                for (X509Certificate c : middle) if (c.getSubjectX500Principal().equals(cur.getIssuerX500Principal())) next = c;
+                if (next == null) break;
+                chain.add(next);
+                cur = next;
+            }
+            PKIXParameters p = new PKIXParameters(anchors);
+            p.setRevocationEnabled(false);
+            CertPathValidator.getInstance("PKIX").validate(cf.generateCertPath(chain), p);
+            return true;
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    private static X509Certificate leafOf(SslCertificate sc, CertificateFactory cf) throws Exception {
+        if (sc == null) return null;
+        if (Build.VERSION.SDK_INT >= 29) return sc.getX509Certificate();
+        byte[] der = SslCertificate.saveState(sc).getByteArray("x509-certificate");
+        return der == null ? null : (X509Certificate) cf.generateCertificate(new java.io.ByteArrayInputStream(der));
+    }
+
+    private static boolean nameMatches(X509Certificate c, String host) throws Exception {
+        host = host.toLowerCase();
+        Collection<List<?>> names = c.getSubjectAlternativeNames();
+        if (names == null) return false;
+        for (List<?> n : names) {
+            if (n.size() < 2 || !(n.get(0) instanceof Integer) || (Integer) n.get(0) != 2) continue;
+            String d = String.valueOf(n.get(1)).toLowerCase();
+            if (d.equals(host)) return true;
+            if (d.startsWith("*.") && host.endsWith(d.substring(1)) && host.indexOf('.') == host.length() - d.length() + 1) return true;
+        }
+        return false;
     }
 
     /* ---------------- start screen: logo and loading bar until the page shows, never a black screen ---------------- */
@@ -491,6 +570,7 @@ public class MainActivity extends Activity {
         ui.removeCallbacks(slowCheck);
         if (pageShown && why.equals("slow")) return;
         pageShown = false;
+        pageFailed = !why.equals("slow");
         splash.setVisibility(View.VISIBLE);
         splashSpin.setVisibility(View.GONE);
         splashRetry.setVisibility(View.VISIBLE);

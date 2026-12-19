@@ -1621,7 +1621,9 @@ if(acct)loadSaved().then(async ok=>{
 });
 checkAccount();
 setInterval(()=>{if(document.visibilityState==='visible')checkAccount()},120000);
-try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch{}
+// The Android app loads the page itself (with its own start screen), so it needs no offline copy: an old copy
+// could hide an update. The web version keeps it.
+try{if('serviceWorker' in navigator&&location.protocol.startsWith('http')){if(NATIVE)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.scope.endsWith('/push/')||r.unregister())).catch(()=>{});else navigator.serviceWorker.register('sw.js').catch(()=>{})}}catch{}
 </script>
 </body>
 </html>
