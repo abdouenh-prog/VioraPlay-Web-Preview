@@ -10,8 +10,8 @@ android {
         applicationId 'vioraplay.app.com' // must match the Android app in Firebase (google-services.json)
         minSdk 23
         targetSdk 34
-        versionCode 7
-        versionName '1.6'
+        versionCode 8
+        versionName '1.7'
     }
     sourceSets { main { manifest.srcFile 'AndroidManifest.xml'; java.srcDirs = ['src']; res.srcDirs = ['res'] } }
     buildTypes {

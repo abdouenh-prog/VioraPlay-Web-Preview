@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/1.6");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/1.7");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
@@ -192,9 +192,10 @@ public class MainActivity extends Activity {
             public void onReceivedSslError(WebView view, SslErrorHandler h, SslError e) {
                 // Older phones do not know the authority of the site's certificate: check it against the
                 // certificates the app carries, for our own site only. Anything else stays refused.
-                if (ourCertificateOk(e)) { h.proceed(); return; }
+                String why = certificateProblem(e);
+                if (why == null) { h.proceed(); return; }
                 h.cancel(); // never load the page over a broken secure connection
-                if (e.getUrl() != null && e.getUrl().startsWith(home)) showProblem("ssl " + e.getPrimaryError());
+                if (e.getUrl() != null && e.getUrl().startsWith(home)) showProblem("ssl " + e.getPrimaryError() + " · " + why);
             }
 
             @Override
@@ -426,7 +427,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
         @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
-        @JavascriptInterface public String version() { return "1.6"; }
+        @JavascriptInterface public String version() { return "1.7"; }
     }
 
     /* ---------------- window ---------------- */
@@ -452,16 +453,20 @@ public class MainActivity extends Activity {
 
     private static final int[] OWN_CERTS = { R.raw.sslcom_tls_rsa_root_2022, R.raw.sslcom_tls_rsa_ca_r1 };
 
-    private boolean ourCertificateOk(SslError e) {
+    /** null when the certificate is our site's real one; otherwise what is wrong, shown on screen for support. */
+    private String certificateProblem(SslError e) {
+        SslCertificate sc = e.getCertificate();
+        String who = "";
+        try { who = "\nfor " + sc.getIssuedTo().getCName() + " · by " + sc.getIssuedBy().getCName() + " / " + sc.getIssuedBy().getOName(); } catch (Exception ignored) { }
         try {
-            if (e.getUrl() == null) return false;
+            if (e.getUrl() == null) return "no url";
             String host = Uri.parse(e.getUrl()).getHost(), ours = Uri.parse(home).getHost();
-            if (host == null || ours == null || !(host.equalsIgnoreCase(ours) || host.toLowerCase().endsWith("." + ours.toLowerCase()))) return false;
+            if (host == null || ours == null || !(host.equalsIgnoreCase(ours) || host.toLowerCase().endsWith("." + ours.toLowerCase()))) return "other host " + host + who;
             CertificateFactory cf = CertificateFactory.getInstance("X.509");
-            X509Certificate leaf = leafOf(e.getCertificate(), cf);
-            if (leaf == null) return false;
-            leaf.checkValidity();
-            if (!nameMatches(leaf, host)) return false;
+            X509Certificate leaf = leafOf(sc, cf);
+            if (leaf == null) return "no certificate" + who;
+            try { leaf.checkValidity(); } catch (Exception d) { return "dates " + leaf.getNotBefore() + " – " + leaf.getNotAfter() + who; }
+            if (!nameMatches(leaf, host)) return "name " + host + who;
             Set<TrustAnchor> anchors = new HashSet<>();
             List<X509Certificate> middle = new ArrayList<>();
             for (int id : OWN_CERTS) {
@@ -483,10 +488,11 @@ public class MainActivity extends Activity {
             }
             PKIXParameters p = new PKIXParameters(anchors);
             p.setRevocationEnabled(false);
-            CertPathValidator.getInstance("PKIX").validate(cf.generateCertPath(chain), p);
-            return true;
+            try { CertPathValidator.getInstance("PKIX").validate(cf.generateCertPath(chain), p); }
+            catch (Exception v) { return "chain " + v.getClass().getSimpleName() + who; }
+            return null;
         } catch (Exception ex) {
-            return false;
+            return ex.getClass().getSimpleName() + who;
         }
     }
 
@@ -576,12 +582,12 @@ public class MainActivity extends Activity {
         splashRetry.setVisibility(View.VISIBLE);
         String msg;
         if (why.equals("slow")) msg = "The connection is slow.\nالاتصال بطيء.";
-        else if (why.startsWith("ssl")) msg = "Secure connection failed. Check the phone's date and time.\nفشل الاتصال الآمن. تحقق من تاريخ وساعة الهاتف.";
+        else if (why.startsWith("ssl")) msg = "Secure connection refused. If a VPN or a protection app is on, turn it off and retry.\nتم رفض الاتصال الآمن. إذا كان VPN أو تطبيق حماية مفعّلاً، أوقفه ثم أعد المحاولة.";
         else if (why.startsWith("server")) msg = "The server is not answering.\nالسيرفر لا يستجيب.";
         else msg = "No internet connection.\nلا يوجد اتصال بالإنترنت.";
         String wv = "";
         try { if (Build.VERSION.SDK_INT >= 26 && WebView.getCurrentWebViewPackage() != null) wv = " · WebView " + WebView.getCurrentWebViewPackage().versionName; } catch (Exception ignored) { }
-        splashText.setText(msg + "\n\n(" + why + " · Android " + Build.VERSION.RELEASE + wv + ")");
+        splashText.setText(msg + "\n\n(" + why + "\nAndroid " + Build.VERSION.RELEASE + wv + ")");
     }
 
     private void showOffline() {
