@@ -23,6 +23,17 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.net.http.SslError;
+import android.webkit.SslErrorHandler;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.RenderProcessGoneDetail;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -62,6 +73,14 @@ public class MainActivity extends Activity {
     private SurfaceView surface;
     private ExoPlayer player;
     private View fullView;
+    private LinearLayout splash;
+    private ProgressBar splashSpin;
+    private TextView splashText;
+    private Button splashRetry;
+    private boolean pageShown;
+    private final Runnable slowCheck = new Runnable() {
+        @Override public void run() { if (!pageShown) showProblem("slow"); }
+    };
     private WebChromeClient.CustomViewCallback fullCallback;
     private String home, pendingLink;
     private boolean sentMeta, nativeFull;
@@ -94,6 +113,7 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(Color.TRANSPARENT);
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        buildSplash();
         setContentView(root);
 
         WebSettings s = web.getSettings();
@@ -143,11 +163,38 @@ public class MainActivity extends Activity {
 
             @Override
             public void onReceivedError(WebView view, int code, String desc, String failingUrl) {
-                showOffline(); // called for the main page only
+                showProblem("net"); // called for the main page only
             }
 
             @Override
-            public void onPageFinished(WebView view, String url) { openPendingLink(); }
+            public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
+                if (req.isForMainFrame()) showProblem("net");
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest req, WebResourceResponse res) {
+                if (req.isForMainFrame() && res.getStatusCode() >= 500) showProblem("server " + res.getStatusCode());
+            }
+
+            @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler h, SslError e) {
+                h.cancel(); // never load the page over a broken secure connection
+                if (e.getUrl() != null && e.getUrl().startsWith(home)) showProblem("ssl " + e.getPrimaryError());
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail d) {
+                // the page engine stopped (low memory): start again instead of a black screen
+                try { root.removeView(view); view.destroy(); } catch (Exception ignored) { }
+                recreate();
+                return true;
+            }
+
+            @Override
+            public void onPageCommitVisible(WebView view, String url) { if (url != null && url.startsWith("http")) hideSplash(); }
+
+            @Override
+            public void onPageFinished(WebView view, String url) { if (url != null && url.startsWith("http")) hideSplash(); openPendingLink(); }
 
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
@@ -174,6 +221,7 @@ public class MainActivity extends Activity {
         pendingLink = getIntent().getStringExtra("link");
         if (saved != null) web.restoreState(saved);
         else web.loadUrl(home);
+        ui.postDelayed(slowCheck, 25000);
         ui.post(ticker);
         setupPush();
     }
@@ -381,6 +429,79 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         if (fullCallback != null) { fullCallback.onCustomViewHidden(); fullCallback = null; }
+    }
+
+    /* ---------------- start screen: logo and loading bar until the page shows, never a black screen ---------------- */
+
+    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+
+    private void buildSplash() {
+        splash = new LinearLayout(this);
+        splash.setOrientation(LinearLayout.VERTICAL);
+        splash.setGravity(Gravity.CENTER);
+        splash.setBackgroundColor(Color.parseColor("#071015"));
+        splash.setPadding(dp(28), 0, dp(28), 0);
+        splash.setClickable(true);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.mipmap.ic_launcher);
+        splash.addView(logo, new LinearLayout.LayoutParams(dp(104), dp(104)));
+        splashSpin = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        splashSpin.setIndeterminate(true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(160), dp(12));
+        lp.topMargin = dp(26);
+        splash.addView(splashSpin, lp);
+        splashText = new TextView(this);
+        splashText.setTextColor(Color.parseColor("#8EA4A7"));
+        splashText.setTextSize(15);
+        splashText.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tp.topMargin = dp(18);
+        splash.addView(splashText, tp);
+        splashRetry = new Button(this);
+        splashRetry.setText("Retry · إعادة المحاولة");
+        splashRetry.setAllCaps(false);
+        splashRetry.setTextColor(Color.parseColor("#06170D"));
+        splashRetry.setBackgroundColor(Color.parseColor("#C6F25B"));
+        splashRetry.setPadding(dp(26), dp(12), dp(26), dp(12));
+        splashRetry.setVisibility(View.GONE);
+        splashRetry.setOnClickListener(v -> {
+            pageShown = false;
+            splashRetry.setVisibility(View.GONE);
+            splashSpin.setVisibility(View.VISIBLE);
+            splashText.setText("");
+            web.loadUrl(home);
+            ui.removeCallbacks(slowCheck);
+            ui.postDelayed(slowCheck, 25000);
+        });
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bp.topMargin = dp(22);
+        splash.addView(splashRetry, bp);
+        root.addView(splash, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private void hideSplash() {
+        if (pageShown) return;
+        pageShown = true;
+        ui.removeCallbacks(slowCheck);
+        splash.animate().alpha(0f).setDuration(200).withEndAction(() -> { splash.setVisibility(View.GONE); splash.setAlpha(1f); }).start();
+    }
+
+    /** Shows what went wrong (and the phone's web engine version, to help support) with a Retry button. */
+    private void showProblem(String why) {
+        ui.removeCallbacks(slowCheck);
+        if (pageShown && why.equals("slow")) return;
+        pageShown = false;
+        splash.setVisibility(View.VISIBLE);
+        splashSpin.setVisibility(View.GONE);
+        splashRetry.setVisibility(View.VISIBLE);
+        String msg;
+        if (why.equals("slow")) msg = "The connection is slow.\nالاتصال بطيء.";
+        else if (why.startsWith("ssl")) msg = "Secure connection failed. Check the phone's date and time.\nفشل الاتصال الآمن. تحقق من تاريخ وساعة الهاتف.";
+        else if (why.startsWith("server")) msg = "The server is not answering.\nالسيرفر لا يستجيب.";
+        else msg = "No internet connection.\nلا يوجد اتصال بالإنترنت.";
+        String wv = "";
+        try { if (Build.VERSION.SDK_INT >= 26 && WebView.getCurrentWebViewPackage() != null) wv = " · WebView " + WebView.getCurrentWebViewPackage().versionName; } catch (Exception ignored) { }
+        splashText.setText(msg + "\n\n(" + why + " · Android " + Build.VERSION.RELEASE + wv + ")");
     }
 
     private void showOffline() {

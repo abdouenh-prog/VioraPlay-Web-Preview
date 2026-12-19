@@ -14,7 +14,17 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Cairo:wght@400;600;700;800&display=swap">
+<!-- the fonts never hold the page back: on a slow connection the app shows at once with the phone's font -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Cairo:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
+<script>
+/* A phone whose web engine is too old cannot run the app: say so and link the update, instead of a page that does nothing. */
+(function(){var ok=true;try{new Function('var a=null;return a?.b??1')}catch(e){ok=false}
+ if(ok)return;window.__oldEngine=true;
+ document.addEventListener('DOMContentLoaded',function(){var ar=/^ar/i.test(navigator.language||''),d=document.createElement('div');
+  d.setAttribute('style','position:fixed;inset:0;z-index:99999;background:#071015;color:#eef6f3;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;font-family:sans-serif');
+  d.innerHTML='<div><div style="font-size:44px">⚙️</div><h2 style="margin:12px 0 8px">'+(ar?'يلزم تحديث مكوّن في الهاتف':'Please update your phone')+'</h2><p style="color:#8ea4a7;line-height:1.6;margin:0 0 22px">'+(ar?'حدّث «Android System WebView» و«Chrome» من متجر Google Play ثم افتح التطبيق من جديد.':'Update “Android System WebView” and “Chrome” from Google Play, then open the app again.')+'</p><a href="https://play.google.com/store/apps/details?id=com.google.android.webview" style="display:inline-block;padding:14px 26px;border-radius:14px;background:#c6f25b;color:#06170d;font-weight:bold;text-decoration:none">'+(ar?'تحديث من Google Play':'Update on Google Play')+'</a></div>';
+  document.body.appendChild(d)})})();
+</script>
 <title>VioraPlay</title>
 <style>
 /* VOICE: a premium night-time TV app, confident and cinematic.
