@@ -278,6 +278,11 @@ button.stat:hover{border-color:color-mix(in srgb,var(--acc) 40%,var(--line));tra
 .ha .fx{display:grid;gap:6px}
 .ha .field{min-height:40px;font-size:14px}
 /* feedback cards */
+.brow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.brow>.chip,.brow>.btn{flex:none;width:auto}
+.rep{display:flex;gap:14px;align-items:flex-start;padding:14px 18px;border-top:1px solid var(--line)}.rep:first-child{border-top:0}.rep.done{opacity:.55}
+.rep .rn{flex:none;min-width:44px;height:44px;padding:0 8px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:18px;background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}.rep .rn.hot{background:color-mix(in srgb,var(--bad) 22%,transparent);color:var(--bad)}
+.rep .rt{flex:1;min-width:0}.rep .rt b{display:block;overflow-wrap:anywhere}.rep .rt small{color:var(--muted)}.rep .ra{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:640px){.rep{flex-wrap:wrap}.rep .ra{width:100%;justify-content:flex-start;padding-inline-start:58px}}
 .fb{border:1px solid var(--line);border-radius:22px;background:var(--panel);margin-bottom:14px;overflow:hidden}
 .fb.new{border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
 .fb .fh{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 18px;background:var(--panel2)}
@@ -343,8 +348,8 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const jsq=s=>esc(String(s??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
 const API='../api/admin.php';
-let csrf='',me=null,counts={expiring:0,feedback:0};
-const P={
+let csrf='',me=null,counts={expiring:0,feedback:0,reports:0};
+const P={flag:'M4 22V4M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1',dl:'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',upl:'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12',db:'M4 5c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',android:'M5 16V9a7 7 0 0 1 14 0v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 4 6.5 2M16 4l1.5-2M9 9h.01M15 9h.01',
  menu:'M4 6h16M4 12h16M4 18h16',gift:'M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C10 4 7 3.5 6.5 5.5S9 8 12 8zM12 8c2-4 5-4.5 5.5-2.5S15 8 12 8z',slides:'M6 4h12v13H6zM2 7v7M22 7v7M9 21h.01M12 21h.01M15 21h.01',dash:'M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z',key:'M15 7a4 4 0 1 0-3.9 5L4 19v2h3l1-1h2v-2h2l1.1-1.1A4 4 0 0 0 15 7zM16 6h.01',
  phone:'M7 2h10v20H7zM11 18h2',gear:'M12 15a3 3 0 1 0 0-6a3 3 0 1 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
  logout:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',dice:'M4 4h16v16H4zM8.5 8.5h.01M15.5 15.5h.01M15.5 8.5h.01M8.5 15.5h.01M12 12h.01',kbd:'M2 6h20v12H2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10',
@@ -392,7 +397,11 @@ const dis=p=>can(p)?'':'disabled';
 
 /* ================= language ================= */
 const TX={
-en:{panel:'Control Panel',dash:'Dashboard',add:'Add Device',staff:'Staff',acts:'Manage Activations',codes:'Playlist codes',settings:'Settings',expiring:'Expiring devices',notify:'Notifications',feedback:'Feedback',history:'History',account:'Account',logout:'Log out',menu:'Menu',
+en:{reports:'Not working',sReports:'Not-working reports',repT:'Not-working reports',repD:'Channels and films customers reported from the player (“Report a problem”). Most reported first.',noRep:'No reports. Everything works 🎉',repN:'{n} reports',repDevs:'{n} devices',r_noplay:'Does not play',r_freeze:'Freezes / bad quality',r_wrong:'Wrong channel or sound',repFixed:'Fixed',repFix:'Mark fixed',fixedTag:'Fixed',k_live:'Channel',k_movie:'Film',k_episode:'Episode',k_series:'Series',testLink:'Test link',lastRep:'Last report',
+ s_apk:'Android app',s_apkD:'Updates & download page',apkT:'App file',apkD:'Upload the newest APK. Customers with an older version see “Update available” in the app, and the download page always gives this file.',apkPick:'Choose APK file',apkUp:'Upload',apkVer:'Version of this file',apkVerD:'Must be higher than the one customers have, e.g. 1.5',apkNone:'No app file uploaded yet.',apkCur:'Version {v} · {s} · uploaded {d}',apkDl:'{n} downloads',apkDel:'Remove file',apkNotes:'What’s new (shown in the update message)',apkForce:'Required update',apkForceD:'On: customers cannot use an old version until they update',apkPage:'Download page',apkPageD:'Send this link to customers to install the app.',apkVers:'Versions in use (last 30 days)',apkUploaded:'App uploaded — version {v}',
+ bkT:'Backups',bkD:'A copy of the database (codes, devices, settings) is made automatically once a day; the last 20 are kept.',bkLast:'Last backup: {d}',bkNever:'No backup yet',bkNow:'Back up now',bkRestore:'Restore',bkRestoreD:'Restoring replaces all current data with the copy. A copy of the current data is made first.',bkFile:'Restore from a file…',bkDone:'Restored. Sign in again.',bkNone:'No backups yet.',bkMan:'Manual',bkPre:'Before restore',bkAuto:'Automatic',
+ e_bad_ver:'Write the version as numbers, e.g. 1.5',e_bad_apk:'This is not an Android app (APK) file',e_too_big:'The file is too big',e_bad_backup:'This is not a VioraPlay backup file',e_backup_failed:'The backup could not be made',a_report_fix:'Marked report fixed',a_apk_upload:'Uploaded app',a_apk_delete:'Removed app file',a_backup:'Made a backup',a_backup_restore:'Restored a backup',
+ panel:'Control Panel',dash:'Dashboard',add:'Add Device',staff:'Staff',acts:'Manage Activations',codes:'Playlist codes',settings:'Settings',expiring:'Expiring devices',notify:'Notifications',feedback:'Feedback',history:'History',account:'Account',logout:'Log out',menu:'Menu',
  login:'Sign in',username:'Username',password:'Password',setupT:'Create the admin account',setupD:'First run: enter the setup key from api/config.php and choose your admin login.',setupKey:'Setup key',
  lockedT:'Setup is locked',lockedD:'Open api/config.php on your server, change SETUP_KEY from CHANGE-ME to a secret of your own, then reload this page.',create:'Create account',
  cc:'Control center',roT:'Read-only mode',roTag:'Browse',roD:'You can browse every page freely. Saving changes or sensitive actions need a higher role than yours. Codes and links are partly hidden.',
@@ -460,7 +469,11 @@ en:{panel:'Control Panel',dash:'Dashboard',add:'Add Device',staff:'Staff',acts:'
  e_bad_code:'Code must be 5 or 6 digits',e_code_taken:'This code already exists',e_bad_device:'Device ID: 6–64 letters, digits or dashes',e_bad_url:'Enter a valid http(s) link',e_bad_xtream:'Fill in the Xtream server, username and password',
  e_device_taken:'This Device ID is already registered',e_no_free_code:'No free code found — try 6 digits',e_forbidden:'Your role cannot do this',e_account_disabled:'This account is disabled',e_bad_email:'Enter a valid email',
  e_username_taken:'This username is taken',e_cant_demote_self:'You cannot lower or disable your own account',e_cant_delete_self:'You cannot delete your own account',e_bad_password:'Current password is wrong',e_empty:'Fill in the title',e_device_unknown:'No device with this ID'},
-ar:{panel:'لوحة التحكم',dash:'الرئيسية',add:'إضافة جهاز',staff:'الفريق',acts:'إدارة التفعيلات',codes:'أكواد القوائم',settings:'الإعدادات',expiring:'أجهزة قاربت على الانتهاء',notify:'الإشعارات',feedback:'الملاحظات',history:'السجل',account:'الحساب',logout:'خروج',menu:'القائمة',
+ar:{reports:'لا يعمل',sReports:'بلاغات عدم العمل',repT:'بلاغات «لا يعمل»',repD:'القنوات والأفلام التي أبلغ عنها العملاء من المشغل («الإبلاغ عن مشكلة»). الأكثر بلاغاً أولاً.',noRep:'لا توجد بلاغات. كل شيء يعمل 🎉',repN:'{n} بلاغ',repDevs:'{n} جهاز',r_noplay:'لا تشتغل',r_freeze:'تتقطع / جودة سيئة',r_wrong:'قناة أو صوت خاطئ',repFixed:'تم الإصلاح',repFix:'تم الإصلاح',fixedTag:'تم الإصلاح',k_live:'قناة',k_movie:'فيلم',k_episode:'حلقة',k_series:'مسلسل',testLink:'تجربة الرابط',lastRep:'آخر بلاغ',
+ s_apk:'تطبيق أندرويد',s_apkD:'التحديثات وصفحة التحميل',apkT:'ملف التطبيق',apkD:'ارفع آخر نسخة APK. العملاء الذين عندهم نسخة أقدم يظهر لهم «يوجد تحديث» داخل التطبيق، وصفحة التحميل تعطي هذا الملف دائماً.',apkPick:'اختر ملف APK',apkUp:'رفع',apkVer:'رقم نسخة هذا الملف',apkVerD:'يجب أن يكون أعلى من نسخة العملاء، مثلاً 1.5',apkNone:'لم يتم رفع أي ملف بعد.',apkCur:'النسخة {v} · {s} · رُفعت {d}',apkDl:'{n} تحميل',apkDel:'حذف الملف',apkNotes:'ما الجديد (يظهر في رسالة التحديث)',apkForce:'تحديث إجباري',apkForceD:'عند التفعيل: لا يمكن استعمال النسخة القديمة حتى يحدّث',apkPage:'صفحة التحميل',apkPageD:'أرسل هذا الرابط للعملاء لتثبيت التطبيق.',apkVers:'النسخ المستعملة (آخر 30 يوماً)',apkUploaded:'تم رفع التطبيق — النسخة {v}',
+ bkT:'النسخ الاحتياطية',bkD:'تُحفظ نسخة من قاعدة البيانات (الأكواد، الأجهزة، الإعدادات) تلقائياً مرة كل يوم، ويُحتفظ بآخر 20 نسخة.',bkLast:'آخر نسخة: {d}',bkNever:'لا توجد نسخة بعد',bkNow:'نسخة الآن',bkRestore:'استرجاع',bkRestoreD:'الاسترجاع يستبدل كل البيانات الحالية بالنسخة. تُحفظ نسخة من البيانات الحالية أولاً.',bkFile:'استرجاع من ملف…',bkDone:'تم الاسترجاع. سجّل الدخول من جديد.',bkNone:'لا توجد نسخ بعد.',bkMan:'يدوية',bkPre:'قبل الاسترجاع',bkAuto:'تلقائية',
+ e_bad_ver:'اكتب رقم النسخة بالأرقام، مثلاً 1.5',e_bad_apk:'هذا ليس ملف تطبيق أندرويد (APK)',e_too_big:'الملف كبير جداً',e_bad_backup:'هذا ليس ملف نسخة احتياطية لـ VioraPlay',e_backup_failed:'تعذر إنشاء النسخة',a_report_fix:'تعليم بلاغ كمُصلح',a_apk_upload:'رفع التطبيق',a_apk_delete:'حذف ملف التطبيق',a_backup:'إنشاء نسخة احتياطية',a_backup_restore:'استرجاع نسخة احتياطية',
+ panel:'لوحة التحكم',dash:'الرئيسية',add:'إضافة جهاز',staff:'الفريق',acts:'إدارة التفعيلات',codes:'أكواد القوائم',settings:'الإعدادات',expiring:'أجهزة قاربت على الانتهاء',notify:'الإشعارات',feedback:'الملاحظات',history:'السجل',account:'الحساب',logout:'خروج',menu:'القائمة',
  login:'تسجيل الدخول',username:'اسم المستخدم',password:'كلمة المرور',setupT:'إنشاء حساب المدير',setupD:'التشغيل الأول: أدخل مفتاح الإعداد من api/config.php واختر بيانات دخول المدير.',setupKey:'مفتاح الإعداد',
  lockedT:'الإعداد مقفل',lockedD:'افتح الملف api/config.php على الخادم، وغيّر SETUP_KEY من CHANGE-ME إلى كلمة سرية خاصة بك، ثم أعد تحميل الصفحة.',create:'إنشاء الحساب',
  cc:'مركز التحكم',roT:'وضع القراءة فقط',roTag:'تصفح',roD:'يمكنك تصفح كل الصفحات بحرية. حفظ التغييرات والإجراءات الحساسة يحتاج صلاحية أعلى من صلاحيتك. الأكواد والروابط مخفية جزئياً.',
@@ -552,15 +565,15 @@ async function boot(){
  $('af').addEventListener('submit',async e=>{e.preventDefault();const btn=e.target.querySelector('button.gold');btn.disabled=true;
   try{const j=await api(r.setup?'setup':'login',{key:r.setup?$('ak').value:undefined,username:$('au').value,password:$('ap').value});csrf=j.csrf;boot()}catch{}btn.disabled=false});
 }
-async function refreshCounts(){const s=await api('stats').catch(()=>null);if(!s)return;counts={expiring:s.expiring,feedback:s.feedback};drawBar()}
+async function refreshCounts(){const s=await api('stats').catch(()=>null);if(!s)return;counts={expiring:s.expiring,feedback:s.feedback,reports:s.reports};drawBar()}
 
 /* ================= shell ================= */
 const NAV=[['dash','dash'],['add','addc'],['acts','list'],['codes','grid'],['staff','users'],['settings','gear']];
-const QUICK=[['expiring','hour','expiring'],['notify','bell'],['feedback','bug','feedback'],['history','hist']];
-const VIEWS=['dash','add','staff','acts','codes','settings','expiring','notify','feedback','history','account'];
+const QUICK=[['expiring','hour','expiring'],['notify','bell'],['feedback','bug','feedback'],['reports','flag','reports'],['history','hist']];
+const VIEWS=['dash','add','staff','acts','codes','settings','expiring','notify','feedback','reports','history','account'];
 let view='dash',devFilter=null;
-const hidden=k=>role()==='reseller'&&['settings','notify','feedback','history'].includes(k);
-const badge=k=>{const n=counts[k]||0;return n?`<span class="badge ${k==='feedback'?'bad':''}">${n>99?'99+':n}</span>`:''};
+const hidden=k=>role()==='reseller'&&['settings','notify','feedback','reports','history'].includes(k);
+const badge=k=>{const n=counts[k]||0;return n?`<span class="badge ${k==='feedback'||k==='reports'?'bad':''}">${n>99?'99+':n}</span>`:''};
 function drawBar(){
  $('tabs').innerHTML=NAV.filter(([k])=>!hidden(k)).map(([k,i])=>`<button class="${k===view?'on':''}" onclick="go('${k}')" title="${t(k)}">${ic(i)}<span>${t(k)}</span></button>`).join('');
  $('hacts').innerHTML=QUICK.filter(([k])=>!hidden(k)).map(([k,i,b],n)=>`<button class="ib ${n?'qopt':''} ${k===view?'on':''}" onclick="go('${k}')" title="${t(k)}" aria-label="${t(k)}">${ic(i)}${b?badge(b):''}</button>`).join('')
@@ -584,7 +597,7 @@ window.go=(v,keep)=>{
  history.replaceState(null,'','#'+view);closeDrawer();closeModal();drawBar();
  $('robanner').innerHTML=ro()?`<div class="ro"><div class="ri">${ic('eye')}</div><div><b>${t('roT')}</b><span class="tagc">${t('roTag')}</span><p>${t('roD')}</p></div></div>`
   :role()==='reseller'?`<div class="ro"><div class="ri">${ic('user')}</div><div><b>${t('resT')}</b><p>${t('resD')}</p></div></div>`:'';
- ({dash:renderDash,add:renderAdd,staff:renderStaff,acts:renderActs,codes:renderCodes,settings:renderSettings,expiring:renderExpiring,notify:renderNotify,feedback:renderFeedback,history:renderHistory,account:renderAccount})[view]();
+ ({dash:renderDash,add:renderAdd,staff:renderStaff,acts:renderActs,codes:renderCodes,settings:renderSettings,expiring:renderExpiring,notify:renderNotify,feedback:renderFeedback,reports:renderReports,history:renderHistory,account:renderAccount})[view]();
  if(!keep)window.scrollTo(0,0);
 };
 const intro=(icon,h,p,extra='')=>`<section class="intro"><div class="tx"><span class="eyebrow">${t('cc')}</span><h2>${ic(icon)}${h}</h2><p>${p}</p></div>${extra}</section>`;
@@ -619,7 +632,7 @@ let chartMode='chart';
 async function renderDash(){
  $('view').innerHTML=intro('dash',t('hello',{n:esc(me.admin)}),t('dashD'))+'<div class="empty">…</div>';
  const s=await api('stats').catch(()=>null);if(!s||view!=='dash')return;
- counts={expiring:s.expiring,feedback:s.feedback};drawBar();
+ counts={expiring:s.expiring,feedback:s.feedback,reports:s.reports};drawBar();
  const st=(v,k,i,c,act,g)=>`<button class="stat ${g?'g':''}" style="--c:${c}" onclick="${act}"><span class="si">${ic(i)}</span><span>${t(k)}</span><b>${nf(v)}</b></button>`;
  const tot=Math.max(1,s.active+s.expired+s.blocked);
  const seg=(n,c)=>n?`<i style="width:${n/tot*100}%;background:${c}"></i>`:'';
@@ -629,7 +642,7 @@ async function renderDash(){
   ${st(s.devices,'sDevices','phone','var(--acc)',"devFilter=null;go('acts')",1)}${st(s.active,'sActive','check','var(--ok)',"devFilter={status:'active'};go('acts')")}
   ${st(s.online,'sOnline','wifi','var(--info)',"devFilter={status:'online'};go('acts')")}${st(s.expiring,'sExpiring','hour','var(--warn)',"go('expiring')")}
   ${st(s.expired,'sExpired','clock','var(--warn)',"devFilter={status:'expired'};go('acts')")}${st(s.blocked,'sBlocked','ban','var(--bad)',"devFilter={status:'blocked'};go('acts')")}
-  ${st(s.codes,'sCodes','grid','var(--acc)',"go('codes')")}${hidden('feedback')?'':st(s.feedback,'sFeedback','bug','var(--bad)',"go('feedback')")}
+  ${st(s.codes,'sCodes','grid','var(--acc)',"go('codes')")}${hidden('feedback')?'':st(s.feedback,'sFeedback','bug','var(--bad)',"go('feedback')")}${hidden('reports')?'':st(s.reports,'sReports','flag','var(--bad)',"go('reports')")}
  </div>
  <div class="grid2"><div>
   <div class="card"><h3>${ic('chart')}<span>${t('chartT')}</span><span class="sp"></span><span class="chipseg" id="cmode"><button onclick="chartMode='chart';drawChart()">${t('chartView')}</button><button onclick="chartMode='table';drawChart()">${t('tableView')}</button></span></h3>
@@ -851,11 +864,11 @@ window.staffToggle=async id=>{const s=staffCache.find(x=>x.id===id);if(!s)return
 window.delStaff=async id=>{await api('staff_delete',{id}).catch(()=>{});toast(t('deleted'));loadStaff()};
 
 /* ================= settings ================= */
-let setCache=null,setSec='app',oneSignalOk=false;
-const SECS=[['app','phone','#6cb8ff'],['slider','slides','#ff9f5a'],['trial','gift','#ff7ab6'],['access','users','#5fdc8f'],['prot','shield','#a78bfa'],['ads','ad','#f2c14e'],['local','tower','#5fdc8f'],['int','puzzle','#5fdc8f'],['sec','key','#ff8a7a']];
+let setCache=null,setSec='app',oneSignalOk=false,setX={};
+const SECS=[['app','phone','#6cb8ff'],['slider','slides','#ff9f5a'],['trial','gift','#ff7ab6'],['access','users','#5fdc8f'],['prot','shield','#a78bfa'],['ads','ad','#f2c14e'],['local','tower','#5fdc8f'],['apk','android','#7ddc5f'],['int','puzzle','#5fdc8f'],['sec','key','#ff8a7a']];
 async function renderSettings(){
  $('view').innerHTML=intro('gear',t('setT'),t('setD'))+`<div class="sets"><div class="side"><div class="cap">${t('sections')}</div>${SECS.map(([k,i,c])=>`<button class="${setSec===k?'on':''}" style="--c:${c}" onclick="setSec='${k}';renderSettings()"><span class="si">${ic(i)}</span><span><b>${t('s_'+k)}</b><small>${t('s_'+k+'D')}</small></span></button>`).join('')}</div><div id="spanel"><div class="card"><div class="empty">…</div></div></div></div>`;
- const j=await api('settings').catch(()=>null);if(!j||view!=='settings')return;setCache=j.settings;oneSignalOk=j.onesignal;drawSettings();
+ const j=await api('settings').catch(()=>null);if(!j||view!=='settings')return;setCache=j.settings;oneSignalOk=j.onesignal;setX=j;drawSettings();
 }
 const S_=k=>setCache[k];
 const sField=(k,label,hint,attrs='')=>`<div><label class="l" for="st_${k}">${label}</label><input id="st_${k}" class="field" value="${esc(S_(k))}" oninput="setCache.${k}=this.value" ${attrs} ${dis('settings')}>${hint?`<div class="hint">${hint}</div>`:''}</div>`;
@@ -890,19 +903,47 @@ function drawSettings(){
   <div class="f2">${sField('onesignal_app_id',t('osApp'),'',`autocomplete="off" ${k}`)}${sField('onesignal_key',t('osKey'),'',`autocomplete="off" type="password" ${k}`)}</div><div class="hint">${t('osD')}</div>
   <label class="l" for="st_fcm">${t('fcmT')}</label><textarea id="st_fcm" class="field" style="min-height:110px;font-family:monospace;font-size:12px" placeholder='{"type": "service_account", …}' oninput="setCache.fcm_sa=this.value" ${k} ${dis('settings')}>${esc(S_('fcm_sa'))}</textarea><div class="hint">${t('fcmD')}</div>
   ${saveRow(['tmdb_key','onesignal_app_id','onesignal_key','fcm_sa'])}`}
+ if(s==='apk'){const a=setX.apk,vs=Object.entries(setX.app_versions||{}),page=new URL('../app/',location.href).href;
+  h=`<div class="net"><div class="nh"><span class="lg" style="background:#24361f;color:#7ddc5f">${ic('android')}</span><b>${t('apkT')}<small class="sub" style="display:block;font-weight:400">${a&&S_('apk_ver')?t('apkCur',{v:esc(S_('apk_ver')),s:fmtSize(a.size),d:fmtDT(a.at)})+' · '+t('apkDl',{n:a.dl}):t('apkNone')}</small></b>${a&&can('settings')?`<button class="btn sm bad" onclick="twoTap(this,apkDelete)">${ic('trash')}${t('apkDel')}</button>`:''}</div>
+   <div class="hint">${t('apkD')}</div>
+   <div class="f2" style="margin-top:10px"><div><label class="l" for="apkF">${t('apkPick')}</label><input id="apkF" class="field" type="file" accept=".apk,application/vnd.android.package-archive" onchange="apkPicked(this)" ${dis('settings')}></div>
+   <div><label class="l" for="apkV">${t('apkVer')}</label><div class="inrow"><input id="apkV" class="field" inputmode="decimal" placeholder="1.5" ${dis('settings')}><button class="btn gold" id="apkGo" onclick="apkUpload()" ${dis('settings')}>${ic('upl')}${t('apkUp')}</button></div><div class="hint">${t('apkVerD')}</div></div></div></div>
+  <label class="l" for="st_an">${t('apkNotes')}</label><textarea id="st_an" class="field" maxlength="500" oninput="setCache.apk_notes=this.value" ${dis('settings')}>${esc(S_('apk_notes'))}</textarea>
+  ${sTog('apk_force',t('apkForce'),t('apkForceD'))}
+  ${saveRow(['apk_notes','apk_force'])}
+  <div class="net"><div class="nh"><span class="lg" style="background:#1f2c3a;color:var(--info)">${ic('link')}</span><b>${t('apkPage')}<small class="sub" style="display:block;font-weight:400">${t('apkPageD')}</small></b></div>
+   <div class="inrow" style="margin-top:10px"><input class="field mono" readonly value="${esc(page)}"><button class="btn" onclick="copyText('${jsq(page)}')">${ic('copy')}${t('copyLink')}</button><a class="btn" href="${esc(page)}" target="_blank" rel="noopener">${ic('ext')}</a></div></div>
+  ${vs.length?`<label class="l">${t('apkVers')}</label><div class="brow">${vs.map(([v,n])=>`<span class="chip ${v===S_('apk_ver')?'ok':''}">${ic('android')} ${esc(v)} · ${n}</span>`).join('')}</div>`:''}`;}
  if(s==='sec')h=`${can('security')?'':`<div class="note info">${ic('lock')}<span>${t('superOnly')}</span></div>`}
   <div class="net"><div class="nh"><span class="lg" style="background:#3a2328;color:var(--bad)">${ic('phone')}</span><b>${t('signOutDevs')}<small class="sub" style="display:block;font-weight:400">${t('signOutDevsD')}</small></b><button class="btn sm bad" ${dis('security')} onclick="twoTap(this,signOutDevs)">${ic('logout')}${t('signOutDev')}</button></div></div>
   <div class="net"><div class="nh"><span class="lg" style="background:#3a2328;color:var(--bad)">${ic('users')}</span><b>${t('signOutStaff')}<small class="sub" style="display:block;font-weight:400">${t('signOutStaffD')}</small></b><button class="btn sm bad" ${dis('security')} onclick="twoTap(this,signOutStaff)">${ic('logout')}${t('signOutDev')}</button></div></div>
+  ${can('security')?`<div class="net"><div class="nh"><span class="lg" style="background:#1f2c3a;color:var(--info)">${ic('db')}</span><b>${t('bkT')}<small class="sub" style="display:block;font-weight:400">${t('bkD')}<br>${(setX.backup_at||(setX.backups&&setX.backups[0]&&setX.backups[0].at))?t('bkLast',{d:fmtDT(setX.backup_at||setX.backups[0].at)}):t('bkNever')}</small></b><button class="btn sm gold" onclick="backupNow(this)">${ic('save')}${t('bkNow')}</button></div>
+   <div id="bkList" style="margin-top:10px">${bkRows()}</div>
+   <div class="hint">${t('bkRestoreD')}</div><label class="btn sm" style="margin-top:8px;cursor:pointer">${ic('upl')}${t('bkFile')}<input type="file" accept=".gz,.sqlite" hidden onchange="restoreFile(this)"></label></div>`:''}
   <div class="note" style="margin:14px 0 0">${ic('key')}<span>${t('pwHint')} <a href="#account" onclick="go('account');return false">${t('account')}</a></span></div>`;
  el.innerHTML=`<div class="card"><div class="in">${secHead(s)}${h}</div></div>`;
  if(s==='trial')loadTrials();
 }
+const fmtSize=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+window.apkPicked=i=>{const f=i.files[0];if(!f)return;const m=f.name.match(/(\d+(?:\.\d+){1,3})/);if(m&&!$('apkV').value)$('apkV').value=m[1]};
+window.apkUpload=async()=>{const f=$('apkF').files[0],v=$('apkV').value.trim();if(!f){$('apkF').click();return}if(!/^\d{1,3}(\.\d{1,3}){0,3}$/.test(v)){toast(t('e_bad_ver'),1);$('apkV').focus();return}
+ const b=$('apkGo');b.disabled=true;
+ try{const r=await fetch(API+'?a=apk_upload&ver='+encodeURIComponent(v),{method:'POST',credentials:'same-origin',headers:{'X-CSRF':csrf,'Content-Type':'application/octet-stream'},body:f});const j=await r.json();
+  if(!j.ok)toast(t('e_'+j.error)||j.error,1);else{toast(t('apkUploaded',{v}));renderSettings()}}catch{toast(t('e_server'),1)}b.disabled=false};
+window.apkDelete=async()=>{if(await api('apk_delete',{}).catch(()=>null))renderSettings()};
+function bkRows(){const l=setX.backups||[];return l.length?l.map(b=>`<div class="brow" style="padding:8px 0;border-top:1px solid var(--line)"><span class="chip">${ic('clock')}${fmtDT(b.at)}</span><span class="chip">${fmtSize(b.size)}</span><span class="chip ${/before/.test(b.name)?'warn':/manual/.test(b.name)?'info':''}">${t(/before/.test(b.name)?'bkPre':/manual/.test(b.name)?'bkMan':'bkAuto')}</span><span style="flex:1"></span>
+ <a class="btn sm" href="${API}?a=backup_get&f=${encodeURIComponent(b.name)}">${ic('dl')}</a><button class="btn sm" onclick="twoTap(this,()=>restoreBk('${jsq(b.name)}'))">${ic('hist')}${t('bkRestore')}</button><button class="btn sm bad" onclick="twoTap(this,()=>delBk('${jsq(b.name)}'))">${ic('trash')}</button></div>`).join(''):`<div class="hint">${t('bkNone')}</div>`}
+window.backupNow=async b=>{b.disabled=true;const j=await api('backup_now',{}).catch(()=>null);b.disabled=false;if(j){setX.backups=j.items;setX.backup_at=Math.floor(Date.now()/1000);toast(t('done'));drawSettings()}};
+window.delBk=async n=>{const j=await api('backup_delete',{name:n}).catch(()=>null);if(j){setX.backups=j.items;$('bkList').innerHTML=bkRows()}};
+const afterRestore=j=>{if(j&&j.ok){toast(t('bkDone'));setTimeout(()=>location.reload(),1500)}else if(j)toast(t('e_'+j.error)||j.error,1)};
+window.restoreBk=async n=>afterRestore(await fetch(API+'?a=backup_restore&f='+encodeURIComponent(n),{method:'POST',credentials:'same-origin',headers:{'X-CSRF':csrf}}).then(r=>r.json()).catch(()=>null));
+window.restoreFile=async i=>{const f=i.files[0];if(!f)return;if(!confirm(t('bkRestoreD')))return;afterRestore(await fetch(API+'?a=backup_restore',{method:'POST',credentials:'same-origin',headers:{'X-CSRF':csrf,'Content-Type':'application/octet-stream'},body:f}).then(r=>r.json()).catch(()=>null))};
 window.signOutDevs=async()=>{const j=await api('signout_devices',{}).catch(()=>null);if(j)toast(t('done')+' · '+j.n)};
 window.signOutStaff=async()=>{if(await api('signout_staff',{}).catch(()=>null))toast(t('done'))};
 window.saveSettings=async keys=>{
  const out={};keys.forEach(k=>out[k]=setCache[k]);
  const b=$('st_save');if(b)b.disabled=true;
- try{const j=await api('settings_save',{settings:out});toast(j.skipped?t('chSkipped',{n:j.skipped}):t('saved'),!!j.skipped);const r=await api('settings');setCache=r.settings;drawSettings()}catch{}
+ try{const j=await api('settings_save',{settings:out});toast(j.skipped?t('chSkipped',{n:j.skipped}):t('saved'),!!j.skipped);const r=await api('settings');setCache=r.settings;setX=r;drawSettings()}catch{}
  if(b)b.disabled=false;
 };
 /* ads */
@@ -961,11 +1002,11 @@ function drawTrial(){
 }
 window.testTrial=async()=>{
  const b=$('trTestBtn');if(b)b.disabled=true;
- try{await api('settings_save',{settings:{trial:setCache.trial}});const j=await api('trial_test',{});trTest=j;const r=await api('settings');setCache=r.settings;drawSettings()}catch{if(b)b.disabled=false}
+ try{await api('settings_save',{settings:{trial:setCache.trial}});const j=await api('trial_test',{});trTest=j;const r=await api('settings');setCache=r.settings;setX=r;drawSettings()}catch{if(b)b.disabled=false}
 };
 window.loadPanel=async()=>{
  const b=$('trLoadBtn');if(b)b.disabled=true;
- try{await api('settings_save',{settings:{trial:setCache.trial}});trInfo=await api('panel_info',{});const r=await api('settings');setCache=r.settings;drawSettings()}catch{if(b)b.disabled=false}
+ try{await api('settings_save',{settings:{trial:setCache.trial}});trInfo=await api('panel_info',{});const r=await api('settings');setCache=r.settings;setX=r;drawSettings()}catch{if(b)b.disabled=false}
 };
 window.loadTrials=async()=>{
  const j=await api('trials').catch(()=>null),el=$('trList');if(!j||!el)return;
@@ -1079,6 +1120,22 @@ window.sendReply=async id=>{const el=$('rp'+id),v=el.value.trim();if(!v){el.focu
 window.toggleUrl=b=>{const u=b.previousElementSibling,full=u.dataset.full==='1';u.textContent=full?hidePw(u.dataset.u):u.dataset.u;u.dataset.full=full?'0':'1';b.textContent=t(full?'showUrl':'hideUrl')};
 window.markAllRead=async()=>{await api('feedback_read',{}).catch(()=>{});window.fbs.forEach(f=>f.is_read=1);counts.feedback=0;drawBar();drawFeedback()};
 window.delFb=async id=>{await api('feedback_delete',{id}).catch(()=>{});window.fbs=window.fbs.filter(f=>f.id!==id);drawFeedback();refreshCounts()};
+
+/* ================= not-working reports ================= */
+async function renderReports(){
+ $('view').innerHTML=intro('flag',t('repT'),t('repD'),can('feedback')?`<button class="btn bad" onclick="twoTap(this,()=>delRep(0,1))">${ic('trash')}${t('clearAll')}</button>`:'')+'<div id="replist"><div class="card"><div class="empty">…</div></div></div>';
+ refreshCounts();const j=await api('reports').catch(()=>null);if(!j||view!=='reports')return;window.reps=numify(j.items).map(r=>({...r,cnt:+r.cnt,devs:+r.devs,r_noplay:+r.r_noplay,r_freeze:+r.r_freeze,r_wrong:+r.r_wrong,last_at:+r.last_at}));drawReports();
+}
+function drawReports(){
+ const el=$('replist');if(!el)return;const w=can('feedback'),l=window.reps||[];
+ el.innerHTML=l.length?`<div class="card" style="padding:6px 0">${l.map(r=>{const open=r.status==='open';
+  return `<div class="rep ${open?'':'done'}"><span class="rn ${r.cnt>=5?'hot':''}">${open?r.cnt:'✓'}</span><div class="rt"><b>${esc(r.name)}</b><small>${t('k_'+r.kind)}${r.grp?' · '+esc(r.grp):''} · ${t('lastRep')} ${fmtDT(r.last_at)}</small>
+   ${open?`<div class="brow" style="margin-top:6px">${['noplay','freeze','wrong'].filter(k=>r['r_'+k]).map(k=>`<span class="chip ${k==='noplay'?'bad':'warn'}">${t('r_'+k)} · ${r['r_'+k]}</span>`).join('')}<span class="chip">${ic('phone')}${t('repDevs',{n:r.devs})}</span></div>`:`<div style="margin-top:6px"><span class="chip ok">${t('fixedTag')}</span></div>`}</div>
+   <div class="ra">${r.url?`<button class="btn sm" onclick="copyText('${jsq(r.url)}')" title="${t('copyLink')}">${ic('copy')}</button><a class="btn sm info" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" title="${t('testLink')}">${ic('ext')}</a>`:''}${w&&open?`<button class="btn sm gold" onclick="fixRep(${r.id})">${ic('check')}${t('repFix')}</button>`:''}${w?`<button class="btn sm bad" onclick="twoTap(this,()=>delRep(${r.id}))">${ic('trash')}</button>`:''}</div></div>`}).join('')}</div>`
+  :`<div class="card"><div class="empty">${t('noRep')}</div></div>`;
+}
+window.fixRep=async id=>{if(!await api('report_fix',{id}).catch(()=>null))return;const r=window.reps.find(x=>x.id===id);Object.assign(r,{status:'fixed',cnt:0});drawReports();refreshCounts()};
+window.delRep=async(id,all)=>{if(!await api('report_delete',all?{all:1}:{id}).catch(()=>null))return;window.reps=all?[]:window.reps.filter(x=>x.id!==id);drawReports();refreshCounts()};
 
 /* ================= history ================= */
 async function renderHistory(){

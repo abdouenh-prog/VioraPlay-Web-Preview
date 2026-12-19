@@ -106,10 +106,15 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/1.4");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/1.5");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
+
+        // Files (the app update) are downloaded by the phone's browser, which then offers to install them.
+        web.setDownloadListener((url, ua, cd, mime, len) -> {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) { }
+        });
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -356,7 +361,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
         @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
-        @JavascriptInterface public String version() { return "1.4"; }
+        @JavascriptInterface public String version() { return "1.5"; }
     }
 
     /* ---------------- window ---------------- */

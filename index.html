@@ -73,6 +73,7 @@ svg.i{width:22px;height:22px;flex:none;display:block}
 .sheet.wide{width:min(760px,100%)}
 .cath{display:flex;align-items:center;justify-content:space-between;gap:10px}.cath h3{margin:0}
 .ytbox{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;margin-top:6px}.ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.upd{text-align:center}.upd .ui{width:64px;height:64px;margin:4px auto 10px;border-radius:20px;display:grid;place-items:center;background:var(--grad,linear-gradient(100deg,#d6f560,#5fdc8f));color:#06170d}.upd .ui svg{width:30px;height:30px}.upd h3{margin:0 0 6px}.upd p{margin:0 0 14px;color:var(--muted)}.upd .un{text-align:start;white-space:pre-line;background:var(--panel2);border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:14px}.upd .uh{margin:12px 0 0;font-size:13px}
 .skel{margin:4px 16px 0}.skel i{display:block;height:12px;border-radius:6px;margin:9px 0;background:linear-gradient(90deg,var(--panel2),#ffffff14,var(--panel2));background-size:200% 100%;animation:sk 1.2s linear infinite}@keyframes sk{to{background-position:-200% 0}}
 .stabs{margin:0 0 4px}
 .eps{display:flex;flex-direction:column;gap:12px;padding:4px 16px 24px}
@@ -420,7 +421,7 @@ textarea.field{min-height:96px;font-family:ui-monospace,monospace;font-size:13px
    <div id="psub" class="psub"></div>
    <div id="pctl" class="pctl">
     <div class="ptop"><button class="pb" onclick="back()" aria-label="Back"><span class="flip" data-ic="back"></span></button><div class="pt" id="pTitle"></div>
-     <button class="pb" id="pFav" onclick="toggleFav(favId(pItem))" aria-label="Favourite" data-ic="heart"></button><button class="pb hidden" id="pTracks" onclick="openTracks()" aria-label="Audio and subtitles" data-ic="cc"></button><button class="pb" onclick="pip()" aria-label="Picture in picture" data-ic="pip"></button></div>
+     <button class="pb" id="pFav" onclick="toggleFav(favId(pItem))" aria-label="Favourite" data-ic="heart"></button><button class="pb hidden" id="pTracks" onclick="openTracks()" aria-label="Audio and subtitles" data-ic="cc"></button><button class="pb" onclick="openReport()" aria-label="Report a problem" data-ic="flag"></button><button class="pb" onclick="pip()" aria-label="Picture in picture" data-ic="pip"></button></div>
     <div class="pmid"><button class="pb vodonly" onclick="skip(-10)" aria-label="Back 10 seconds" data-icf="rw"></button><button class="pb big" id="pPlay" onclick="togglePlay()" aria-label="Play or pause" data-icf="play"></button><button class="pb vodonly" onclick="skip(10)" aria-label="Forward 10 seconds" data-icf="ff"></button></div>
     <div class="pbot"><span class="livebadge" data-i="liveBadge">LIVE</span><span class="ptime vodonly" id="pTime">0:00 / 0:00</span><input type="range" id="pSeek" class="vodonly" min="0" max="1000" value="0" aria-label="Seek"><span style="flex:1" class="liveonly"></span>
      <button class="pb" id="pMute" onclick="toggleMute()" aria-label="Mute" data-ic="vol"></button><button class="pb" onclick="fullscreen()" aria-label="Fullscreen" data-ic="full"></button></div>
@@ -468,7 +469,7 @@ function hash(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;ret
 function slug(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||String(hash(s))}
 const fmt=s=>{if(!isFinite(s))return'0:00';s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
 
-const ICONS={
+const ICONS={flag:'M4 22V4M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1',dl:'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
  home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
  gift:'M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C10 4 7 3.5 6.5 5.5S9 8 12 8zM12 8c2-4 5-4.5 5.5-2.5S15 8 12 8z',
  live:'M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2',
@@ -509,6 +510,7 @@ actTitle:'Enter your activation code to start watching',activate:'Activate',conn
  subEnds:'Subscription ends in: {n} days',featured:'Featured',play:'Play',resume:'Resume',watchlist:'Watchlist',inList:'Saved',
  cont:'Continue watching',liveNow:'Live channels',moviesSug:'Movies suggested',seriesSug:'Series suggested',seeAll:'See all',
  searchChannels:'Search channels…',searchIn:'Search in categories…',searchAll:'Channels, movies, series…',
+ report:'Report a problem',repP:'What is wrong with “{n}”?',r_noplay:'It does not play',r_freeze:'It freezes or the picture is bad',r_wrong:'Wrong channel or wrong sound',repThanks:'Thanks! We will check it.',repAgain:'You already reported it today — thanks.',updT:'Update available',updP:'Version {v} of the app is ready.',updForce:'Please update the app to keep watching.',updBtn:'Update now',updLater:'Later',updHow:'When the download ends, open the file and tap Install.',
  categories:'Categories',epgNow:'Now',epgNext:'Next',skipIntro:'Skip intro ⏭',tracksT:'Audio & subtitles',audioT:'Audio',subT:'Subtitles',subOff:'Off',audioN:'Audio',subN:'Subtitles',story:'Story',cast:'Cast',director:'Director',creator:'Created by',trailer:'Watch the trailer',seasons:'{n} seasons',hShort:'h',mShort:'m',renewBtn:'Renew',renewSub:'Renew now to keep watching without a break.',renewToday:'Your subscription ends today',ldPrep:'The server is getting your list…',lastUpd:'Channels updated {d}',updFail:'Could not update. Your saved channels are kept.',allCats:'All categories',findCat:'Find a category…',all:'All',recent:'Recently added',watched:'Watched',recentCh:'Recently watched',nChannels:'{n} channels',loadMore:'Load more',noResults:'No results',
  recentSearches:'Recent searches',clear:'Clear',typeToSearch:'Search across live channels, movies and series.',
  episodes:'Episodes',season:'Season {n}',episode:'Episode {n}',upNext:'Up next',moreCh:'More channels',next:'Next',retry:'Retry',liveBadge:'LIVE',
@@ -549,6 +551,7 @@ actTitle:'أدخل كود التفعيل لبدء المشاهدة',activate:'ت
  subEnds:'ينتهي الاشتراك خلال: {n} يوم',featured:'مميز',play:'تشغيل',resume:'استئناف',watchlist:'قائمتي',inList:'محفوظ',
  cont:'تابع المشاهدة',liveNow:'القنوات المباشرة',moviesSug:'أفلام مقترحة',seriesSug:'مسلسلات مقترحة',seeAll:'عرض الكل',
  searchChannels:'ابحث عن قناة…',searchIn:'ابحث في الأقسام…',searchAll:'قنوات، أفلام، مسلسلات…',
+ report:'الإبلاغ عن مشكلة',repP:'ما المشكلة في «{n}»؟',r_noplay:'لا تشتغل',r_freeze:'تتقطع أو الصورة سيئة',r_wrong:'قناة خاطئة أو صوت خاطئ',repThanks:'شكراً! سنقوم بفحصها.',repAgain:'أبلغت عنها اليوم — شكراً.',updT:'يوجد تحديث',updP:'النسخة {v} من التطبيق جاهزة.',updForce:'يرجى تحديث التطبيق لمواصلة المشاهدة.',updBtn:'حدّث الآن',updLater:'لاحقاً',updHow:'عند انتهاء التحميل، افتح الملف واضغط «تثبيت».',
  categories:'التصنيفات',epgNow:'الآن',epgNext:'التالي',skipIntro:'تخطي المقدمة ⏭',tracksT:'الصوت والترجمة',audioT:'الصوت',subT:'الترجمة',subOff:'إيقاف',audioN:'صوت',subN:'ترجمة',story:'القصة',cast:'الممثلون',director:'المخرج',creator:'من تأليف',trailer:'مشاهدة الإعلان',seasons:'{n} مواسم',hShort:'س',mShort:'د',renewBtn:'جدّد',renewSub:'جدّد الآن لتواصل المشاهدة بدون انقطاع.',renewToday:'ينتهي اشتراكك اليوم',ldPrep:'السيرفر يجهّز قائمتك…',lastUpd:'آخر تحديث للقنوات: {d}',updFail:'تعذر التحديث. قنواتك المحفوظة باقية.',allCats:'كل التصنيفات',findCat:'ابحث عن تصنيف…',all:'الكل',recent:'أضيف حديثاً',watched:'تمت مشاهدته',recentCh:'شوهدت مؤخراً',nChannels:'{n} قناة',loadMore:'عرض المزيد',noResults:'لا توجد نتائج',
  recentSearches:'عمليات البحث الأخيرة',clear:'مسح',typeToSearch:'ابحث في القنوات المباشرة والأفلام والمسلسلات.',
  episodes:'الحلقات',season:'الموسم {n}',episode:'الحلقة {n}',upNext:'التالي',moreCh:'قنوات أخرى',next:'التالي',retry:'إعادة المحاولة',liveBadge:'مباشر',
@@ -1134,8 +1137,8 @@ function renderSettings(){
 }
 /* sheets */
 let sheetCb=null;
-function openSheet(html){$('sheet').classList.remove('wide');$('sheet').innerHTML=html;$('modal').classList.remove('hidden')}
-function closeSheet(){$('modal').classList.add('hidden');sheetCb=null;$('sheet').querySelectorAll('iframe').forEach(f=>f.remove())}
+function openSheet(html){if($('modal').classList.contains('lock'))return;$('sheet').classList.remove('wide');$('sheet').innerHTML=html;$('modal').classList.remove('hidden')}
+function closeSheet(){if($('modal').classList.contains('lock'))return;$('modal').classList.add('hidden');sheetCb=null;$('sheet').querySelectorAll('iframe').forEach(f=>f.remove())}
 /* Trailer: YouTube inside the app, in a pop-up */
 function openTrailer(k){
  if(!/^[\w-]{6,20}$/.test(k))return;
@@ -1226,7 +1229,7 @@ function renderPlayerInfo(){
 }
 function msg(head,sub,withRetry){
  const m=$('pmsg');pbox.classList.toggle('msg',!!head);if(!head){m.classList.add('hidden');return}
- m.classList.remove('hidden');m.innerHTML=`<div><b>${esc(head)}</b><span class="meta">${esc(sub||'')}</span>${withRetry?`<br><button class="btn gold rt" onclick="retry()">${ic('refresh')}${t('retry')}</button>`:''}</div>`;
+ m.classList.remove('hidden');m.innerHTML=`<div><b>${esc(head)}</b><span class="meta">${esc(sub||'')}</span>${withRetry?`<br><button class="btn gold rt" onclick="retry()">${ic('refresh')}${t('retry')}</button><button class="btn rt" onclick="openReport()" aria-label="${esc(t('report'))}">${ic('flag')}</button>`:''}</div>`;
 }
 function stopVideo(){clearTimeout(pTimer);if(hls){hls.destroy();hls=null}if(mts){try{mts.destroy()}catch{}mts=null}video.pause();video.removeAttribute('src');video.load();clearTimeout(hideT)}
 /* The ways to try one stream, best first. IPTV panels give live channels as MPEG-TS (.ts), which browsers
@@ -1281,6 +1284,30 @@ function fail(){
   msg(t('streamErr'),'',1);showCtl();
 }
 function retry(){if(pItem)play(pItem.url)}
+/* "Not working" report: goes to the control panel, grouped per channel/film */
+function openReport(){
+ const x=pItem;if(!x)return;showCtl&&showCtl();
+ openSheet(`<h3>${ic('flag')} ${t('report')}</h3><p>${esc(t('repP',{n:title(x)}))}</p>${['noplay','freeze','wrong'].map(k=>`<button class="btn wide" style="margin-top:8px;justify-content:flex-start" onclick="sendReport('${k}')">${t('r_'+k)}</button>`).join('')}<button class="btn wide" style="margin-top:14px;opacity:.75" onclick="closeSheet()">${t('close')}</button>`);
+}
+async function sendReport(reason){
+ const x=pItem;closeSheet();if(!x)return;
+ const par=x.type==='episode'&&catalog[x.parent];
+ const r=await callApi('report.php',{device_id:deviceId(),token:acct&&!acct.demo?acct.token:'',kind:x.type,name:par?title(par)+' · '+(x.label||''):title(x),group:x.group||(par&&par.group)||'',url:x.url,reason}).catch(()=>null);
+ toast(r&&r.j&&r.j.again?t('repAgain'):t('repThanks'));
+}
+/* In-app update: the panel holds the newest APK; older apps are told and can download it */
+const nativeVer=()=>{try{return window.VioraNative&&VioraNative.version?String(VioraNative.version()):''}catch{return ''}};
+const verGt=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false};
+let updShown=0;
+function checkUpdate(){
+ const u=CFG&&CFG.update,v=nativeVer();if(!u||!v||!verGt(u.ver,v))return;
+ if(!u.force&&(updShown||store.get('updLater')===u.ver+'|'+new Date().toDateString()))return;
+ updShown=1;
+ openSheet(`<div class="upd"><div class="ui">${ic('dl')}</div><h3>${t('updT')}</h3><p>${esc(t(u.force?'updForce':'updP',{v:u.ver}))}</p>${u.notes?`<div class="un">${esc(u.notes)}</div>`:''}
+  <button class="btn gold wide" onclick="getUpdate()">${ic('dl')}${t('updBtn')}</button>${u.force?'':`<button class="btn wide" style="margin-top:8px" onclick="store.set('updLater','${esc(u.ver)}|'+new Date().toDateString());closeSheet()">${t('updLater')}</button>`}<p class="uh" id="updHow" hidden>${t('updHow')}</p></div>`);
+ if(u.force)$('modal').classList.add('lock');
+}
+function getUpdate(){$('updHow').hidden=false;location.href=API+'app.php?v='+encodeURIComponent(CFG.update.ver)}
 
 /* TV guide: what is on now and next (Xtream lines) */
 const epgMem={};
@@ -1371,7 +1398,7 @@ function fullscreen(){
 const APP_VERSION='3.1';
 let CFG=store.get('cfg',null);
 const appName=()=>(CFG&&CFG.app_name)||'VioraPlay';
-function platformName(){const u=navigator.userAgent;return /Android/i.test(u)?'android':/iPhone|iPad|iPod/i.test(u)?'ios':/Tizen|Web0S|webOS|SMART-TV|SmartTV/i.test(u)?'tv':'web'}
+function platformName(){const u=navigator.userAgent;if(NATIVE&&nativeVer())return 'app '+nativeVer();return /Android/i.test(u)?'android':/iPhone|iPad|iPod/i.test(u)?'ios':/Tizen|Web0S|webOS|SMART-TV|SmartTV/i.test(u)?'tv':'web'}
 function deviceName(){
  const u=navigator.userAgent;
  const b=/Edg\//.test(u)?'Edge':/SamsungBrowser/.test(u)?'Samsung Internet':/OPR\//.test(u)?'Opera':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Browser';
@@ -1402,7 +1429,7 @@ function paintLogin(){
 function applyConfig(c){
  const old=JSON.stringify(CFG&&CFG.local_channels||[]),oldAds=JSON.stringify(CFG&&CFG.ads||null),oldSl=JSON.stringify(CFG&&CFG.slider||null);
  CFG=c;store.set('cfg',c);
- paintBrand();paintLogin();paintBell();
+ paintBrand();paintLogin();paintBell();setTimeout(checkUpdate,1500);
  if(JSON.stringify(c.local_channels||[])!==old&&!$('app').classList.contains('hidden'))loadLive();
  if(JSON.stringify(c.slider||null)!==oldSl&&curScreen==='home'&&!$('app').classList.contains('hidden'))renderHome();
  if(JSON.stringify(c.ads||null)!==oldAds&&!$('app').classList.contains('hidden'))Ads.start();

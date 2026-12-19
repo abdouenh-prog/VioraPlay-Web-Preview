@@ -122,6 +122,7 @@ case 'stats':
     'today' => $cnt("SELECT COUNT(*) FROM devices d WHERE last_seen>?$od", [$now - 86400]),
     'expiring' => $cnt("SELECT COUNT(*) FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE d.status='active' AND $E>CAST(? AS INTEGER) AND $E<=CAST(? AS INTEGER)$od", [$now, $now + 7 * 86400]),
     'feedback' => $reseller ? 0 : $cnt('SELECT COUNT(*) FROM feedback WHERE is_read=0'),
+    'reports' => $reseller ? 0 : $cnt("SELECT COUNT(*) FROM reports WHERE status='open'"),
     'series' => $series,
     'soon' => ints(q("SELECT d.id,d.device_id,d.name,$E AS expires_at,c.code,c.name AS code_name FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE d.status='active' AND $E>CAST(? AS INTEGER)$od ORDER BY 4 LIMIT 6", [$now])->fetchAll()),
     'logs' => $reseller ? [] : ints(q('SELECT id,at,admin,action,detail FROM logs ORDER BY id DESC LIMIT 8')->fetchAll()),
@@ -229,7 +230,13 @@ case 'settings':
   elseif ($role !== 'super') { foreach (['tmdb_key', 'onesignal_key', 'fcm_sa'] as $k) $c[$k] = mask($c[$k]); }
   if ($role !== 'super') $c['trial']['api_key'] = mask($c['trial']['api_key']);
   if ($role === 'super' && $c['fcm_sa'] !== '') { $sa = json_decode($c['fcm_sa'], true); $c['fcm_sa'] = '•••• ' . ($sa['client_email'] ?? 'saved'); }
-  json_out(['ok' => true, 'settings' => $c, 'onesignal' => cfg()['onesignal_app_id'] !== '' && cfg()['onesignal_key'] !== '', 'fcm' => fcm_ready()]);
+  $apk = is_file(apk_path()) ? ['size' => filesize(apk_path()), 'at' => (int)setting('apk_at', '0'), 'dl' => (int)setting('apk_dl', '0')] : null;
+  // which app version each device runs (the Android app reports "app 1.4")
+  $vers = [];
+  foreach (q("SELECT platform, COUNT(*) AS n FROM devices WHERE platform LIKE 'app %' AND last_seen>? GROUP BY platform", [time() - 30 * 86400])->fetchAll() as $r) $vers[substr($r['platform'], 4)] = (int)$r['n'];
+  uksort($vers, function ($a, $b) { return version_compare($b, $a); });
+  json_out(['ok' => true, 'settings' => $c, 'onesignal' => cfg()['onesignal_app_id'] !== '' && cfg()['onesignal_key'] !== '', 'fcm' => fcm_ready(), 'apk' => $apk, 'app_versions' => $vers,
+    'backups' => $role === 'super' ? backup_list() : [], 'backup_at' => (int)setting('backup_at', '0')]);
 
 case 'settings_save':
   $skipped = 0;
@@ -315,7 +322,9 @@ case 'settings_save':
       if (in_array($k, ['default_url', 'privacy_url', 'purchase_url'], true) && !$url_ok($v)) fail('bad_url');
       if ($k === 'renew_link' && $v !== '' && !preg_match('/^\+?[\d\s()-]{6,20}$/', $v) && !$url_ok($v)) fail('bad_url');
       if ($k === 'renew_days') $v = (string)max(1, min(60, (int)$v));
-      if (in_array($k, ['allow_device_activation', 'show_demo', 'vpn_check', 'vpn_all', 'renew_on'], true)) $v = $v === '1' ? '1' : '0';
+      if ($k === 'apk_ver' && $v !== '' && !preg_match('/^\d{1,3}(\.\d{1,3}){0,3}$/', $v)) fail('bad_ver');
+      if ($k === 'apk_notes') $v = mb_substr($v, 0, 500);
+      if (in_array($k, ['allow_device_activation', 'show_demo', 'vpn_check', 'vpn_all', 'renew_on', 'apk_force'], true)) $v = $v === '1' ? '1' : '0';
       if (in_array($k, ['trial_days', 'act_limit', 'online_window'], true)) $v = (string)max(1, min(100000, (int)$v));
       if ($k === 'privacy_mode') $v = $v === 'url' ? 'url' : 'text';
       setting_set($k, $v);
@@ -502,6 +511,84 @@ case 'feedback_reply':
 
 case 'feedback_delete':
   need('feedback'); q('DELETE FROM feedback WHERE id=?', [(int)($b['id'] ?? 0)]); $log('feedback_delete', (string)(int)($b['id'] ?? 0)); json_out(['ok' => true]);
+
+/* ---------- "not working" reports from the app ---------- */
+case 'reports':
+  if ($reseller) fail('forbidden', 403);
+  $rows = ints(q("SELECT r.*, (SELECT COUNT(DISTINCT device_id) FROM report_by b WHERE b.report_id=r.id) AS devs FROM reports r ORDER BY (r.status='open') DESC, r.cnt DESC, r.last_at DESC LIMIT 500")->fetchAll());
+  if ($guest) foreach ($rows as &$r) $r['url'] = '';
+  json_out(['ok' => true, 'items' => $rows]);
+
+case 'report_fix':
+  need('feedback'); $id = (int)($b['id'] ?? 0);
+  q("UPDATE reports SET status='fixed', cnt=0, r_noplay=0, r_freeze=0, r_wrong=0 WHERE id=?", [$id]);
+  q('DELETE FROM report_by WHERE report_id=?', [$id]);
+  $log('report_fix', (string)q('SELECT name FROM reports WHERE id=?', [$id])->fetchColumn()); json_out(['ok' => true]);
+
+case 'report_delete':
+  need('feedback');
+  if (!empty($b['all'])) { q('DELETE FROM reports'); q('DELETE FROM report_by'); }
+  else { $id = (int)($b['id'] ?? 0); q('DELETE FROM reports WHERE id=?', [$id]); q('DELETE FROM report_by WHERE report_id=?', [$id]); }
+  json_out(['ok' => true]);
+
+/* ---------- the Android app file ---------- */
+case 'apk_upload':
+  need('settings');
+  $ver = trim((string)($_GET['ver'] ?? ''));
+  if (!preg_match('/^\d{1,3}(\.\d{1,3}){0,3}$/', $ver)) fail('bad_ver');
+  $dir = dirname(apk_path()); if (!is_dir($dir)) @mkdir($dir, 0770, true);
+  $tmp = $dir . '/upload.tmp';
+  $in = fopen('php://input', 'rb'); $out = fopen($tmp, 'wb'); $n = 0;
+  while (!feof($in)) { $chunk = (string)fread($in, 1 << 16); $n += strlen($chunk); if ($n > 200 * 1048576) { fclose($out); @unlink($tmp); fail('too_big'); } fwrite($out, $chunk); }
+  fclose($in); fclose($out);
+  $head = (string)file_get_contents($tmp, false, null, 0, 4);
+  $tail = (string)file_get_contents($tmp, false, null, max(0, $n - 300000));
+  if ($n < 10000 || $head !== "PK\x03\x04" || strpos($tail, 'AndroidManifest.xml') === false) { @unlink($tmp); fail('bad_apk'); }
+  rename($tmp, apk_path());
+  setting_set('apk_ver', $ver); setting_set('apk_at', (string)time()); setting_set('apk_dl', '0');
+  $log('apk_upload', $ver);
+  json_out(['ok' => true, 'size' => $n]);
+
+case 'apk_delete':
+  need('settings'); @unlink(apk_path()); setting_set('apk_ver', ''); $log('apk_delete'); json_out(['ok' => true]);
+
+/* ---------- backups (super only) ---------- */
+case 'backup_now':
+  need('security'); $f = backup_now('manual'); if (!$f) fail('backup_failed', 500);
+  setting_set('backup_at', (string)time()); $log('backup', $f); json_out(['ok' => true, 'name' => $f, 'items' => backup_list()]);
+
+case 'backup_get':
+  need('security');
+  $f = basename((string)($_GET['f'] ?? ''));
+  $path = backup_dir() . '/' . $f;
+  if (!preg_match('/^viora-[\w-]+\.sqlite\.gz$/', $f) || !is_file($path)) fail('not_found', 404);
+  header('Content-Type: application/gzip'); header('Content-Disposition: attachment; filename="' . $f . '"'); header('Content-Length: ' . filesize($path));
+  readfile($path); exit;
+
+case 'backup_delete':
+  need('security'); $f = basename((string)($b['name'] ?? ''));
+  if (preg_match('/^viora-[\w-]+\.sqlite\.gz$/', $f)) @unlink(backup_dir() . '/' . $f);
+  json_out(['ok' => true, 'items' => backup_list()]);
+
+case 'backup_restore':
+  need('security');
+  $f = basename((string)($_GET['f'] ?? ''));
+  $tmp = backup_dir() . '/restore.tmp';
+  if ($f !== '') { // one of the saved copies
+    if (!preg_match('/^viora-[\w-]+\.sqlite\.gz$/', $f) || !is_file(backup_dir() . '/' . $f)) fail('not_found', 404);
+    $raw = (string)file_get_contents(backup_dir() . '/' . $f);
+  } else $raw = (string)file_get_contents('php://input'); // a file from the computer
+  if (substr($raw, 0, 2) === "\x1f\x8b") $raw = (string)@gzdecode($raw);
+  if (substr($raw, 0, 16) !== "SQLite format 3\0") fail('bad_backup');
+  file_put_contents($tmp, $raw); unset($raw);
+  try {
+    $p = new PDO('sqlite:' . $tmp); $have = $p->query("SELECT name FROM sqlite_master WHERE type='table'")->fetchAll(PDO::FETCH_COLUMN); $p = null;
+    if (array_diff(['codes', 'devices', 'settings', 'admins'], $have)) throw new Exception('tables');
+  } catch (Throwable $e) { @unlink($tmp); fail('bad_backup'); }
+  backup_now('before-restore');
+  $log('backup_restore', $f ?: 'upload');
+  if (!@rename($tmp, DB_PATH)) { @unlink($tmp); fail('backup_failed', 500); }
+  json_out(['ok' => true]);
 
 /* ---------- history ---------- */
 case 'logs':

@@ -36,6 +36,11 @@ CREATE TABLE IF NOT EXISTS trials(id INTEGER PRIMARY KEY, device_id TEXT NOT NUL
 CREATE INDEX IF NOT EXISTS trials_dev ON trials(device_id);
 CREATE INDEX IF NOT EXISTS trials_ip ON trials(ip, at);
 CREATE TABLE IF NOT EXISTS tmdb_cache(k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY, k TEXT UNIQUE NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, grp TEXT, url TEXT,
+  cnt INTEGER NOT NULL DEFAULT 0, r_noplay INTEGER NOT NULL DEFAULT 0, r_freeze INTEGER NOT NULL DEFAULT 0, r_wrong INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'open', first_at INTEGER NOT NULL, last_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS report_by(report_id INTEGER NOT NULL, device_id TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS report_by_r ON report_by(report_id, device_id);
 SQL);
   migrate($pdo);
   return $pdo;
@@ -57,7 +62,7 @@ function migrate(PDO $pdo): void {
 
 /* Older PHP (<8.1) returns every SQLite value as a string: cast the numeric columns back. */
 function ints(array $rows): array {
-  $k = ['id','max_devices','used','expires_at','block_vpn','code_id','last_seen','activated_at','created_at','signed_in','ad_free','is_read','at','pushed','last_login','online','eff_expires','reply_at','converted'];
+  $k = ['id','max_devices','used','expires_at','block_vpn','code_id','last_seen','activated_at','created_at','signed_in','ad_free','is_read','at','pushed','last_login','online','eff_expires','reply_at','converted','cnt','r_noplay','r_freeze','r_wrong','first_at','last_at','devs','size'];
   foreach ($rows as &$r) foreach ($k as $c) if (isset($r[$c]) && is_numeric($r[$c])) $r[$c] = (int)$r[$c];
   return $rows;
 }
@@ -75,6 +80,7 @@ function defaults(): array {
     'default_url' => '', 'allow_device_activation' => '1', 'show_demo' => '1', 'trial_days' => '3',
     'renew_on' => '0', 'renew_days' => '5', 'renew_link' => '',
     'vpn_check' => VPN_CHECK ? '1' : '0', 'vpn_all' => '0', 'act_limit' => (string)ACTIVATE_LIMIT, 'ip_block' => '', 'online_window' => '300',
+    'apk_ver' => '', 'apk_notes' => '', 'apk_force' => '0',
     'tmdb_key' => '', 'onesignal_app_id' => '', 'onesignal_key' => '', 'fcm_sa' => '',
     'ads' => [
       'enabled' => 0, 'audience' => 'all', 'banner' => 1, 'interstitial' => 1,
@@ -239,6 +245,7 @@ function app_config(?array $device, ?array $code): array {
     'privacy' => $c['privacy_mode'] === 'url' ? ['url' => $c['privacy_url']] : ['text' => $c['privacy_text']],
     'show_demo' => $c['show_demo'] === '1', 'allow_device_activation' => $c['allow_device_activation'] === '1',
     'renew' => $c['renew_on'] === '1' && $c['renew_link'] !== '' ? ['days' => (int)$c['renew_days'], 'link' => $c['renew_link']] : null,
+    'update' => $c['apk_ver'] !== '' && is_file(apk_path()) ? ['ver' => $c['apk_ver'], 'notes' => $c['apk_notes'], 'force' => $c['apk_force'] === '1'] : null,
     'tmdb' => $c['tmdb_key'] !== '', 'onesignal_app_id' => $c['onesignal_app_id'],
     'local_channels' => array_values(array_map(function ($x) { $x['logo'] = img_proxy((string)($x['logo'] ?? '')); return $x; }, array_filter($c['local_channels'], function ($x) { return !empty($x['url']) && empty($x['off']); }))),
     'ads' => $showAds && $nets ? [
@@ -371,4 +378,37 @@ function fcm_send(array $to, string $title, string $body, string $image = '', st
 function m3u_fix_logos(string $text): string {
   if (!request_https()) return $text;
   return preg_replace_callback('/tvg-logo="(http:\/\/[^"]{1,900})"/i', function ($m) { return 'tvg-logo="' . htmlspecialchars(img_proxy(html_entity_decode($m[1])), ENT_QUOTES) . '"'; }, $text);
+}
+
+/* ---------- the Android app file (uploaded in the panel, served by app.php) ---------- */
+function apk_path(): string { return dirname(DB_PATH) . '/app/app.apk'; }
+
+/* ---------- backups: a copy of the database once a day (kept 20), and before a restore ---------- */
+function backup_dir(): string { $d = dirname(DB_PATH) . '/backups'; if (!is_dir($d)) @mkdir($d, 0770, true); return $d; }
+function backup_list(): array {
+  $out = [];
+  foreach (glob(backup_dir() . '/viora-*.sqlite.gz') ?: [] as $f) $out[] = ['name' => basename($f), 'size' => filesize($f), 'at' => filemtime($f)];
+  usort($out, function ($a, $b) { return strcmp($b['name'], $a['name']); });
+  return $out;
+}
+function backup_now(string $why = 'auto'): ?string {
+  $dir = backup_dir();
+  $tmp = $dir . '/viora-' . date('Ymd-His') . '-' . $why . '.sqlite';
+  @unlink($tmp);
+  try { db()->exec('VACUUM INTO ' . db()->quote($tmp)); } catch (Throwable $e) { if (!@copy(DB_PATH, $tmp)) return null; }
+  // caches and counters are not worth keeping
+  try { $p = new PDO('sqlite:' . $tmp); $p->exec('DELETE FROM tmdb_cache; DELETE FROM hits; DELETE FROM vpn_cache; VACUUM;'); $p = null; } catch (Throwable $e) {}
+  $gz = $tmp . '.gz';
+  $in = fopen($tmp, 'rb'); $out = gzopen($gz, 'wb6');
+  if (!$in || !$out) { @unlink($tmp); return null; }
+  while (!feof($in)) gzwrite($out, (string)fread($in, 1 << 16));
+  fclose($in); gzclose($out); @unlink($tmp);
+  foreach (array_slice(backup_list(), 20) as $old) @unlink($dir . '/' . $old['name']);
+  return basename($gz);
+}
+/** Called on app check-ins: makes the daily copy when the last one is older than a day. */
+function backup_maybe(): void {
+  if (time() - (int)setting('backup_at', '0') < 86400) return;
+  setting_set('backup_at', (string)time());
+  backup_now('auto');
 }
