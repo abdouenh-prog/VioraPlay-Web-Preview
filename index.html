@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
+<script>try{if(localStorage.getItem('vp_acct'))document.documentElement.classList.add('boot')}catch(e){}</script>
+<style>html.boot #login{display:none}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#071015">
@@ -70,6 +72,15 @@ svg.i{width:22px;height:22px;flex:none;display:block}
 .catbtn small{font-size:11px;opacity:.7;font-weight:700}.pill.on small{opacity:.8}
 .sheet.wide{width:min(760px,100%)}
 .cath{display:flex;align-items:center;justify-content:space-between;gap:10px}.cath h3{margin:0}
+.ytbox{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;margin-top:6px}.ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.skel{margin:4px 16px 0}.skel i{display:block;height:12px;border-radius:6px;margin:9px 0;background:linear-gradient(90deg,var(--panel2),#ffffff14,var(--panel2));background-size:200% 100%;animation:sk 1.2s linear infinite}@keyframes sk{to{background-position:-200% 0}}
+.stabs{margin:0 0 4px}
+.eps{display:flex;flex-direction:column;gap:12px;padding:4px 16px 24px}
+.epc{display:flex;gap:12px;align-items:flex-start;text-align:start;background:none;border:0;padding:0;color:var(--ink);font:inherit;cursor:pointer}
+.est{position:relative;flex:none;width:136px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:linear-gradient(140deg,var(--c1),var(--c2));background-size:cover;background-position:center;display:grid;place-items:center}
+.est>b{font-size:22px;font-weight:800;opacity:.85}.est .epl{position:absolute;right:6px;bottom:6px;width:26px;height:26px;border-radius:50%;background:#000a;display:grid;place-items:center}.est .epl svg{width:13px;height:13px}
+.est .bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff33}.est .bar i{display:block;height:100%;background:var(--acc)}
+.etx{min-width:0;flex:1}.etx b{display:block;font-size:14px;line-height:1.3}.etx small{color:var(--muted);font-size:12px}.etx p{margin:4px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .catgrid{display:flex;flex-wrap:wrap;gap:8px;max-height:58vh;overflow:auto;padding-bottom:4px}
 .catgrid button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
 .catgrid button small{font-size:11px;color:var(--muted);font-weight:700}
@@ -407,7 +418,6 @@ textarea.field{min-height:96px;font-family:ui-monospace,monospace;font-size:13px
    <video id="video" playsinline webkit-playsinline preload="auto"></video>
    <div id="pmsg" class="pmsg hidden"></div>
    <div id="psub" class="psub"></div>
-   <button id="pSkip" class="pskip hidden" onclick="skipIntro()"></button>
    <div id="pctl" class="pctl">
     <div class="ptop"><button class="pb" onclick="back()" aria-label="Back"><span class="flip" data-ic="back"></span></button><div class="pt" id="pTitle"></div>
      <button class="pb" id="pFav" onclick="toggleFav(favId(pItem))" aria-label="Favourite" data-ic="heart"></button><button class="pb hidden" id="pTracks" onclick="openTracks()" aria-label="Audio and subtitles" data-ic="cc"></button><button class="pb" onclick="pip()" aria-label="Picture in picture" data-ic="pip"></button></div>
@@ -700,7 +710,8 @@ function loadLive(){
   if(/\/series\//i.test(x.url)){
    const base=name.replace(/\s*[-–|:]?\s*S\d{1,2}\s*[ ._-]?\s*E\d{1,4}.*$/i,'').trim()||name,sid='s-'+hash(group+'|'+base).toString(36);
    const s=catalog[sid]||(catalog[sid]={id:sid,type:'series',en:base,genre:group,year:yr(name),poster:lg,url:x.url,episodes:[],pl:1});
-   const e={id:'e-'+hash(x.url).toString(36),type:'episode',n:s.episodes.length+1,parent:sid,label:name,url:x.url};
+   const se=name.match(/S(\d{1,2})\s*[ ._-]?\s*E(\d{1,4})/i);
+   const e={id:'e-'+hash(x.url).toString(36),type:'episode',n:s.episodes.length+1,s:se?+se[1]:1,e:se?+se[2]:s.episodes.length+1,parent:sid,label:name,url:x.url};
    s.episodes.push(e);catalog[e.id]=e;continue;
   }
   const c={id:'l-'+hash(x.url).toString(36),type:'live',name,group,url:x.url,logo:lg};
@@ -1066,6 +1077,16 @@ function renderSearch(){
   (ch.length?`<div class="sec"><h3>${t('channels')} · ${ch.length.toLocaleString()}</h3></div><div class="list">${ch.slice(0,60).map(x=>row(x)).join('')}</div>`:'')+
   (!ch.length&&!mv.length&&!se.length?`<div class="empty">${t('noResults')}</div>`:'');
 }
+function epSection(x){
+ if(!x.pl)return `<div class="sec"><h3>${t('episodes')} · ${esc(t('season',{n:1}))}</h3></div><div class="list" style="padding-bottom:20px">${x.episodes.map(e=>row(e)).join('')}</div>`;
+ const ss=curSeason(x),sn=x.selS,info=(x.sea&&x.sea[sn+S.lang])||[];
+ const eps=x.episodes.filter(e=>e.s===sn).sort((a,b)=>a.e-b.e);
+ return `<div class="sec"><h3>${t('episodes')}</h3></div>
+ ${ss.length>1?`<div class="pills stabs">${ss.map(n=>`<button class="pill ${n===sn?'on':''}" onclick="pickSeason(${n})">${esc(t('season',{n}))}</button>`).join('')}</div>`:''}
+ <div class="eps">${eps.map(e=>{const d=info.find(i=>i.n===e.e)||{},p=progOf(e.id);
+  return `<button class="epc" onclick="openItem('${e.id}')"><div class="est" style="${pal(x)}${d.still?`;background-image:url('${esc(d.still)}')`:''}">${d.still?'':`<b>${e.e}</b>`}<span class="epl">${ic('play',1)}</span>${p?`<div class="bar"><i style="width:${p*100}%"></i></div>`:''}</div>
+  <div class="etx"><b>${e.e}. ${esc(d.name||t('episode',{n:e.e}))}</b>${d.runtime?`<small>${d.runtime} ${t('mShort')}</small>`:''}${d.overview?`<p>${esc(d.overview)}</p>`:''}</div></button>`}).join('')}</div>`;
+}
 function renderDetails(){
  const x=cur;if(!x)return;tmdbFill(x);
  $('dFav').classList.toggle('on',isFav(x.id));$('dFav').innerHTML=ic('heart',isFav(x.id));
@@ -1079,11 +1100,11 @@ function renderDetails(){
  ${(m.genres||[]).length?`<div class="gtags">${m.genres.map(g=>`<span>${esc(g)}</span>`).join('')}</div>`:x.genre?`<div class="gtags"><span>${esc(gname(x.genre))}</span></div>`:''}
  <div class="btns"><button class="btn gold" style="flex:1" onclick="openPlayer(catalog['${target.id}'])">${ic('play',1)}${resume?t('resume')+' '+fmt(resume.t):t('play')}${x.type==='series'&&!target.label?' · '+esc(t('episode',{n:target.n})):''}</button>
  <button class="btn" onclick="toggleFav('${x.id}')">${ic(isFav(x.id)?'check':'plus')}${t(isFav(x.id)?'inList':'watchlist')}</button></div>
- ${m.trailer?`<button class="btn wide trl" onclick="openLink('https://www.youtube.com/watch?v=${esc(m.trailer)}')">${ic('play',1)}${t('trailer')}</button>`:''}</div>
- ${story?`<div class="sec"><h3>${t('story')}</h3></div><p class="desc">${esc(story)}</p>`:x.tm===undefined&&x.pl?`<p class="desc" style="opacity:.6">${t('loading')}</p>`:''}
+ ${m.trailer?`<button class="btn wide trl" onclick="openTrailer('${esc(m.trailer)}')">${ic('play',1)}${t('trailer')}</button>`:''}</div>
+ ${story?`<div class="sec"><h3>${t('story')}</h3></div><p class="desc">${esc(story)}</p>`:x.tm===undefined&&x.pl&&(CFG&&CFG.tmdb||x.type==='movie')?`<div class="sec"><h3>${t('story')}</h3></div><div class="skel"><i></i><i></i><i style="width:60%"></i></div>`:''}
  ${(m.director||[]).length?`<div class="sec"><h3>${t(x.type==='series'?'creator':'director')}</h3></div><div class="people">${m.director.map(person).join('')}</div>`:''}
  ${(m.cast||[]).length?`<div class="sec"><h3>${t('cast')}</h3></div><div class="people">${m.cast.map(person).join('')}</div>`:''}
- ${x.type==='series'?`<div class="sec"><h3>${t('episodes')}${x.pl?'':' · '+esc(t('season',{n:1}))}</h3></div><div class="list" style="padding-bottom:20px">${x.episodes.map(e=>row(e)).join('')}</div>`:'<div style="height:24px"></div>'}`;
+ ${x.type==='series'?epSection(x):'<div style="height:24px"></div>'}`;
 }
 
 /* ================= Settings ================= */
@@ -1114,7 +1135,14 @@ function renderSettings(){
 /* sheets */
 let sheetCb=null;
 function openSheet(html){$('sheet').classList.remove('wide');$('sheet').innerHTML=html;$('modal').classList.remove('hidden')}
-function closeSheet(){$('modal').classList.add('hidden');sheetCb=null}
+function closeSheet(){$('modal').classList.add('hidden');sheetCb=null;$('sheet').querySelectorAll('iframe').forEach(f=>f.remove())}
+/* Trailer: YouTube inside the app, in a pop-up */
+function openTrailer(k){
+ if(!/^[\w-]{6,20}$/.test(k))return;
+ openSheet(`<div class="cath"><h3>${t('trailer')}</h3><button class="ib" onclick="closeSheet()" aria-label="${t('close')}">${ic('x')}</button></div>
+  <div class="ytbox"><iframe src="https://www.youtube-nocookie.com/embed/${k}?autoplay=1&playsinline=1&rel=0&modestbranding=1" title="Trailer" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`);
+ $('sheet').classList.add('wide');
+}
 function choose(head,opts,curV,cb){sheetCb=cb;openSheet(`<h3>${head}</h3>${opts.map(([v,l],i)=>`<button class="opt ${v===curV?'on':''}" onclick="const f=sheetCb;closeSheet();f(${JSON.stringify(v).replace(/"/g,'&quot;')})">${esc(l)}${v===curV?ic('check'):''}</button>`).join('')}<button class="btn wide" style="margin-top:12px" onclick="closeSheet()">${t('cancel')}</button>`)}
 function chooseLang(){choose(t('language'),[['en','English'],['ar','العربية']],S.lang,v=>{S.lang=v;saveS();applyLang();refresh()})}
 function choosePlayer(){choose(t('player'),[['auto',t('pAuto')],['hls',t('pHls')],['native',t('pNative')]],S.player,v=>{S.player=v;saveS();refresh()})}
@@ -1177,7 +1205,7 @@ function openPlayer(x){
  startPlayer(x);
 }
 function startPlayer(x){
- pItem=x;pPool=poolFor(x);addHist(favId(x));
+ pItem=x;if(!(curScreen==='player'&&pPool.some(p=>p.id===x.id)))pPool=poolFor(x);addHist(favId(x)); // same list while zapping inside it
  if(curScreen==='player')renderPlayerInfo();else go('player');
  pbox.classList.toggle('live',x.type==='live');
  play(x.url);
@@ -1220,7 +1248,7 @@ function needMpegts(){
  return mtsLoad||(mtsLoad=new Promise(ok=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js';sc.onload=()=>ok(!!window.mpegts);sc.onerror=()=>{mtsLoad=null;ok(false)};document.head.appendChild(sc)}));
 }
 function play(url){
- stopVideo();errored=false;tracks=[];$('pTracks').classList.add('hidden');$('psub').innerHTML='';$('pSkip').classList.add('hidden');msg(t('loading'));showCtl();
+ stopVideo();errored=false;tracks=[];$('pTracks').classList.add('hidden');$('psub').innerHTML='';msg(t('loading'));showCtl();
  pTry=streamTries(url);pTryI=0;pSeq++;tryStream(pSeq);
 }
 async function tryStream(seq){
@@ -1284,10 +1312,6 @@ pbox.addEventListener('touchend',e=>{
  const i=pPool.findIndex(p=>p.id===pItem.id),n=pPool[(i+(dy<0?1:-1)+pPool.length)%pPool.length];
  toast(n.name);openPlayer(n);
 },{passive:true});
-
-/* Skip intro (series episodes): a button for the first minutes */
-function skipIntro(){video.currentTime=Math.min((video.duration||1e9)-5,video.currentTime+85);$('pSkip').classList.add('hidden')}
-video.addEventListener('timeupdate',()=>{const on=pItem&&pItem.type==='episode'&&video.currentTime>5&&video.currentTime<150&&!video.paused;const b=$('pSkip');if(on&&b.classList.contains('hidden'))b.textContent=t('skipIntro');b.classList.toggle('hidden',!on)});
 
 /* Audio language and subtitles (Android app: the native player lists them) */
 let tracks=[],subsOn=false;
@@ -1508,17 +1532,43 @@ window.onVioraAdClosed=()=>Ads.close();
 /* ================= TMDB details (poster, rating, overview) ================= */
 /* Movie & series details: TMDB first (story in the app's language, cast with photos, director, trailer);
    for a movie TMDB does not know, the IPTV provider's own info (Xtream lines). */
-async function tmdbFill(x){
+/* Details are kept on the phone (last 200), so a film opened before shows its story at once. */
+const TMC={m:store.get('tmc',{}),
+ get(k){return this.m[k]||null},
+ set(k,v){this.m[k]={...v,at:Date.now()};const ks=Object.keys(this.m);if(ks.length>200)ks.sort((a,b)=>this.m[a].at-this.m[b].at).slice(0,ks.length-200).forEach(k=>delete this.m[k]);store.set('tmc',this.m)}};
+const tmKey=x=>(x.type==='series'?'tv':'mv')+'|'+title(x)+'|'+(x.year||'')+'|'+S.lang;
+function tmApply(x,j){x.tm=j;if(!x.poster&&j.poster)x.poster=j.poster;if(!x.year&&j.year)x.year=j.year}
+async function tmdbFill(x,quiet){
  if(!x||!['movie','series'].includes(x.type)||!x.pl||x.tmLang===S.lang)return;
  x.tmLang=S.lang;
+ const c=TMC.get(tmKey(x));
+ if(c){if(c.found)tmApply(x,c);else x.tm=null;if(!quiet&&cur===x&&curScreen==='details')renderDetails();if(x.type==='series'&&c.found)seasonFill(x);return}
  let j=null;
  try{if(CFG&&CFG.tmdb){const r=await fetch(`${API}tmdb.php?type=${x.type==='series'?'tv':'movie'}&q=${encodeURIComponent(title(x))}&y=${x.year||''}&lang=${S.lang}`);j=await r.json()}}catch{}
  if((!j||!j.found)&&x.type==='movie'&&acct&&!acct.demo&&/\/movie\/[^/]+\/[^/]+\/\d+\.\w+(\?.*)?$/i.test(x.url)){
   try{const r=await callApi('xinfo.php',{token:acct.token,device_id:deviceId(),url:x.url});if(r.j&&r.j.found)j=r.j}catch{}
  }
- if(j&&j.found){x.tm=j;if(!x.poster&&j.poster)x.poster=j.poster;if(!x.year&&j.year)x.year=j.year;if(cur===x&&curScreen==='details')renderDetails()}
- else{x.tm=x.tm||null;if(cur===x&&curScreen==='details')renderDetails()}
+ if(j&&j.ok!==false)TMC.set(tmKey(x),j.found?j:{found:false});
+ if(j&&j.found)tmApply(x,j);else x.tm=x.tm||null;
+ if(cur===x&&curScreen==='details')renderDetails();
+ if(x.type==='series'&&j&&j.found)seasonFill(x);
 }
+/* Series: name, story and picture of each episode (TMDB seasons) */
+function curSeason(x){const ss=[...new Set(x.episodes.map(e=>e.s))].sort((a,b)=>a-b);if(!ss.includes(x.selS)){const w=x.episodes.find(e=>prog[e.id]);x.selS=w?w.s:ss[0]}return ss}
+async function seasonFill(x){
+ if(!x.tm||!x.tm.id||!CFG||!CFG.tmdb)return;
+ curSeason(x);const sn=x.selS;x.sea=x.sea||{};if(x.sea[sn+S.lang])return;
+ const k='sea|'+x.tm.id+'|'+sn+'|'+S.lang,c=TMC.get(k);
+ if(c){x.sea[sn+S.lang]=c.episodes||[];}
+ else{
+  x.sea[sn+S.lang]=[];
+  try{const r=await fetch(`${API}tmdb.php?type=tv&id=${x.tm.id}&season=${sn}&lang=${S.lang}`);const j=await r.json();if(j.ok){x.sea[sn+S.lang]=j.episodes||[];TMC.set(k,{episodes:(j.episodes||[])})}}catch{}
+ }
+ if(cur===x&&curScreen==='details')renderDetails();
+}
+function pickSeason(n){const x=cur;if(!x)return;x.selS=n;renderDetails();seasonFill(x)}
+// start fetching as soon as a poster is touched, before the details screen opens
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pc,.slide');if(!b)return;const m=(b.getAttribute('onclick')||'').match(/'([^']+)'/);const x=m&&catalog[m[1]];if(x)tmdbFill(x,1)},{passive:true});
 
 /* ================= Toast & boot ================= */
 function toast(s){const e=$('toast');e.textContent=s;e.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>e.style.display='none',2400)}
@@ -1526,6 +1576,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').classLi
 buildVod();applyTheme();applyLang();paintIcons();paintBrand();paintLogin();paintBell();
 $('devIdTxt').textContent=deviceId();
 // Reopen as it was left: the saved list, no new download. Only a missing list is fetched again.
+if(acct){$('login').classList.add('hidden');showLoad('','')}
+document.documentElement.classList.remove('boot');
 if(acct)loadSaved().then(async ok=>{
  if(ok||acct.demo){enterApp();if(!ok)syncPlaylist(true);return}
  loadUi=true;showLoad(t('ldConnect'),t('ldWait'));await syncPlaylist(true);enterApp();
