@@ -46,7 +46,7 @@ function migrate(PDO $pdo): void {
   $want = [
     'admins' => ['role' => "TEXT NOT NULL DEFAULT 'super'", 'email' => 'TEXT', 'status' => "TEXT NOT NULL DEFAULT 'active'", 'last_login' => 'INTEGER'],
     'codes' => ['created_by' => 'TEXT', 'ad_free' => 'INTEGER NOT NULL DEFAULT 0'],
-    'devices' => ['created_by' => 'TEXT', 'app_version' => 'TEXT', 'platform' => 'TEXT'],
+    'devices' => ['created_by' => 'TEXT', 'app_version' => 'TEXT', 'platform' => 'TEXT', 'fcm_token' => 'TEXT'],
     'feedback' => ['reply' => 'TEXT', 'reply_at' => 'INTEGER', 'reply_by' => 'TEXT'],
   ];
   foreach ($want as $table => $cols) {
@@ -75,7 +75,7 @@ function defaults(): array {
     'default_url' => '', 'allow_device_activation' => '1', 'show_demo' => '1', 'trial_days' => '3',
     'renew_on' => '0', 'renew_days' => '5', 'renew_link' => '',
     'vpn_check' => VPN_CHECK ? '1' : '0', 'vpn_all' => '0', 'act_limit' => (string)ACTIVATE_LIMIT, 'ip_block' => '', 'online_window' => '300',
-    'tmdb_key' => '', 'onesignal_app_id' => '', 'onesignal_key' => '',
+    'tmdb_key' => '', 'onesignal_app_id' => '', 'onesignal_key' => '', 'fcm_sa' => '',
     'ads' => [
       'enabled' => 0, 'audience' => 'all', 'banner' => 1, 'interstitial' => 1,
       'order' => ['admob', 'unity', 'applovin', 'facebook', 'house'],
@@ -328,6 +328,45 @@ function img_proxy(string $u): string {
   $base = 'https://' . ($_SERVER['HTTP_HOST'] ?? '') . rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/api/x.php')), '/') . '/img.php';
   return $base . '?u=' . rawurlencode($u) . '&s=' . img_sig($u);
 }
+/* ---------- Android push (Firebase Cloud Messaging, HTTP v1) ----------
+   The service-account key (Firebase → Project settings → Service accounts) stays on this server. */
+function fcm_ready(): bool { $sa = json_decode((string)cfg()['fcm_sa'], true); return is_array($sa) && !empty($sa['private_key']) && !empty($sa['client_email']) && !empty($sa['project_id']); }
+function fcm_access_token(array $sa): ?string {
+  $dir = dirname(DB_PATH); $cache = $dir . '/fcm.token';
+  $c = @json_decode((string)@file_get_contents($cache), true);
+  if (is_array($c) && ($c['exp'] ?? 0) > time() + 60 && ($c['who'] ?? '') === $sa['client_email']) return $c['token'];
+  $b64 = function ($s) { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); };
+  $now = time();
+  $head = $b64(json_encode(['alg' => 'RS256', 'typ' => 'JWT']));
+  $claim = $b64(json_encode(['iss' => $sa['client_email'], 'scope' => 'https://www.googleapis.com/auth/firebase.messaging', 'aud' => 'https://oauth2.googleapis.com/token', 'iat' => $now, 'exp' => $now + 3600]));
+  $sig = '';
+  if (!openssl_sign("$head.$claim", $sig, $sa['private_key'], 'sha256WithRSAEncryption')) return null;
+  $ch = curl_init('https://oauth2.googleapis.com/token');
+  curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_TIMEOUT => 10,
+    CURLOPT_POSTFIELDS => http_build_query(['grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion' => "$head.$claim." . $b64($sig)])]);
+  $r = json_decode((string)curl_exec($ch), true); curl_close($ch);
+  if (empty($r['access_token'])) return null;
+  @file_put_contents($cache, json_encode(['token' => $r['access_token'], 'exp' => $now + (int)($r['expires_in'] ?? 3600), 'who' => $sa['client_email']]));
+  @chmod($cache, 0600);
+  return $r['access_token'];
+}
+/** Sends one push. $to: ['topic' => 'all'] or ['token' => '…']. Returns true when Firebase accepted it. */
+function fcm_send(array $to, string $title, string $body, string $image = '', string $link = ''): bool {
+  $sa = json_decode((string)cfg()['fcm_sa'], true);
+  if (!is_array($sa) || empty($sa['project_id'])) return false;
+  $tok = fcm_access_token($sa);
+  if (!$tok) return false;
+  $n = ['title' => $title, 'body' => $body !== '' ? $body : $title];
+  if ($image) $n['image'] = $image;
+  $msg = $to + ['notification' => $n, 'android' => ['priority' => 'high', 'notification' => ['channel_id' => 'news', 'sound' => 'default']], 'data' => ['link' => $link]];
+  $ch = curl_init('https://fcm.googleapis.com/v1/projects/' . rawurlencode($sa['project_id']) . '/messages:send');
+  curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_TIMEOUT => 10, CURLOPT_POSTFIELDS => json_encode(['message' => $msg]),
+    CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $tok]]);
+  curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
+  if ($code === 404 && isset($to['token'])) q('UPDATE devices SET fcm_token=NULL WHERE fcm_token=?', [$to['token']]); // app removed
+  return $code >= 200 && $code < 300;
+}
+
 /** Rewrites the tvg-logo="http://…" pictures of an M3U text. */
 function m3u_fix_logos(string $text): string {
   if (!request_https()) return $text;

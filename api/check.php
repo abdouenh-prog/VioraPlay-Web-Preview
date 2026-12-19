@@ -15,6 +15,7 @@ $d = device_by_token($token, $devId);
 if (!$d) fail('signed_out', 401);
 [$ok, $err, $d, $code] = access_state($d);
 if (!$ok) fail($err, 403);
-q('UPDATE devices SET last_seen=?, ip=?, app_version=COALESCE(?, app_version) WHERE id=?', [time(), client_ip(), $ver ?: null, $d['id']]);
+$fcm = preg_match('/^[\w:\-]{20,400}$/', (string)($b['fcm'] ?? '')) ? (string)$b['fcm'] : null;
+q('UPDATE devices SET last_seen=?, ip=?, app_version=COALESCE(?, app_version), fcm_token=COALESCE(?, fcm_token) WHERE id=?', [time(), client_ip(), $ver ?: null, $fcm, $d['id']]);
 if ($ver !== '' && version_compare($ver, (string)cfg()['app_version'], '>')) setting_set('app_version', $ver);
 json_out(account_payload($d, $code) + ['config' => app_config($d, $code)]);

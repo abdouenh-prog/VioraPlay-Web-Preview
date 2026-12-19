@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "490266750906",
+    "project_id": "vioraplay-3b1b9",
+    "storage_bucket": "vioraplay-3b1b9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:490266750906:android:b30f72c7e92d3cf59af783",
+        "android_client_info": {
+          "package_name": "vioraplay.app.com"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyANmPEdsvwLdwH5PYTnltEOUvTAiLSV8kE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

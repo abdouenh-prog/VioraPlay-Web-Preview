@@ -760,7 +760,8 @@ async function syncPlaylist(quiet){
 /** Asks the server whether this device may still watch; signs out if the admin blocked or expired it. */
 async function checkAccount(){
  const real=acct&&!acct.demo;
- const r=await callApi('check.php',{token:real?acct.token:'',device_id:deviceId(),version:APP_VERSION,platform:platformName()});
+ let fcm='';try{if(window.VioraNative&&VioraNative.pushToken)fcm=VioraNative.pushToken()||''}catch{}
+ const r=await callApi('check.php',{token:real?acct.token:'',device_id:deviceId(),version:APP_VERSION,platform:platformName(),fcm});
  if(r.down||!r.j)return; // offline: keep using the saved list
  if(!r.j.ok){if(real&&[401,403].includes(r.status))revoked(r.j.error);return}
  const {config,guest,...a}=r.j;

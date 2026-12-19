@@ -225,10 +225,11 @@ case 'device_delete':
 case 'settings':
   if ($reseller) fail('forbidden', 403);
   $c = cfg();
-  if ($guest) { foreach (['tmdb_key', 'onesignal_key', 'default_url', 'ip_block'] as $k) $c[$k] = mask($c[$k]); $c['trial']['pool'] = array_map('mask', (array)$c['trial']['pool']); }
-  elseif ($role !== 'super') { foreach (['tmdb_key', 'onesignal_key'] as $k) $c[$k] = mask($c[$k]); }
+  if ($guest) { foreach (['tmdb_key', 'onesignal_key', 'fcm_sa', 'default_url', 'ip_block'] as $k) $c[$k] = mask($c[$k]); $c['trial']['pool'] = array_map('mask', (array)$c['trial']['pool']); }
+  elseif ($role !== 'super') { foreach (['tmdb_key', 'onesignal_key', 'fcm_sa'] as $k) $c[$k] = mask($c[$k]); }
   if ($role !== 'super') $c['trial']['api_key'] = mask($c['trial']['api_key']);
-  json_out(['ok' => true, 'settings' => $c, 'onesignal' => cfg()['onesignal_app_id'] !== '' && cfg()['onesignal_key'] !== '']);
+  if ($role === 'super' && $c['fcm_sa'] !== '') { $sa = json_decode($c['fcm_sa'], true); $c['fcm_sa'] = '•••• ' . ($sa['client_email'] ?? 'saved'); }
+  json_out(['ok' => true, 'settings' => $c, 'onesignal' => cfg()['onesignal_app_id'] !== '' && cfg()['onesignal_key'] !== '', 'fcm' => fcm_ready()]);
 
 case 'settings_save':
   $skipped = 0;
@@ -237,7 +238,14 @@ case 'settings_save':
   $def = defaults(); $changed = [];
   foreach ($in as $k => $v) {
     if (!array_key_exists($k, $def)) continue;
-    if (in_array($k, ['tmdb_key', 'onesignal_key', 'onesignal_app_id'], true)) { if ($role !== 'super') continue; if (strpos((string)$v, '••••') !== false) continue; }
+    if (in_array($k, ['tmdb_key', 'onesignal_key', 'onesignal_app_id', 'fcm_sa'], true)) { if ($role !== 'super') continue; if (strpos((string)$v, '••••') !== false) continue; }
+    if ($k === 'fcm_sa' && trim((string)$v) !== '') {
+      $sa = json_decode((string)$v, true);
+      if (!is_array($sa) || ($sa['type'] ?? '') !== 'service_account' || empty($sa['private_key']) || empty($sa['client_email']) || empty($sa['project_id'])) fail('bad_fcm');
+      setting_set('fcm_sa', json_encode(['type' => 'service_account', 'project_id' => $sa['project_id'], 'client_email' => $sa['client_email'], 'private_key' => $sa['private_key']]));
+      @unlink(dirname(DB_PATH) . '/fcm.token');
+      $changed[] = $k; continue;
+    }
     if ($k === 'ads') {
       if (!is_array($v)) continue;
       $ads = array_replace_recursive($def['ads'], $v);
@@ -372,7 +380,7 @@ case 'password': // kept for older panels
 /* ---------- notifications ---------- */
 case 'notifications':
   if ($reseller) fail('forbidden', 403);
-  json_out(['ok' => true, 'items' => ints(q('SELECT * FROM notifications ORDER BY id DESC LIMIT 200')->fetchAll()), 'onesignal' => cfg()['onesignal_app_id'] !== '' && cfg()['onesignal_key'] !== '']);
+  json_out(['ok' => true, 'items' => ints(q('SELECT * FROM notifications ORDER BY id DESC LIMIT 200')->fetchAll()), 'onesignal' => (cfg()['onesignal_app_id'] !== '' && cfg()['onesignal_key'] !== '') || fcm_ready()]);
 
 case 'notify_send':
   need('notify');
@@ -400,6 +408,17 @@ case 'notify_send':
     $res = json_decode((string)curl_exec($ch), true); $code = curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
     $pushed = $code >= 200 && $code < 300 && empty($res['errors']);
     if ($pushed) q('UPDATE notifications SET pushed=1 WHERE id=?', [$nid]);
+  }
+  // Android app (Firebase): everyone through the "all" topic, or the phones of one device / code
+  if (!empty($b['push']) && fcm_ready()) {
+    if ($target === 'all') $okp = fcm_send(['topic' => 'all'], $title, $body, $img, $link);
+    else {
+      $toks = $target === 'device' ? q('SELECT fcm_token FROM devices WHERE device_id=? AND fcm_token IS NOT NULL', [$tid])->fetchAll(PDO::FETCH_COLUMN)
+                                   : q('SELECT fcm_token FROM devices WHERE code_id=? AND fcm_token IS NOT NULL', [(int)$tid])->fetchAll(PDO::FETCH_COLUMN);
+      $okp = false; foreach (array_slice($toks, 0, 200) as $tk) $okp = fcm_send(['token' => $tk], $title, $body, $img, $link) || $okp;
+    }
+    $pushed = $pushed || $okp;
+    if ($okp) q('UPDATE notifications SET pushed=1 WHERE id=?', [$nid]);
   }
   $log('notify', $title . " → $target" . ($tid ? " $tid" : ''));
   json_out(['ok' => true, 'pushed' => $pushed]);

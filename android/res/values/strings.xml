@@ -2,5 +2,6 @@
 <resources>
     <string name="app_name">VioraPlay</string>
     <!-- The site the app opens. Everything you change on the site shows in the app at once. -->
+    <string name="channel_news">News &amp; offers</string>
     <string name="site_url">https://teleflow.site/</string>
 </resources>

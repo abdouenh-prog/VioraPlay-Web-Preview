@@ -456,6 +456,7 @@ en:{panel:'Control Panel',dash:'Dashboard',add:'Add Device',staff:'Staff',acts:'
  never:'never',justNow:'just now',mAgo:'{n} min ago',hAgo:'{n} h ago',dAgo:'{n} days ago',unlimited:'Unlimited',on:'On',
  e_net:'Cannot reach the server',e_server:'Server error',e_bad_login:'Wrong username or password',e_rate_limited:'Too many attempts — wait 15 minutes',e_csrf:'Session expired — reload the page',
  e_bad_setup_key:'Wrong setup key',e_setup_locked:'Setup is locked — change SETUP_KEY first',e_bad_username:'Username: 3–40 letters, digits, . _ -',e_weak_password:'Password must be at least 8 characters',
+ e_bad_fcm:'This is not a Firebase service-account key (JSON)',fcmT:'Android app notifications — Firebase service-account key',fcmD:'Firebase → Project settings → Service accounts → Generate new private key. Open the downloaded .json file, copy everything and paste it here. It stays on your server.',
  e_bad_code:'Code must be 5 or 6 digits',e_code_taken:'This code already exists',e_bad_device:'Device ID: 6–64 letters, digits or dashes',e_bad_url:'Enter a valid http(s) link',e_bad_xtream:'Fill in the Xtream server, username and password',
  e_device_taken:'This Device ID is already registered',e_no_free_code:'No free code found — try 6 digits',e_forbidden:'Your role cannot do this',e_account_disabled:'This account is disabled',e_bad_email:'Enter a valid email',
  e_username_taken:'This username is taken',e_cant_demote_self:'You cannot lower or disable your own account',e_cant_delete_self:'You cannot delete your own account',e_bad_password:'Current password is wrong',e_empty:'Fill in the title',e_device_unknown:'No device with this ID'},
@@ -523,6 +524,7 @@ ar:{panel:'لوحة التحكم',dash:'الرئيسية',add:'إضافة جها
  never:'أبداً',justNow:'الآن',mAgo:'منذ {n} دقيقة',hAgo:'منذ {n} ساعة',dAgo:'منذ {n} يوم',unlimited:'غير محدود',on:'مفعّل',
  e_net:'تعذر الوصول إلى الخادم',e_server:'خطأ في الخادم',e_bad_login:'اسم المستخدم أو كلمة المرور غير صحيحة',e_rate_limited:'محاولات كثيرة — انتظر 15 دقيقة',e_csrf:'انتهت الجلسة — أعد تحميل الصفحة',
  e_bad_setup_key:'مفتاح الإعداد غير صحيح',e_setup_locked:'الإعداد مقفل — غيّر SETUP_KEY أولاً',e_bad_username:'اسم المستخدم: 3–40 حرفاً أو رقماً أو . _ -',e_weak_password:'يجب أن تكون كلمة المرور 8 أحرف على الأقل',
+ e_bad_fcm:'هذا ليس مفتاح حساب خدمة Firebase (JSON)',fcmT:'إشعارات تطبيق أندرويد — مفتاح حساب الخدمة في Firebase',fcmD:'Firebase ← إعدادات المشروع ← Service accounts ← Generate new private key. افتح ملف ‎.json الذي يُحمَّل، انسخ كل محتواه والصقه هنا. يبقى في سيرفرك فقط.',
  e_bad_code:'يجب أن يتكون الكود من 5 أو 6 أرقام',e_code_taken:'هذا الكود موجود بالفعل',e_bad_device:'معرّف الجهاز: 6–64 حرفاً أو رقماً أو شرطة',e_bad_url:'أدخل رابطاً صحيحاً يبدأ بـ http',e_bad_xtream:'أدخل خادم Xtream واسم المستخدم وكلمة المرور',
  e_device_taken:'معرّف الجهاز هذا مسجل بالفعل',e_no_free_code:'لا يوجد كود متاح — جرّب 6 أرقام',e_forbidden:'دورك لا يسمح بهذا الإجراء',e_account_disabled:'هذا الحساب معطّل',e_bad_email:'أدخل بريداً إلكترونياً صحيحاً',
  e_username_taken:'اسم المستخدم مأخوذ',e_cant_demote_self:'لا يمكنك تخفيض دورك أو تعطيل حسابك',e_cant_delete_self:'لا يمكنك حذف حسابك',e_bad_password:'كلمة المرور الحالية غير صحيحة',e_empty:'اكتب العنوان',e_device_unknown:'لا يوجد جهاز بهذا المعرّف'}
@@ -886,7 +888,8 @@ function drawSettings(){
  if(s==='int'){const k=role()!=='super'?'disabled':'';h=`${k?`<div class="note info">${ic('lock')}<span>${t('superOnlyKey')}</span></div>`:''}
   ${sField('tmdb_key',t('tmdb'),t('tmdbD'),`autocomplete="off" ${k}`)}
   <div class="f2">${sField('onesignal_app_id',t('osApp'),'',`autocomplete="off" ${k}`)}${sField('onesignal_key',t('osKey'),'',`autocomplete="off" type="password" ${k}`)}</div><div class="hint">${t('osD')}</div>
-  ${saveRow(['tmdb_key','onesignal_app_id','onesignal_key'])}`}
+  <label class="l" for="st_fcm">${t('fcmT')}</label><textarea id="st_fcm" class="field" style="min-height:110px;font-family:monospace;font-size:12px" placeholder='{"type": "service_account", …}' oninput="setCache.fcm_sa=this.value" ${k} ${dis('settings')}>${esc(S_('fcm_sa'))}</textarea><div class="hint">${t('fcmD')}</div>
+  ${saveRow(['tmdb_key','onesignal_app_id','onesignal_key','fcm_sa'])}`}
  if(s==='sec')h=`${can('security')?'':`<div class="note info">${ic('lock')}<span>${t('superOnly')}</span></div>`}
   <div class="net"><div class="nh"><span class="lg" style="background:#3a2328;color:var(--bad)">${ic('phone')}</span><b>${t('signOutDevs')}<small class="sub" style="display:block;font-weight:400">${t('signOutDevsD')}</small></b><button class="btn sm bad" ${dis('security')} onclick="twoTap(this,signOutDevs)">${ic('logout')}${t('signOutDev')}</button></div></div>
   <div class="net"><div class="nh"><span class="lg" style="background:#3a2328;color:var(--bad)">${ic('users')}</span><b>${t('signOutStaff')}<small class="sub" style="display:block;font-weight:400">${t('signOutStaffD')}</small></b><button class="btn sm bad" ${dis('security')} onclick="twoTap(this,signOutStaff)">${ic('logout')}${t('signOutDev')}</button></div></div>

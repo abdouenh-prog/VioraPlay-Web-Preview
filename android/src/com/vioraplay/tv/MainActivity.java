@@ -2,6 +2,8 @@ package com.vioraplay.tv;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.net.Uri;
@@ -24,6 +26,8 @@ import android.widget.FrameLayout;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+
+import com.google.firebase.messaging.FirebaseMessaging;
 
 import androidx.media3.common.C;
 import androidx.media3.common.Format;
@@ -59,7 +63,7 @@ public class MainActivity extends Activity {
     private ExoPlayer player;
     private View fullView;
     private WebChromeClient.CustomViewCallback fullCallback;
-    private String home;
+    private String home, pendingLink;
     private boolean sentMeta, nativeFull;
     private float vw = 16, vh = 9;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -102,7 +106,7 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/1.2");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/1.3");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
@@ -131,6 +135,9 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageFinished(WebView view, String url) { openPendingLink(); }
+
+            @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 stopVideo(); // a reload: the page starts without video
             }
@@ -152,9 +159,38 @@ public class MainActivity extends Activity {
             public void onHideCustomView() { leaveFull(); }
         });
 
+        pendingLink = getIntent().getStringExtra("link");
         if (saved != null) web.restoreState(saved);
         else web.loadUrl(home);
         ui.post(ticker);
+        setupPush();
+    }
+
+    /* ---------------- push notifications (Firebase) ---------------- */
+
+    private void setupPush() {
+        PushService.makeChannel(this);
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7);
+        try {
+            FirebaseMessaging.getInstance().subscribeToTopic("all"); // messages for everyone
+            FirebaseMessaging.getInstance().getToken().addOnSuccessListener(t ->
+                    getSharedPreferences("push", MODE_PRIVATE).edit().putString("token", t).apply()); // messages for this phone
+        } catch (Exception e) { /* no Google services on this device */ }
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        pendingLink = i.getStringExtra("link");
+        openPendingLink();
+    }
+
+    /** A notification with a link: open it once the page is there. */
+    private void openPendingLink() {
+        if (pendingLink == null || pendingLink.isEmpty() || web == null) return;
+        String l = pendingLink; pendingLink = null;
+        js("window.openLink&&openLink(" + JSONObject.quote(l) + ")");
     }
 
     /* ---------------- native player ---------------- */
@@ -312,7 +348,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void full(final boolean on) { ui.post(new Runnable() { @Override public void run() { setFull(on); } }); }
         @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
         @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
-        @JavascriptInterface public String version() { return "1.2"; }
+        @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
+        @JavascriptInterface public String version() { return "1.3"; }
     }
 
     /* ---------------- window ---------------- */
