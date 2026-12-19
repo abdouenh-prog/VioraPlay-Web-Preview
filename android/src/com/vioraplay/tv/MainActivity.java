@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/1.7");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/1.8");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
@@ -427,7 +427,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
         @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
-        @JavascriptInterface public String version() { return "1.7"; }
+        @JavascriptInterface public String version() { return "1.8"; }
     }
 
     /* ---------------- window ---------------- */
@@ -582,7 +582,11 @@ public class MainActivity extends Activity {
         splashRetry.setVisibility(View.VISIBLE);
         String msg;
         if (why.equals("slow")) msg = "The connection is slow.\nالاتصال بطيء.";
-        else if (why.startsWith("ssl")) msg = "Secure connection refused. If a VPN or a protection app is on, turn it off and retry.\nتم رفض الاتصال الآمن. إذا كان VPN أو تطبيق حماية مفعّلاً، أوقفه ثم أعد المحاولة.";
+        else if (why.startsWith("ssl") && why.contains(" by ") && !why.contains("SSL.com") && !why.contains("SSL Corporation")) {
+            // someone between the phone and the site (usually the mobile operator's filter) answered instead of the site
+            String org = why.substring(why.lastIndexOf(" / ") + 3).trim();
+            msg = "Your internet provider (" + org + ") is filtering the connection to the site. Try on Wi-Fi.\nمزوّد الإنترنت (" + org + ") يفلتر الاتصال بالموقع. جرّب على شبكة Wi-Fi.";
+        } else if (why.startsWith("ssl")) msg = "Secure connection refused. If a VPN or a protection app is on, turn it off and retry.\nتم رفض الاتصال الآمن. إذا كان VPN أو تطبيق حماية مفعّلاً، أوقفه ثم أعد المحاولة.";
         else if (why.startsWith("server")) msg = "The server is not answering.\nالسيرفر لا يستجيب.";
         else msg = "No internet connection.\nلا يوجد اتصال بالإنترنت.";
         String wv = "";
