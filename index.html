@@ -544,7 +544,7 @@ actTitle:'Enter your activation code to start watching',activate:'Activate',conn
  server:'Channel server',refresh:'Refresh channels',importT:'Import your own playlist',importD:'Load an M3U from a link, a file, or pasted text. It replaces the server channels until you switch back.',
  loadUrl:'Load from URL',upload:'Upload .m3u file',usePasted:'Use pasted playlist',useServer:'Use server channels again',
  data:'Data',clearHist:'Clear watch history',legal:'Legal & contact',privacy:'Privacy policy',about:'About us',contact:'Contact us',
- privacyT:'VioraPlay keeps your favourites, watch history and settings only on this device. Nothing is sent to our servers in this preview.',
+ privacyT:'VioraPlay keeps your favourites, watch history and settings on this device. To activate your subscription we keep your device ID, activation code and app version on our server. We do not sell or share your data.',
  aboutT:'VioraPlay is a player for your own IPTV playlists: live TV, movies and series in one place. VioraPlay does not host or sell any channels.',
  contactT:'Support is available every day. Contact details will be added before release.',
  enterCode:'Enter a 5 or 6 digit activation code',activated:'Activated — {n} channels loaded',activatedOff:'Activated — channel server unreachable, showing {w} channels',
@@ -585,7 +585,7 @@ actTitle:'أدخل كود التفعيل لبدء المشاهدة',activate:'ت
  server:'خادم القنوات',refresh:'تحديث القنوات',importT:'استيراد قائمة خاصة',importD:'حمّل قائمة M3U من رابط أو ملف أو نص ملصق. ستحل محل قنوات الخادم حتى تعود إليها.',
  loadUrl:'تحميل من رابط',upload:'رفع ملف ‎.m3u',usePasted:'استخدام القائمة الملصقة',useServer:'العودة لقنوات الخادم',
  data:'البيانات',clearHist:'مسح سجل المشاهدة',legal:'قانوني وتواصل',privacy:'سياسة الخصوصية',about:'من نحن',contact:'اتصل بنا',
- privacyT:'يحتفظ VioraPlay بالمفضلة وسجل المشاهدة والإعدادات على هذا الجهاز فقط. لا يُرسل أي شيء إلى خوادمنا في هذه المعاينة.',
+ privacyT:'يحتفظ VioraPlay بالمفضلة وسجل المشاهدة والإعدادات على جهازك. لتفعيل اشتراكك نحتفظ على خادمنا بمعرّف الجهاز وكود التفعيل وإصدار التطبيق. لا نبيع بياناتك ولا نشاركها مع أحد.',
  aboutT:'VioraPlay مشغل لقوائم IPTV الخاصة بك: بث مباشر وأفلام ومسلسلات في مكان واحد. لا يستضيف VioraPlay أي قنوات ولا يبيعها.',
  contactT:'الدعم متاح كل يوم. ستُضاف بيانات التواصل قبل الإطلاق.',
  enterCode:'أدخل كود تفعيل من 5 أو 6 أرقام',activated:'تم التفعيل — تم تحميل {n} قناة',activatedOff:'تم التفعيل — تعذر الوصول للخادم، تُعرض القنوات {w}',
@@ -1169,9 +1169,12 @@ function choose(head,opts,curV,cb){sheetCb=cb;openSheet(`<h3>${head}</h3>${opts.
 function chooseLang(){choose(t('language'),[['en','English'],['ar','العربية']],S.lang,v=>{S.lang=v;saveS();applyLang();refresh()})}
 function choosePlayer(){choose(t('player'),[['auto',t('pAuto')],['hls',t('pHls')],['native',t('pNative')]],S.player,v=>{S.player=v;saveS();refresh()})}
 function info(h,b){
- if(h==='privacy'&&CFG&&CFG.privacy){if(CFG.privacy.url)return openLink(CFG.privacy.url);if(CFG.privacy.text)b=null}
- const sup=(CFG&&CFG.support)||(acct&&acct.support);if(h==='contact'&&/^https?:\/\//i.test(sup||''))return openLink(sup);
- const txt=h==='contact'&&sup?sup:h==='privacy'&&!b?CFG.privacy.text:t(b);openSheet(`<h3>${t(h)}</h3><p style="white-space:pre-line">${esc(txt)}</p><button class="btn gold wide" style="margin-top:12px" onclick="closeSheet()">OK</button>`)}
+ if(h==='privacy'&&CFG&&CFG.privacy&&CFG.privacy.url)return openLink(CFG.privacy.url);
+ const sup=(CFG&&CFG.support)||(acct&&acct.support)||'',link=/^(https?:|mailto:|tel:)/i.test(sup);
+ const own=CFG?(h==='privacy'?CFG.privacy&&CFG.privacy.text:h==='about'?CFG.about:h==='contact'?CFG.contact:''):'';
+ if(h==='contact'&&!own&&link)return openLink(sup);
+ const txt=own||(h==='contact'&&sup?sup:t(b));
+ openSheet(`<h3>${t(h)}</h3><p style="white-space:pre-line;max-height:55vh;overflow:auto">${esc(txt)}</p>${h==='contact'&&own&&link?`<button class="btn gold wide" style="margin-top:12px" onclick="closeSheet();openLink(${esc(JSON.stringify(sup))})">${ic('headset')}${t('contact')}</button><button class="btn wide" style="margin-top:8px" onclick="closeSheet()">OK</button>`:`<button class="btn gold wide" style="margin-top:12px" onclick="closeSheet()">OK</button>`}`)}
 function toggleParental(){
  const setting=!S.parental;
  openSheet(`<h3>${t(setting?'setPin':'enterPin')}</h3><input id="pin" class="field" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="text-align:center;font-size:24px;letter-spacing:10px">
