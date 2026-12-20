@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/1.8");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/1.9");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
@@ -217,6 +217,7 @@ public class MainActivity extends Activity {
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 if (!pageShown) pageFailed = false;
                 stopVideo(); // a reload: the page starts without video
+                setMini(false);
             }
         });
 
@@ -283,8 +284,14 @@ public class MainActivity extends Activity {
         DefaultExtractorsFactory ex = new DefaultExtractorsFactory()
                 .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES | DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS);
         DefaultRenderersFactory rf = new DefaultRenderersFactory(this).setEnableDecoderFallback(true);
+        // Start after 1 s of video instead of 2.5 s (and 2 s after a stall): channels open faster.
+        androidx.media3.exoplayer.DefaultLoadControl lc = new androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                .setBufferDurationsMs(15000, 50000, 1000, 2000)
+                .setPrioritizeTimeOverSizeThresholds(true)
+                .build();
         player = new ExoPlayer.Builder(this, rf)
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(this, ex).setDataSourceFactory(http))
+                .setLoadControl(lc)
                 .build();
         player.setVideoSurfaceView(surface);
         player.addListener(new Player.Listener() {
@@ -315,6 +322,7 @@ public class MainActivity extends Activity {
         js("window.__vpCue&&__vpCue('')");
         MediaItem.Builder b = new MediaItem.Builder().setUri(Uri.parse(url));
         if (url.matches("(?i).*\\.m3u8?(\\?.*)?$")) b.setMimeType(MimeTypes.APPLICATION_M3U8);
+        else if (url.matches("(?i).*\\.ts(\\?.*)?$")) b.setMimeType(MimeTypes.VIDEO_MP2T); // no guessing of the format: starts sooner
         player.setMediaItem(b.build(), startSec > 0 ? (long) (startSec * 1000) : C.TIME_UNSET);
         player.prepare();
         player.setPlayWhenReady(true);
@@ -405,6 +413,19 @@ public class MainActivity extends Activity {
         surface.setLayoutParams(new FrameLayout.LayoutParams(w, h, Gravity.CENTER));
     }
 
+    /** Mini player: the video is drawn above the page in a small box; a tap on it opens the player again. */
+    private void setMini(boolean on) {
+        if (on) {
+            videoBox.bringToFront();
+            videoBox.setOnClickListener(v -> js("window.expandMini&&expandMini()"));
+        } else {
+            videoBox.setOnClickListener(null);
+            videoBox.setClickable(false);
+            web.bringToFront();
+            if (splash != null) splash.bringToFront();
+        }
+    }
+
     private void setFull(boolean on) {
         nativeFull = on;
         if (on) { setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); hideBars(); }
@@ -423,11 +444,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void seek(final double sec) { ui.post(new Runnable() { @Override public void run() { if (player != null) player.seekTo((long) (sec * 1000)); } }); }
         @JavascriptInterface public void mute(final boolean m) { ui.post(new Runnable() { @Override public void run() { if (player != null) player.setVolume(m ? 0f : 1f); } }); }
         @JavascriptInterface public void rect(final float x, final float y, final float w, final float h) { ui.post(new Runnable() { @Override public void run() { place(x, y, w, h); } }); }
+        @JavascriptInterface public void mini(final boolean on) { ui.post(new Runnable() { @Override public void run() { setMini(on); } }); }
         @JavascriptInterface public void full(final boolean on) { ui.post(new Runnable() { @Override public void run() { setFull(on); } }); }
         @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
         @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
-        @JavascriptInterface public String version() { return "1.8"; }
+        @JavascriptInterface public String version() { return "1.9"; }
     }
 
     /* ---------------- window ---------------- */

@@ -206,6 +206,14 @@ svg.i{width:22px;height:22px;flex:none;display:block}
 #player .pbox{position:sticky;top:0;z-index:6;box-shadow:0 10px 30px #000a}
 #player .pinfo{padding-top:14px}
 /* Android app: the video plays natively under a transparent box; the list scrolls in its own area below it */
+.mini{position:fixed;left:50%;transform:translateX(-50%);width:min(464px,calc(100% - 20px));bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;display:flex;align-items:center;gap:10px;padding:6px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);box-shadow:0 12px 34px #000a;animation:miniIn .22s ease-out}
+.mini.withnav{bottom:calc(84px + env(safe-area-inset-bottom))}
+@keyframes miniIn{from{opacity:0;transform:translate(-50%,24px)}}
+.mini .mv{flex:none;width:136px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;cursor:pointer}
+.mini .mv video{width:100%;height:100%;object-fit:contain;display:block}
+.mini .mt{flex:1;min-width:0;cursor:pointer}.mini .mt b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini .mt small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .pb{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer}.mini .pb svg{width:22px;height:22px}
+@media(min-width:900px){.mini.withnav{bottom:calc(14px + env(safe-area-inset-bottom))}}
 html.natp,html.natp body{background:transparent!important;overflow:hidden}
 html.natp .pbox{background:transparent}html.natp #video{display:none}
 html.natp #player .pscroll{height:calc(100vh - var(--pbb,56.25vw));overflow-y:auto;background:var(--bg);overscroll-behavior:contain}
@@ -451,6 +459,7 @@ textarea.field{min-height:96px;font-family:ui-monospace,monospace;font-size:13px
   <div id="setBody"></div>
  </main>
 
+ <div id="mini" class="mini hidden" role="region" aria-label="Mini player"><div id="mv" class="mv" onclick="expandMini()"></div><div class="mt" onclick="expandMini()"><b id="miniT"></b><small id="miniS"></small></div><button class="pb" id="miniP" onclick="togglePlay()" aria-label="Play or pause" data-icf="pause"></button><button class="pb" onclick="closeMini()" aria-label="Close" data-ic="x"></button></div>
  <nav class="nav" id="nav">
   <button data-s="home" onclick="go('home',1)"><span data-ic="home"></span><span data-i="home">Home</span></button>
   <button data-s="live" onclick="go('live',1)"><span data-ic="live"></span><span data-i="navLive">Live TV</span></button>
@@ -883,7 +892,7 @@ function go(id,tab){
  setScreen(id);
 }
 const scrollMem={};
-function back(){const id=stack.pop()||'home';setScreen(id,scrollMem[id]||0)}
+function back(){if(curScreen==='player'&&canMini()){minimize();return}const id=stack.pop()||'home';setScreen(id,scrollMem[id]||0)}
 /* Android app: the phone's back button asks the page first. true = handled here, false = leave the app. */
 function appBack(){
  if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return true}
@@ -896,14 +905,14 @@ function appBack(){
 }
 function setScreen(id,y){
  scrollMem[curScreen]=window.scrollY;
- if(curScreen==='player'&&id!=='player')stopVideo();
+ if(curScreen==='player'&&id!=='player'&&!mini)stopVideo();
  curScreen=id;
  document.querySelectorAll('#app>main').forEach(m=>m.classList.toggle('hidden',m.id!==id));
  const tab=TABS.includes(id)?id:null;
  if(tab)document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===tab));
  $('app').classList.toggle('playing',id==='player');
  if(NATIVE){document.documentElement.classList.toggle('natp',id==='player');if(id!=='player'&&document.documentElement.classList.contains('nfs')){document.documentElement.classList.remove('nfs');window.VioraNative.full(false)}requestAnimationFrame(placeVideo)}
- refresh();window.scrollTo(0,y||0);requestAnimationFrame(()=>window.scrollTo(0,y||0));
+ miniPos();refresh();window.scrollTo(0,y||0);requestAnimationFrame(()=>window.scrollTo(0,y||0));
  if(id==='search')setTimeout(()=>$('searchQ').focus(),60);
 }
 function refresh(){
@@ -1199,6 +1208,7 @@ function nativeVideo(){
 }
 /** Tells the app where the video box is, and sizes the list area below it. */
 function placeVideo(){
+ if(NATIVE&&mini){const r=$('mv').getBoundingClientRect();if(r.width)window.VioraNative.rect(r.left,r.top,r.width,r.height);return}
  if(!NATIVE||curScreen!=='player')return;
  const r=$('pbox').getBoundingClientRect();
  document.documentElement.style.setProperty('--pbb',Math.max(0,r.bottom)+'px');
@@ -1218,6 +1228,7 @@ function openPlayer(x){
  startPlayer(x);
 }
 function startPlayer(x){
+ if(mini)unMini();
  pItem=x;if(!(curScreen==='player'&&pPool.some(p=>p.id===x.id)))pPool=poolFor(x);addHist(favId(x)); // same list while zapping inside it
  if(curScreen==='player')renderPlayerInfo();else go('player');
  pbox.classList.toggle('live',x.type==='live');
@@ -1339,16 +1350,53 @@ async function loadEpg(x){
  const items=r.j&&r.j.ok?r.j.items:[];epgMem[x.id]={at:Date.now(),items};show(items);
 }
 
-/* Change channel by swiping up or down on the video */
+/* Gestures on the video: drag down = mini player (keeps playing while you browse);
+   live channels: swipe up = next channel, swipe left/right = next/previous channel */
 let swY=null,swX=0;
-pbox.addEventListener('touchstart',e=>{if(e.touches.length===1){swY=e.touches[0].clientY;swX=e.touches[0].clientX}},{passive:true});
+const isFull=()=>!!document.fullscreenElement||document.documentElement.classList.contains('nfs');
+pbox.addEventListener('touchstart',e=>{if(e.touches.length===1&&!e.target.closest('input,button')){swY=e.touches[0].clientY;swX=e.touches[0].clientX}else swY=null},{passive:true});
+pbox.addEventListener('touchmove',e=>{if(swY==null||NATIVE||isFull())return;const dy=e.touches[0].clientY-swY;if(dy>0&&dy>Math.abs(e.touches[0].clientX-swX))pbox.style.transform=`translateY(${Math.min(dy,160)*.6}px) scale(${1-Math.min(dy,160)/900})`},{passive:true});
 pbox.addEventListener('touchend',e=>{
- if(swY==null||!pItem||pItem.type!=='live'||pPool.length<2)return;
+ pbox.style.transform='';
+ if(swY==null||!pItem)return;
  const t0=e.changedTouches[0],dy=t0.clientY-swY,dx=t0.clientX-swX;swY=null;
- if(Math.abs(dy)<60||Math.abs(dx)>Math.abs(dy))return;
- const i=pPool.findIndex(p=>p.id===pItem.id),n=pPool[(i+(dy<0?1:-1)+pPool.length)%pPool.length];
+ if(dy>80&&dy>Math.abs(dx)&&!isFull()&&canMini()){minimize();return}
+ if(pItem.type!=='live'||pPool.length<2)return;
+ let step=0;
+ if(dy<-60&&-dy>Math.abs(dx))step=1;
+ else if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy))step=(dx<0)!==(document.dir==='rtl')?1:-1;
+ if(!step)return;
+ const i=pPool.findIndex(p=>p.id===pItem.id),n=pPool[(i+step+pPool.length)%pPool.length];
  toast(n.name);openPlayer(n);
 },{passive:true});
+
+/* Mini player (like YouTube): the video goes to a small window at the bottom and keeps playing */
+let mini=false;
+const canMini=()=>!!(pItem&&video.getAttribute('src')&&(!NATIVE||window.VioraNative.mini));
+function miniPos(){$('mini').classList.toggle('withnav',TABS.includes(curScreen));if(mini)requestAnimationFrame(placeVideo)}
+function minimize(){
+ if(!canMini())return;
+ mini=true;clearTimeout(hideT);
+ $('miniT').textContent=title(pItem);$('miniS').textContent=pItem.type==='live'?pItem.group:pItem.type==='episode'&&catalog[pItem.parent]?title(catalog[pItem.parent]):(pItem.year||'');
+ $('miniP').innerHTML=ic(video.paused?'play':'pause',1);
+ $('mini').classList.remove('hidden');
+ if(NATIVE)window.VioraNative.mini(true);else $('mv').appendChild($('video'));
+ const id=stack.pop()||'home';setScreen(id,scrollMem[id]||0);
+ setTimeout(placeVideo,60);setTimeout(placeVideo,300);
+}
+/** the video goes back to the player box */
+function unMini(){
+ if(!mini)return;mini=false;$('mini').classList.add('hidden');
+ if(NATIVE)window.VioraNative.mini(false);else pbox.insertBefore($('video'),pbox.firstChild);
+}
+function expandMini(){
+ if(!mini)return;unMini();
+ go('player');pbox.classList.toggle('live',pItem.type==='live');showCtl();
+ if(!video.paused)msg('');
+ requestAnimationFrame(placeVideo);setTimeout(placeVideo,250);
+}
+function closeMini(){unMini();stopVideo()}
+window.expandMini=expandMini;
 
 /* Audio language and subtitles (Android app: the native player lists them) */
 let tracks=[],subsOn=false;
@@ -1376,8 +1424,8 @@ video.addEventListener('playing',()=>{clearTimeout(pTimer);msg('');showCtl()});
 video.addEventListener('waiting',()=>msg(t('buffering')));
 video.addEventListener('canplay',()=>{if(!errored&&!video.paused&&$('pmsg').innerText.trim()===t('buffering'))msg('')});
 video.addEventListener('timeupdate',()=>{if(!errored&&!video.paused&&video.readyState>=3&&pbox.classList.contains('msg')&&/^(Buffering|Loading|جارٍ)/.test($('pmsg').innerText.trim()))msg('')});
-video.addEventListener('play',()=>$('pPlay').innerHTML=ic('pause',1));
-video.addEventListener('pause',()=>{$('pPlay').innerHTML=ic('play',1);showCtl()});
+video.addEventListener('play',()=>{$('pPlay').innerHTML=ic('pause',1);$('miniP').innerHTML=ic('pause',1)});
+video.addEventListener('pause',()=>{$('pPlay').innerHTML=ic('play',1);$('miniP').innerHTML=ic('play',1);if(!mini)showCtl()});
 video.addEventListener('error',()=>{if(video.getAttribute('src')&&!hls&&!mts)nextTry(pSeq)});
 video.addEventListener('loadedmetadata',()=>{
  const p=pItem&&prog[pItem.id];
