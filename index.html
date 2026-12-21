@@ -4,7 +4,7 @@
 <script>try{if(localStorage.getItem('vp_acct'))document.documentElement.classList.add('boot')}catch(e){}</script>
 <style>html.boot #login{display:none}</style>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#071015">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -39,7 +39,7 @@
 :root[data-th=sports]{--bg:#061019;--panel:#0d1a26;--panel2:#132333;--line:#1e3346;--acc:#3ddc84;--acc2:#1b8bff;--on:#061019;--glow:rgba(27,139,255,.2)}
 :root[data-th=halloween]{--bg:#0d0911;--panel:#17111d;--panel2:#201828;--line:#30243a;--acc:#ff8a1f;--acc2:#8b3dff;--on:#140c05;--glow:rgba(139,61,255,.2)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html{background:var(--bg)}
+html{background:var(--bg);touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 [dir=rtl] body{font-family:Cairo,Outfit,-apple-system,"Segoe UI",sans-serif}
 body{margin:0;background:radial-gradient(120% 50% at 50% -8%,var(--glow),transparent 62%) var(--bg) fixed;color:var(--ink);font:15px/1.5 Outfit,Cairo,-apple-system,"Segoe UI",sans-serif;min-height:100vh;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -206,10 +206,10 @@ svg.i{width:22px;height:22px;flex:none;display:block}
 #player .pbox{position:sticky;top:0;z-index:6;box-shadow:0 10px 30px #000a}
 #player .pinfo{padding-top:14px}
 /* Android app: the video plays natively under a transparent box; the list scrolls in its own area below it */
-.mini{position:fixed;left:50%;transform:translateX(-50%);width:min(464px,calc(100% - 20px));bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;display:flex;align-items:center;gap:10px;padding:6px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);box-shadow:0 12px 34px #000a;animation:miniIn .22s ease-out}
+.mini{position:fixed;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 16px));bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;display:flex;align-items:center;gap:10px;padding:6px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);box-shadow:0 12px 34px #000a;animation:miniIn .22s ease-out}
 .mini.withnav{bottom:calc(84px + env(safe-area-inset-bottom))}
 @keyframes miniIn{from{opacity:0;transform:translate(-50%,24px)}}
-.mini .mv{flex:none;width:136px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;cursor:pointer}
+.mini .mv{flex:none;width:min(190px,46vw);aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;cursor:pointer}
 .mini .mv video{width:100%;height:100%;object-fit:contain;display:block}
 .mini .mt{flex:1;min-width:0;cursor:pointer}.mini .mt b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini .mt small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini .pb{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer}.mini .pb svg{width:22px;height:22px}
@@ -961,8 +961,17 @@ function renderHome(){
 }
 /* ---- home slider (controlled from the panel) ---- */
 let sl={i:0,n:0,T:null,list:[]};
+/* A link is played in the app's player, unless it is clearly a web page (WhatsApp, Telegram, a store, social media…). */
+const WEB_PAGE=/^https?:\/\/([^/]*\.)?(wa\.me|whatsapp\.com|t\.me|telegram\.(me|org)|facebook\.com|fb\.com|instagram\.com|tiktok\.com|twitter\.com|x\.com|youtube\.com|youtu\.be|play\.google\.com|apps\.apple\.com|snapchat\.com)(\/|$)|\.(html?|aspx?)(\?|#|$)/i;
+function linkItem(url,ttl,img){
+ const own=Object.values(catalog).find(x=>x.url===url);if(own)return own;
+ const id='x-'+url.split('').reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7).toString(36);
+ const live=/\/live\/|\.(m3u8?|ts)(\?|$)|[?&](type|output)=m3u/i.test(url)&&!/\/(movie|series)\//i.test(url);
+ let name=ttl;if(!name)try{name=decodeURIComponent(new URL(url).pathname.split('/').pop()).replace(/\.[a-z0-9]{2,4}$/i,'')||new URL(url).host}catch{name=url}
+ return catalog[id]=catalog[id]||{id,type:live?'live':'movie',name,en:name,ar:name,url,poster:img||'',group:'',year:'',genre:'',dur:'',ext:1};
+}
 function findTarget(q){
- q=String(q||'').trim();if(!q)return null;if(/^https?:\/\//i.test(q))return{link:q};
+ q=String(q||'').trim();if(!q)return null;if(/^(https?|rtmps?|rtsp):\/\//i.test(q))return WEB_PAGE.test(q)?{link:q}:{stream:q};
  const l=q.toLowerCase(),all=Object.values(catalog).filter(x=>x.type!=='episode');
  const nm=x=>[x.en,x.ar,x.name].filter(Boolean).map(s=>s.toLowerCase());
  const x=all.find(x=>nm(x).includes(l))||all.find(x=>nm(x).some(s=>s.includes(l)));
@@ -987,6 +996,7 @@ function sliderHtml(list){
   const x=s.id?catalog[s.id]:null,img=s.img||(x&&x.poster)||'',ttl=s.title||(x?title(x):''),tid=x?x.id:s.go&&s.go.id;
   const meta=x?[x.year,esc(gname(x.genre)),x.dur].filter(Boolean).join(' · '):'';
   const btn=tid?`<button class="btn gold" onclick="event.stopPropagation();slOpen(${k},1)">${ic('play',1)}${t(prog[tid]?'resume':'play')}</button><button class="btn" onclick="event.stopPropagation();toggleFav('${tid}')">${ic(isFav(tid)?'check':'plus')}${t(isFav(tid)?'inList':'watchlist')}</button>`
+   :s.go&&s.go.stream?`<button class="btn gold" onclick="event.stopPropagation();slOpen(${k},1)">${ic('play',1)}${t('play')}</button>`
    :s.go&&s.go.link?`<button class="btn gold" onclick="event.stopPropagation();slOpen(${k})">${ic('ext')}${t('open')}</button>`:'';
   const pm=!s.img&&!!img; // a playlist poster is portrait: show it whole beside the text, over a blurred copy
   return `<div class="slide ${k?'':'on'} ${pm?'pm':''}" style="${x?pal(x):''}" onclick="slOpen(${k})" aria-label="${esc(ttl)}">${img?`<div class="bg" style="background-image:url('${esc(img)}')"></div>`:'<div class="bg"></div>'}${pm?`<img class="pst" src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">`:''}
@@ -997,6 +1007,7 @@ window.slOpen=(k,play)=>{
  if(sl.moved)return;const s=sl.list[k];if(!s)return;
  const id=s.id||(s.go&&s.go.id);
  if(id&&catalog[id]){const x=catalog[id];if(play&&x.type!=='series')return openPlayer(x);return openItem(id)}
+ if(s.go&&s.go.stream)return openPlayer(linkItem(s.go.stream,s.title,s.img));
  if(s.go&&s.go.link)openLink(s.go.link);
 };
 function slGo(k){
@@ -1218,9 +1229,12 @@ function placeVideo(){
  window.VioraNative.rect(r.left,r.top,r.width,r.height);
 }
 addEventListener('resize',()=>{placeVideo();setTimeout(placeVideo,300)});
+['gesturestart','gesturechange'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false})); // no pinch zoom (iPhone)
 const video=NATIVE?nativeVideo():$('video'),pbox=$('pbox'),pctl=$('pctl');
+if(!NATIVE)try{video.autoPictureInPicture=true}catch{} // browsers that can: keep playing in a small window when leaving the page
 let hls=null,mts=null,pItem=null,pPool=[],hideT=null,lastSave=0,errored=false,pTry=[],pTryI=0,pTimer=null,pSeq=0;
 function poolFor(x){
+ if(x.ext)return [x];
  if(x.type==='live'){const v=live.filter(visible);return [...v.filter(c=>c.group===x.group),...v.filter(c=>c.group!==x.group)]} // its group first, then every other channel
  if(x.type==='episode')return catalog[x.parent].episodes;
  return byType('movie');
@@ -1240,12 +1254,12 @@ function startPlayer(x){
 function renderPlayerInfo(){
  const x=pItem;if(!x)return;loadEpg(x);
  $('pTitle').textContent=title(x);$('pName').textContent=title(x);
- $('pMeta').textContent=x.type==='live'?x.group:x.type==='episode'?t('season',{n:1}):`${x.year} · ${gname(x.genre)} · ${x.dur}`;
+ $('pMeta').textContent=x.type==='live'?x.group:x.type==='episode'?t('season',{n:1}):[x.year,x.genre&&gname(x.genre),x.dur].filter(Boolean).join(' · ');
  const fid=favId(x);$('pFav').classList.toggle('on',isFav(fid));$('pFav').innerHTML=ic('heart',isFav(fid));
  // the whole list in its own order (a page of 200 around the current one), so nothing moves or vanishes
  const i=Math.max(0,pPool.findIndex(p=>p.id===x.id)),from=Math.floor(i/200)*200;
- const list=pPool.slice(from,from+200);
- $('pListTitle').textContent=t(x.type==='live'?'moreCh':'upNext');
+ const list=x.ext?[]:pPool.slice(from,from+200);
+ $('pListTitle').textContent=x.ext?'':t(x.type==='live'?'moreCh':'upNext');
  // same list already on screen: only move the highlight, so the list does not jump
  const key=(pPool[0]&&pPool[0].id)+'|'+pPool.length+'|'+from,pl=$('pList');
  if(pl.dataset.key===key){pl.querySelectorAll('.lr').forEach((r,k)=>r.classList.toggle('cur',list[k]&&list[k].id===x.id));return}
@@ -1276,7 +1290,18 @@ function needMpegts(){
 }
 function play(url){
  stopVideo();errored=false;tracks=[];$('pTracks').classList.add('hidden');$('psub').innerHTML='';msg(t('loading'));showCtl();
- pTry=streamTries(url);pTryI=0;pSeq++;tryStream(pSeq);
+ const seq=++pSeq;
+ // a .m3u link (not HLS) is a small list: play the first stream in it. The app does this itself.
+ if(!NATIVE&&isM3uList(url))return resolveM3u(url).then(u=>{if(seq!==pSeq)return;pTry=streamTries(u);pTryI=0;tryStream(seq)});
+ pTry=streamTries(url);pTryI=0;tryStream(seq);
+}
+const isM3uList=u=>/\.m3u(\?|#|$)|[?&](type|output)=m3u(_plus)?(&|$)/i.test(u);
+async function resolveM3u(url){
+ try{const r=await fetch(url,{cache:'no-store'});const txt=(await r.text()).slice(0,500000);
+  if(/#EXT-X-/i.test(txt))return url; // it is really HLS
+  const line=txt.split(/\r?\n/).map(l=>l.trim()).find(l=>l&&!l.startsWith('#'));
+  return line?new URL(line,url).href:url;
+ }catch{return url}
 }
 async function tryStream(seq){
  if(seq!==pSeq)return;
@@ -1353,9 +1378,8 @@ async function loadEpg(x){
  const items=r.j&&r.j.ok?r.j.items:[];epgMem[x.id]={at:Date.now(),items};show(items);
 }
 
-/* Gestures on the video, only when clearly meant (a quick, straight swipe; one change at a time):
-   drag down = mini player; live channels: swipe left/right = next/previous channel. */
-let swY=null,swX=0,swT=0,swLock=0;
+/* Gesture on the video: drag down = mini player (swiping sideways does nothing, so channels never change by accident). */
+let swY=null,swX=0,swT=0;
 const isFull=()=>!!document.fullscreenElement||document.documentElement.classList.contains('nfs');
 pbox.addEventListener('touchstart',e=>{if(e.touches.length===1&&!e.target.closest('input,button')){swY=e.touches[0].clientY;swX=e.touches[0].clientX;swT=Date.now()}else swY=null},{passive:true});
 pbox.addEventListener('touchmove',e=>{if(e.touches.length>1){swY=null;pbox.style.transform='';return}if(swY==null||NATIVE||isFull())return;const dy=e.touches[0].clientY-swY;if(dy>0&&dy>2*Math.abs(e.touches[0].clientX-swX))pbox.style.transform=`translateY(${Math.min(dy,160)*.6}px) scale(${1-Math.min(dy,160)/900})`},{passive:true});
@@ -1364,14 +1388,7 @@ pbox.addEventListener('touchend',e=>{
  pbox.style.transform='';
  if(swY==null||!pItem)return;
  const t0=e.changedTouches[0],dy=t0.clientY-swY,dx=t0.clientX-swX,ms=Date.now()-swT;swY=null;
- if(ms>700||Date.now()<swLock)return; // slow drags and scrolling are not swipes
- if(dy>90&&dy>2*Math.abs(dx)&&!isFull()&&canMini()){minimize();return}
- if(pItem.type!=='live'||pPool.length<2)return;
- if(Math.abs(dx)<90||Math.abs(dx)<2.5*Math.abs(dy))return;
- swLock=Date.now()+1500; // one channel per swipe
- const step=(dx<0)!==(document.dir==='rtl')?1:-1;
- const i=pPool.findIndex(p=>p.id===pItem.id),n=pPool[(i+step+pPool.length)%pPool.length];
- toast(n.name);openPlayer(n);
+ if(ms<900&&dy>90&&dy>2*Math.abs(dx)&&!isFull()&&canMini())minimize();
 },{passive:true});
 
 /* Mini player (like YouTube): the video goes to a small window at the bottom and keeps playing */
@@ -1444,6 +1461,7 @@ video.addEventListener('timeupdate',()=>{
 video.addEventListener('ended',()=>{if(!pItem)return;delete prog[pItem.id];store.set('prog',prog);if(S.autoNext&&pItem.type!=='live')playNext()});
 $('pSeek').addEventListener('input',e=>{if(isFinite(video.duration))video.currentTime=e.target.value/1000*video.duration;showCtl()});
 async function pip(){
+ if(NATIVE){if(window.VioraNative.pip)window.VioraNative.pip();else toast(t('noPip'));return}
  try{if(document.pictureInPictureElement)await document.exitPictureInPicture();
   else if(video.requestPictureInPicture)await video.requestPictureInPicture();
   else if(video.webkitSetPresentationMode)video.webkitSetPresentationMode('picture-in-picture');

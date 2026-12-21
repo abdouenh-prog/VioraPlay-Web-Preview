@@ -1,6 +1,19 @@
 package com.vioraplay.tv;
 
 import android.app.Activity;
+import android.app.PendingIntent;
+import android.app.PictureInPictureParams;
+import android.app.RemoteAction;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.content.res.Configuration;
+import android.graphics.drawable.Icon;
+import android.util.Rational;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -95,7 +108,16 @@ public class MainActivity extends Activity {
     };
     private WebChromeClient.CustomViewCallback fullCallback;
     private String home, pendingLink;
-    private boolean sentMeta, nativeFull;
+    private boolean sentMeta, nativeFull, miniOn, inPip;
+    private ViewGroup.LayoutParams boxBeforePip;
+    private static final String PIP_ACTION = "com.vioraplay.tv.PIP_PLAY_PAUSE";
+    private final BroadcastReceiver pipReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (player == null) return;
+            if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare();
+            player.setPlayWhenReady(!player.getPlayWhenReady());
+        }
+    };
     private float vw = 16, vh = 9;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
@@ -127,6 +149,11 @@ public class MainActivity extends Activity {
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         buildSplash();
         setContentView(root);
+        if (Build.VERSION.SDK_INT >= 26) {
+            IntentFilter f = new IntentFilter(PIP_ACTION);
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(pipReceiver, f, Context.RECEIVER_NOT_EXPORTED);
+            else registerReceiver(pipReceiver, f);
+        }
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -137,8 +164,10 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/1.9");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.0");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
@@ -302,7 +331,7 @@ public class MainActivity extends Activity {
                     if (player.getPlayWhenReady()) send("playing");
                 } else if (state == Player.STATE_ENDED) send("ended");
             }
-            @Override public void onPlayWhenReadyChanged(boolean play, int reason) { send(play ? "play" : "pause"); }
+            @Override public void onPlayWhenReadyChanged(boolean play, int reason) { send(play ? "play" : "pause"); updatePip(); }
             @Override public void onPlayerError(PlaybackException e) { send("error"); }
             @Override public void onTracksChanged(Tracks tracks) { sendTracks(tracks); }
             @Override public void onCues(CueGroup cg) {
@@ -311,17 +340,57 @@ public class MainActivity extends Activity {
                 js("window.__vpCue&&__vpCue(" + JSONObject.quote(sb.toString()) + ")");
             }
             @Override public void onVideoSizeChanged(VideoSize v) {
-                if (v.width > 0 && v.height > 0) { vw = v.width * v.pixelWidthHeightRatio; vh = v.height; fitSurface(); }
+                if (v.width > 0 && v.height > 0) { vw = v.width * v.pixelWidthHeightRatio; vh = v.height; fitSurface(); updatePip(); }
             }
         });
     }
 
-    private void playUrl(String url, double startSec) {
+    private int playSeq;
+
+    /** A .m3u link that is not HLS is a small list: play the first stream in it. */
+    private static boolean isM3uList(String url) {
+        return url.matches("(?i).*\\.m3u([?#].*)?$") || url.matches("(?i).*[?&](type|output)=m3u(_plus)?(&.*)?$");
+    }
+
+    private void playUrl(final String url, final double startSec) {
+        final int seq = ++playSeq;
+        if (isM3uList(url)) {
+            ensurePlayer();
+            if (player != null) player.stop();
+            videoBox.setVisibility(View.VISIBLE);
+            send("waiting");
+            new Thread(new Runnable() { @Override public void run() {
+                String target = url;
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setRequestProperty("User-Agent", PLAYER_UA);
+                    c.setConnectTimeout(15000); c.setReadTimeout(20000); c.setInstanceFollowRedirects(true);
+                    BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
+                    String line, first = null; boolean hls = false; int n = 0;
+                    while ((line = r.readLine()) != null && n++ < 20000) {
+                        line = line.trim();
+                        if (line.startsWith("#EXT-X-")) { hls = true; break; }
+                        if (first == null && !line.isEmpty() && !line.startsWith("#")) first = line;
+                        if (first != null && n > 50) break;
+                    }
+                    r.close(); c.disconnect();
+                    if (!hls && first != null) target = new URL(new URL(url), first).toString();
+                } catch (Exception ignored) { }
+                final String play = target;
+                final boolean asHls = play.equals(url);
+                ui.post(new Runnable() { @Override public void run() { if (seq == playSeq) startUrl(play, startSec, asHls); } });
+            } }).start();
+            return;
+        }
+        startUrl(url, startSec, false);
+    }
+
+    private void startUrl(String url, double startSec, boolean forceHls) {
         ensurePlayer();
         sentMeta = false;
         js("window.__vpCue&&__vpCue('')");
         MediaItem.Builder b = new MediaItem.Builder().setUri(Uri.parse(url));
-        if (url.matches("(?i).*\\.m3u8?(\\?.*)?$")) b.setMimeType(MimeTypes.APPLICATION_M3U8);
+        if (forceHls || url.matches("(?i).*\\.m3u8?(\\?.*)?$")) b.setMimeType(MimeTypes.APPLICATION_M3U8);
         else if (url.matches("(?i).*\\.ts(\\?.*)?$")) b.setMimeType(MimeTypes.VIDEO_MP2T); // no guessing of the format: starts sooner
         player.setMediaItem(b.build(), startSec > 0 ? (long) (startSec * 1000) : C.TIME_UNSET);
         player.prepare();
@@ -330,6 +399,7 @@ public class MainActivity extends Activity {
     }
 
     private void stopVideo() {
+        playSeq++;
         if (player != null) { player.stop(); player.clearMediaItems(); }
         videoBox.setVisibility(View.GONE);
         if (nativeFull) setFull(false);
@@ -399,6 +469,7 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(w * k), Math.round(h * k));
         lp.leftMargin = Math.round(x * k);
         lp.topMargin = Math.round(y * k);
+        if (inPip) { boxBeforePip = lp; return; } // the small window shows only the video; the page's box is used again after
         videoBox.setLayoutParams(lp);
         videoBox.post(new Runnable() { @Override public void run() { fitSurface(); } });
     }
@@ -415,6 +486,7 @@ public class MainActivity extends Activity {
 
     /** Mini player: the video is drawn above the page in a small box; a tap on it opens the player again. */
     private void setMini(boolean on) {
+        miniOn = on;
         if (on) {
             videoBox.bringToFront();
             videoBox.setOnClickListener(v -> js("window.expandMini&&expandMini()"));
@@ -424,6 +496,64 @@ public class MainActivity extends Activity {
             web.bringToFront();
             if (splash != null) splash.bringToFront();
         }
+    }
+
+    /* ---------- Picture in picture: leaving the app while something plays keeps it in a small window ---------- */
+    private boolean videoPlaying() {
+        return player != null && videoBox.getVisibility() == View.VISIBLE && player.getPlayWhenReady()
+                && player.getPlaybackState() != Player.STATE_IDLE && player.getPlaybackState() != Player.STATE_ENDED;
+    }
+
+    @android.annotation.TargetApi(26)
+    private PictureInPictureParams pipParams() {
+        float r = vh > 0 ? vw / vh : 16f / 9f;
+        r = Math.max(1f / 2.39f, Math.min(2.39f, r));
+        PictureInPictureParams.Builder b = new PictureInPictureParams.Builder().setAspectRatio(new Rational(Math.round(r * 1000), 1000));
+        boolean playing = player != null && player.getPlayWhenReady();
+        Intent i = new Intent(PIP_ACTION).setPackage(getPackageName());
+        PendingIntent pi = PendingIntent.getBroadcast(this, 1, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        List<RemoteAction> acts = new ArrayList<>();
+        acts.add(new RemoteAction(Icon.createWithResource(this, playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play),
+                playing ? "Pause" : "Play", playing ? "Pause" : "Play", pi));
+        b.setActions(acts);
+        if (Build.VERSION.SDK_INT >= 31) { b.setAutoEnterEnabled(videoPlaying()); b.setSeamlessResizeEnabled(false); }
+        return b.build();
+    }
+
+    private void updatePip() {
+        if (Build.VERSION.SDK_INT < 26) return;
+        try { setPictureInPictureParams(pipParams()); } catch (Exception ignored) { }
+    }
+
+    private boolean enterPip() {
+        if (Build.VERSION.SDK_INT < 26 || !videoPlaying()) return false;
+        if (!getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return false;
+        try { return enterPictureInPictureMode(pipParams()); } catch (Exception e) { return false; }
+    }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (Build.VERSION.SDK_INT >= 26 && Build.VERSION.SDK_INT < 31) enterPip(); // newer Android enters by itself (auto-enter)
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean on, Configuration cfg) {
+        super.onPictureInPictureModeChanged(on, cfg);
+        inPip = on;
+        if (on) {
+            boxBeforePip = videoBox.getLayoutParams();
+            videoBox.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            videoBox.bringToFront();
+            web.setVisibility(View.INVISIBLE);
+            if (splash != null) splash.setVisibility(View.GONE);
+        } else {
+            if (boxBeforePip != null) videoBox.setLayoutParams(boxBeforePip);
+            web.setVisibility(View.VISIBLE);
+            if (!miniOn) { web.bringToFront(); }
+            js("window.placeVideo&&placeVideo()");
+        }
+        videoBox.post(new Runnable() { @Override public void run() { fitSurface(); } });
     }
 
     private void setFull(boolean on) {
@@ -444,12 +574,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void seek(final double sec) { ui.post(new Runnable() { @Override public void run() { if (player != null) player.seekTo((long) (sec * 1000)); } }); }
         @JavascriptInterface public void mute(final boolean m) { ui.post(new Runnable() { @Override public void run() { if (player != null) player.setVolume(m ? 0f : 1f); } }); }
         @JavascriptInterface public void rect(final float x, final float y, final float w, final float h) { ui.post(new Runnable() { @Override public void run() { place(x, y, w, h); } }); }
+        @JavascriptInterface public void pip() { ui.post(new Runnable() { @Override public void run() { enterPip(); } }); }
         @JavascriptInterface public void mini(final boolean on) { ui.post(new Runnable() { @Override public void run() { setMini(on); } }); }
         @JavascriptInterface public void full(final boolean on) { ui.post(new Runnable() { @Override public void run() { setFull(on); } }); }
         @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
         @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
-        @JavascriptInterface public String version() { return "1.9"; }
+        @JavascriptInterface public String version() { return "2.0"; }
     }
 
     /* ---------------- window ---------------- */
@@ -636,7 +767,7 @@ public class MainActivity extends Activity {
             public void onReceiveValue(String r) {
                 if ("1".equals(r)) return;
                 if (web.canGoBack()) web.goBack();
-                else finish();
+                else if (!enterPip()) finish(); // something is playing: keep it in a small window instead of closing
             }
         });
     }
@@ -656,8 +787,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode()) return; // still watching in the small window
         if (player != null && player.getPlayWhenReady()) player.setPlayWhenReady(false);
         web.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        // the small window was closed (or the app left without it): stop the sound
+        if (player != null && player.getPlayWhenReady()) player.setPlayWhenReady(false);
     }
 
     @Override
@@ -666,6 +805,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         ui.removeCallbacks(ticker);
+        if (Build.VERSION.SDK_INT >= 26) try { unregisterReceiver(pipReceiver); } catch (Exception ignored) { }
         if (player != null) { player.release(); player = null; }
         if (web != null) { root.removeView(web); web.destroy(); }
         super.onDestroy();
