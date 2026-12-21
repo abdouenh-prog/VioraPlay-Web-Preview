@@ -92,6 +92,21 @@ svg.i{width:22px;height:22px;flex:none;display:block}
 .est>b{font-size:22px;font-weight:800;opacity:.85}.est .epl{position:absolute;right:6px;bottom:6px;width:26px;height:26px;border-radius:50%;background:#000a;display:grid;place-items:center}.est .epl svg{width:13px;height:13px}
 .est .bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff33}.est .bar i{display:block;height:100%;background:var(--acc)}
 .etx{min-width:0;flex:1}.etx b{display:block;font-size:14px;line-height:1.3}.etx small{color:var(--muted);font-size:12px}.etx p{margin:4px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.catpop-bg{position:fixed;inset:0;z-index:45;background:#0006;animation:fadeIn .15s ease-out}
+.catpop{position:fixed;z-index:46;width:min(340px,calc(100vw - 24px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 48px #000c;overflow:hidden;transform-origin:top center;animation:popIn .16s ease-out}
+.catpop.up{transform-origin:bottom center}
+.catpop .cq{box-sizing:border-box;width:calc(100% - 16px);flex:none;margin:8px 8px 0;min-height:38px;padding:0 12px;font-size:14px}
+.catpop .cl{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px;scrollbar-width:thin}
+.catpop .cl button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:14.5px;font-weight:600;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.catpop .cl button+button{margin-top:2px}
+.catpop .cl button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.catpop .cl button small{flex:none;font-size:12px;color:var(--muted);font-weight:700}
+.catpop .cl button:active{background:var(--panel2)}
+.catpop .cl button.on{background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc)}
+.catpop .cl button.on small{color:var(--acc)}
+.catpop .cl .none{padding:14px;color:var(--muted);text-align:center;font-size:13px}
+@keyframes popIn{from{opacity:0;transform:scale(.96) translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
 .catgrid{display:flex;flex-wrap:wrap;gap:8px;max-height:58vh;overflow:auto;padding-bottom:4px}
 .catgrid button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
 .catgrid button small{font-size:11px;color:var(--muted);font-weight:700}
@@ -887,7 +902,7 @@ const daysLeft=()=>acct&&acct.expires_at?Math.max(0,Math.ceil((acct.expires_at*1
 
 /* ================= Navigation ================= */
 const TABS=['home','live','movies','series','favs','settings'];
-function go(id,tab){
+function go(id,tab){closeCats();
  if(tab)stack=[];else if(curScreen!==id)stack.push(curScreen);
  setScreen(id);
 }
@@ -895,6 +910,7 @@ const scrollMem={};
 function back(){if(curScreen==='player'&&canMini()){minimize();return}const id=stack.pop()||'home';setScreen(id,scrollMem[id]||0)}
 /* Android app: the phone's back button asks the page first. true = handled here, false = leave the app. */
 function appBack(){
+ if($('catPop')){closeCats();return true}
  if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return true}
  if(NATIVE&&document.documentElement.classList.contains('nfs')){fullscreen();return true}
  if(!$('modal').classList.contains('hidden')){closeSheet();return true}
@@ -1078,17 +1094,32 @@ function setCat(kind,k){
 function catBar(kind,quick,cats,cur){
  catOpts[kind]=cats;
  const inCat=cats.find(c=>c[0]===cur);
- return (cats.length?`<button class="pill catbtn ${inCat?'on':''}" onclick="openCats('${kind}')">${ic('grid')}<span>${esc(inCat?inCat[1]:t('categories'))}</span>${inCat?`<small>${inCat[2]||''}</small>`:`<small>${cats.length}</small>`}${ic('down')}</button>`:'')+
+ return (cats.length?`<button class="pill catbtn ${inCat?'on':''}" onclick="openCats('${kind}',this)">${ic('grid')}<span>${esc(inCat?inCat[1]:t('categories'))}</span>${inCat?`<small>${inCat[2]||''}</small>`:`<small>${cats.length}</small>`}${ic('down')}</button>`:'')+
   quick.map(([k,l])=>`<button class="pill ${k===cur?'on':''}" data-k="${esc(k)}" onclick="setCat('${kind}',this.dataset.k)">${esc(l)}</button>`).join('');
 }
-function openCats(kind){
+/* Categories: a small list under the button (about a quarter of the screen) that scrolls; a tap picks one. */
+function openCats(kind,btn){
+ closeCats();
  const cats=catOpts[kind]||[],cur=kind==='live'?liveState.cat:vod[kind].cat;
- openSheet(`<div class="cath"><h3>${t('allCats')} · ${cats.length}</h3><button class="ib" onclick="closeSheet()" aria-label="${t('close')}">${ic('x')}</button></div>
-  <input class="field" id="catQ" placeholder="${t('findCat')}" oninput="filterCats()" autocomplete="off" style="width:100%;margin:4px 0 12px">
-  <div class="catgrid" id="catGrid">${cats.map(([k,l,n])=>`<button class="${k===cur?'on':''}" data-k="${esc(k)}" data-n="${esc(String(l).toLowerCase())}" onclick="setCat('${kind}',this.dataset.k)">${esc(l)}${n?`<small>${n.toLocaleString()}</small>`:''}</button>`).join('')}</div>`);
- $('sheet').classList.add('wide');
+ const bg=document.createElement('div');bg.className='catpop-bg';bg.id='catBg';bg.onclick=closeCats;
+ const p=document.createElement('div');p.className='catpop';p.id='catPop';p.setAttribute('role','listbox');
+ p.innerHTML=(cats.length>10?`<input class="field cq" id="catQ" placeholder="${esc(t('findCat'))}" oninput="filterCats()" autocomplete="off">`:'')+
+  `<div class="cl" id="catGrid">${cats.map(([k,l,n])=>`<button role="option" class="${k===cur?'on':''}" data-k="${esc(k)}" data-n="${esc(String(l).toLowerCase())}" onclick="pickCat('${kind}',this.dataset.k)"><span>${esc(l)}</span>${n?`<small>${n.toLocaleString()}</small>`:''}</button>`).join('')}<div class="none hidden" id="catNone">${esc(t('noResults'))}</div></div>`;
+ document.body.append(bg,p);
+ // place it under the button (or above it when there is no room), about a quarter of the screen tall
+ const r=(btn||document.querySelector('.catbtn')).getBoundingClientRect(),vh=innerHeight,vw=innerWidth;
+ const listH=Math.round(Math.min(Math.max(vh*.28,220),380)),total=listH+(cats.length>10?46:0);
+ const w=p.offsetWidth,rtl=document.dir==='rtl';
+ let x=rtl?r.right-w:r.left;x=Math.max(12,Math.min(x,vw-w-12));
+ const below=vh-r.bottom-12>=total||r.top<vh/2;
+ p.style.left=x+'px';
+ if(below)p.style.top=(r.bottom+8)+'px';else{p.classList.add('up');p.style.bottom=(vh-r.top+8)+'px'}
+ const l=$('catGrid');l.style.maxHeight=Math.min(listH,(below?vh-r.bottom-20:r.top-20)-(cats.length>10?46:0))+'px';
+ const on=l.querySelector('.on');if(on)l.scrollTop=on.offsetTop-l.clientHeight/2+on.offsetHeight/2;
 }
-function filterCats(){const q=$('catQ').value.trim().toLowerCase();document.querySelectorAll('#catGrid button').forEach(b=>b.style.display=!q||b.dataset.n.includes(q)?'':'none')}
+function pickCat(kind,k){closeCats();setCat(kind,k)}
+function closeCats(){const a=$('catPop'),b=$('catBg');if(a)a.remove();if(b)b.remove()}
+function filterCats(){const q=$('catQ').value.trim().toLowerCase();let n=0;document.querySelectorAll('#catGrid button').forEach(b=>{const s=!q||b.dataset.n.includes(q);b.style.display=s?'':'none';if(s)n++});$('catNone').classList.toggle('hidden',n>0)}
 function renderFavs(){
  const tabs=[['live',t('channels')],['movie',t('movies')],['series',t('series')]];
  $('favPills').innerHTML=tabs.map(([k,l])=>`<button class="pill ${k===favTab?'on':''}" onclick="favTab='${k}';renderFavs()">${l}</button>`).join('');
