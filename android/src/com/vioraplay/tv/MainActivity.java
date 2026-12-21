@@ -497,7 +497,7 @@ public class MainActivity extends Activity {
     /** Mini player: the video is drawn above the page in a small box; a tap on it opens the player again. */
     private int dp(float v) { return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics())); }
 
-    private ImageButton miniButton(int icon, int size, int iconPad) {
+    private ImageButton miniButton(int icon, int iconPad) {
         ImageButton b = new ImageButton(this);
         b.setImageResource(icon);
         b.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
@@ -511,7 +511,7 @@ public class MainActivity extends Activity {
 
     private FrameLayout miniSkipButton(int icon, final int secs) {
         FrameLayout f = new FrameLayout(this);
-        ImageButton b = miniButton(icon, 40, 8);
+        ImageButton b = miniButton(icon, 8);
         f.addView(b, new FrameLayout.LayoutParams(dp(40), dp(40)));
         TextView t = new TextView(this);
         t.setText("10"); t.setTextColor(Color.WHITE); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.5f);
@@ -535,12 +535,12 @@ public class MainActivity extends Activity {
         miniCtl = new FrameLayout(this);
         miniCtl.setBackgroundColor(0x70000000);
         miniCtl.setVisibility(View.GONE);
-        ImageButton close = miniButton(R.drawable.mini_close, 32, 8);
+        ImageButton close = miniButton(R.drawable.mini_close, 8);
         close.setOnClickListener(v -> js("window.closeMini&&closeMini()"));
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(dp(32), dp(32), Gravity.TOP | Gravity.START);
         cl.setMargins(dp(8), dp(8), dp(8), dp(8));
         miniCtl.addView(close, cl);
-        ImageButton exp = miniButton(R.drawable.mini_expand, 32, 8);
+        ImageButton exp = miniButton(R.drawable.mini_expand, 8);
         exp.setOnClickListener(v -> js("window.expandMini&&expandMini()"));
         FrameLayout.LayoutParams el = new FrameLayout.LayoutParams(dp(32), dp(32), Gravity.TOP | Gravity.END);
         el.setMargins(dp(8), dp(8), dp(8), dp(8));
@@ -549,7 +549,7 @@ public class MainActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         miniRew = miniSkipButton(R.drawable.mini_rew, -10);
-        miniPlay = miniButton(R.drawable.mini_pause, 50, 12);
+        miniPlay = miniButton(R.drawable.mini_pause, 12);
         miniPlay.setOnClickListener(v -> {
             if (player != null) { if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare(); player.setPlayWhenReady(!player.getPlayWhenReady()); }
             miniShow();
