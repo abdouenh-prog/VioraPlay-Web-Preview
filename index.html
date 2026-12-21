@@ -372,7 +372,8 @@ textarea.field{min-height:96px;font-family:ui-monospace,monospace;font-size:13px
 .adban img{width:84px;height:48px;border-radius:10px;object-fit:cover;flex:none;background:var(--panel2)}
 .adban b{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .adtag{font-size:10.5px;font-weight:800;letter-spacing:.5px;padding:2px 6px;border-radius:6px;background:#f2c14e;color:#1a1200;flex:none}
-.app.hasban{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+.app.hasban,html.natban .app{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+html.natban .mini.withnav{bottom:calc(146px + env(safe-area-inset-bottom))}
 .app.playing~.adban,.adban.off{display:none}
 @media(min-width:900px){.adban{bottom:16px}.app.hasban{padding-bottom:90px}}
 .adfull{position:fixed;inset:0;z-index:60;background:#000e;display:flex;align-items:center;justify-content:center;padding:20px}
@@ -936,7 +937,7 @@ function appBack(){
  return false;
 }
 function setScreen(id,y){
- scrollMem[curScreen]=window.scrollY;
+ scrollMem[curScreen]=window.scrollY;setTimeout(()=>Ads.banVis(),0);
  if(curScreen==='player'&&id!=='player'&&!mini)stopVideo();
  curScreen=id;
  document.querySelectorAll('#app>main').forEach(m=>m.classList.toggle('hidden',m.id!==id));
@@ -1523,7 +1524,7 @@ async function pip(){
   else toast(t('noPip'))}catch{toast(t('startFirst'))}
 }
 function fullscreen(){
- if(NATIVE){const on=!document.documentElement.classList.contains('nfs');document.documentElement.classList.toggle('nfs',on);window.VioraNative.full(on);placeVideo();setTimeout(placeVideo,400);setTimeout(placeVideo,900);return}
+ if(NATIVE){const on=!document.documentElement.classList.contains('nfs');document.documentElement.classList.toggle('nfs',on);Ads.banVis();window.VioraNative.full(on);placeVideo();setTimeout(placeVideo,400);setTimeout(placeVideo,900);return}
  if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}
  if(pbox.requestFullscreen)pbox.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{video.webkitEnterFullscreen&&video.webkitEnterFullscreen()});
  else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen();
@@ -1626,7 +1627,11 @@ function togglePush(){
    that build injects window.VioraAds = {showInterstitial(json)->bool, showBanner(json)->bool, hideBanner()}
    and calls window.onVioraAdClosed() when a full-screen ad is closed. The web app shows the house ads. */
 const Ads={
- t0:Date.now(),openT:null,banT:null,closeCb:null,tick:null,
+ t0:Date.now(),openT:null,banT:null,closeCb:null,tick:null,banFail:{},
+ /* the app's banner (AdMob / Unity) could not load: use the next network or your own ads */
+ nativeBannerFailed(net){this.banFail[net]=1;this.banner()},
+ /* the app's banner stays hidden while a video plays big */
+ banVis(){if(this.native()&&VioraAds.bannerVisible)try{VioraAds.bannerVisible(curScreen!=='player'&&!document.documentElement.classList.contains('nfs'))}catch{}},
  cfg(){return CFG&&CFG.ads},
  native(){return !!(window.VioraAds&&typeof VioraAds.showInterstitial==='function')},
  house(){const a=this.cfg();return a&&a.networks.some(n=>n.net==='house')?(a.house||[]):[]},
@@ -1645,12 +1650,11 @@ const Ads={
  },
  wants(place){const a=this.cfg();return !!(a&&a.placements&&+a.placements[place]&&$('adFull').classList.contains('hidden')&&this.canShow())},
  full(done){
-  const a=this.cfg(),now=Date.now();
-  store.set('adlog',[...store.get('adlog',[]).filter(x=>now-x<864e5),now]);
+  const a=this.cfg(),now=Date.now(),seen=()=>store.set('adlog',[...store.get('adlog',[]).filter(x=>now-x<864e5),now]); // counts only ads really shown
   this.closeCb=done||null;
   for(const n of a.networks){
-   if(n.net==='house'){if(this.house().length)return this.showHouse();continue}
-   if(this.native()&&n.interstitial){try{if(VioraAds.showInterstitial(JSON.stringify(n)))return}catch{}}
+   if(n.net==='house'){if(this.house().length){seen();return this.showHouse()}continue}
+   if(this.native()&&n.interstitial){try{if(VioraAds.showInterstitial(JSON.stringify(n))){seen();return}}catch{}}
   }
   this.close();
  },
@@ -1671,8 +1675,9 @@ const Ads={
   const off=()=>{el.classList.add('off');$('app').classList.remove('hasban')};
   clearInterval(this.banT);
   if(!a||!a.banner||!this.inHours()){off();if(this.native()&&VioraAds.hideBanner)try{VioraAds.hideBanner()}catch{}return}
+  if(this.native()&&VioraAds.hideBanner&&!a.networks.some(n=>n.net!=='house'&&n.banner&&!this.banFail[n.net]))try{VioraAds.hideBanner()}catch{}
   for(const n of a.networks){
-   if(n.net!=='house'&&this.native()&&n.banner&&VioraAds.showBanner){try{if(VioraAds.showBanner(JSON.stringify(n)))return off()}catch{}}
+   if(n.net!=='house'&&this.native()&&n.banner&&VioraAds.showBanner&&!this.banFail[n.net]){try{if(VioraAds.showBanner(JSON.stringify(n))){off();return this.banVis()}}catch{}}
    if(n.net==='house'&&this.house().length){
     const h=this.house();let i=Math.floor(Math.random()*h.length);
     const draw=()=>{const x=h[i++%h.length];el.innerHTML=`<img src="${esc(x.img)}" alt="" onerror="this.style.visibility='hidden'"><b>${esc(x.title||'')}</b><span class="adtag">${t('ad')}</span>`;el.onclick=()=>x.link&&openLink(x.link)};
@@ -1682,7 +1687,10 @@ const Ads={
   off();
  },
  start(){
-  const a=this.cfg();clearTimeout(this.openT);this.banner();
+  const a=this.cfg();clearTimeout(this.openT);this.banFail={};
+  // the app's networks start and load an ad in advance, so it is ready when it is time to show one
+  if(a&&this.native()&&VioraAds.preload)a.networks.forEach(n=>{if(n.net!=='house')try{VioraAds.preload(JSON.stringify(n))}catch{}});
+  this.banner();
   if(!a||!a.placements||!+a.placements.open)return;
   const wait=Math.max(0,this.t0+(a.first_delay||0)*1000-Date.now())+400;
   this.openT=setTimeout(()=>{if(curScreen!=='player'&&!$('app').classList.contains('hidden')&&this.canShow())this.full()},wait);

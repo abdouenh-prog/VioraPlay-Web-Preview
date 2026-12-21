@@ -113,6 +113,7 @@ public class MainActivity extends Activity {
     private String home, pendingLink;
     private boolean sentMeta, nativeFull, miniOn, inPip;
     private ViewGroup.LayoutParams boxBeforePip;
+    private AdsBridge ads;
     private FrameLayout miniCtl;
     private ImageButton miniPlay;
     private View miniRew, miniFwd, miniBarBox, miniBar;
@@ -177,10 +178,18 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.0");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.1");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
+        ads = new AdsBridge(this, root, new AdsBridge.Host() {
+            @Override public void runJs(String code) { js(code); }
+            @Override public void beforeFullAd() {
+                if (player != null && player.getPlayWhenReady()) player.setPlayWhenReady(false);
+                updatePip();
+            }
+        });
+        web.addJavascriptInterface(ads, "VioraAds");
 
         // Files (the app update) are downloaded by the phone's browser, which then offers to install them.
         web.setDownloadListener((url, ua, cd, mime, len) -> {
@@ -614,6 +623,7 @@ public class MainActivity extends Activity {
             videoBox.setOnClickListener(null);
             videoBox.setClickable(false);
             web.bringToFront();
+            if (ads != null) ads.front();
             if (splash != null) splash.bringToFront();
         }
     }
@@ -668,10 +678,12 @@ public class MainActivity extends Activity {
             web.setVisibility(View.INVISIBLE);
             if (splash != null) splash.setVisibility(View.GONE);
             if (miniCtl != null) miniCtl.setVisibility(View.GONE);
+            if (ads != null) ads.setPip(true);
         } else {
+            if (ads != null) ads.setPip(false);
             if (boxBeforePip != null) videoBox.setLayoutParams(boxBeforePip);
             web.setVisibility(View.VISIBLE);
-            if (!miniOn) { web.bringToFront(); }
+            if (!miniOn) { web.bringToFront(); if (ads != null) ads.front(); }
             js("window.placeVideo&&placeVideo()");
         }
         videoBox.post(new Runnable() { @Override public void run() { fitSurface(); } });
@@ -701,7 +713,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
         @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
-        @JavascriptInterface public String version() { return "2.0"; }
+        @JavascriptInterface public String version() { return "2.1"; }
     }
 
     /* ---------------- window ---------------- */
@@ -926,6 +938,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         ui.removeCallbacks(ticker);
+        if (ads != null) ads.destroy();
         if (Build.VERSION.SDK_INT >= 26) try { unregisterReceiver(pipReceiver); } catch (Exception ignored) { }
         if (player != null) { player.release(); player = null; }
         if (web != null) { root.removeView(web); web.destroy(); }
