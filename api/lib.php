@@ -77,7 +77,7 @@ function defaults(): array {
   return [
     'app_name' => 'VioraPlay', 'app_version' => '3.0', 'support' => '', 'purchase_url' => '', 'announcement' => '',
     'privacy_mode' => 'text', 'privacy_text' => '', 'privacy_url' => '', 'about_text' => '', 'contact_text' => '',
-    'default_url' => '', 'allow_device_activation' => '1', 'show_demo' => '1', 'trial_days' => '3',
+    'default_url' => '', 'allow_device_activation' => '1', 'show_demo' => '1', 'show_own' => '0', 'trial_days' => '3',
     'renew_on' => '0', 'renew_days' => '5', 'renew_link' => '',
     'vpn_check' => VPN_CHECK ? '1' : '0', 'vpn_all' => '0', 'act_limit' => (string)ACTIVATE_LIMIT, 'ip_block' => '', 'online_window' => '300',
     'apk_ver' => '', 'apk_notes' => '', 'apk_force' => '0',
@@ -244,7 +244,7 @@ function app_config(?array $device, ?array $code): array {
     'app_name' => $c['app_name'], 'support' => $c['support'], 'purchase_url' => $c['purchase_url'], 'announcement' => $c['announcement'],
     'privacy' => $c['privacy_mode'] === 'url' ? ['url' => $c['privacy_url']] : ['text' => $c['privacy_text']],
     'about' => $c['about_text'], 'contact' => $c['contact_text'],
-    'show_demo' => $c['show_demo'] === '1', 'allow_device_activation' => $c['allow_device_activation'] === '1',
+    'show_demo' => $c['show_demo'] === '1', 'show_own' => $c['show_own'] === '1', 'allow_device_activation' => $c['allow_device_activation'] === '1',
     'renew' => $c['renew_on'] === '1' && $c['renew_link'] !== '' ? ['days' => (int)$c['renew_days'], 'link' => $c['renew_link']] : null,
     'update' => $c['apk_ver'] !== '' && is_file(apk_path()) ? ['ver' => $c['apk_ver'], 'notes' => $c['apk_notes'], 'force' => $c['apk_force'] === '1'] : null,
     'tmdb' => $c['tmdb_key'] !== '', 'onesignal_app_id' => $c['onesignal_app_id'],
