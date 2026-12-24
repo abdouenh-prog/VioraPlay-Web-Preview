@@ -221,26 +221,13 @@ svg.i{width:22px;height:22px;flex:none;display:block}
 #player .pbox{position:sticky;top:0;z-index:6;box-shadow:0 10px 30px #000a}
 #player .pinfo{padding-top:14px}
 /* Android app: the video plays natively under a transparent box; the list scrolls in its own area below it */
-.mini{position:fixed;inset-inline-end:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:10;width:min(64vw,360px);aspect-ratio:16/9;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 16px 40px #000c,0 0 0 1px #ffffff1f;animation:miniIn .22s ease-out;touch-action:none;user-select:none;-webkit-user-select:none}
-.mini.withnav{bottom:calc(88px + env(safe-area-inset-bottom))}
-@keyframes miniIn{from{opacity:0;transform:translateY(24px) scale(.96)}}
-.mini .mv{position:absolute;inset:0;background:#000}
+.mini{position:fixed;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 16px));bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;display:flex;align-items:center;gap:10px;padding:6px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);box-shadow:0 12px 34px #000a;animation:miniIn .22s ease-out}
+.mini.withnav{bottom:calc(84px + env(safe-area-inset-bottom))}
+@keyframes miniIn{from{opacity:0;transform:translate(-50%,24px)}}
+.mini .mv{flex:none;width:min(190px,46vw);aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;cursor:pointer}
 .mini .mv video{width:100%;height:100%;object-fit:contain;display:block}
-.mini .mo{position:absolute;inset:0;background:#0007;opacity:0;transition:opacity .2s;pointer-events:none}
-.mini.show .mo{opacity:1;pointer-events:auto}
-.mini .mb{position:absolute;display:grid;place-items:center;border:0;border-radius:50%;color:#fff;background:#ffffff26;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
-.mini .mb svg{width:20px;height:20px}
-.mini .mx{top:8px;inset-inline-start:8px;width:34px;height:34px}
-.mini .me{top:8px;inset-inline-end:8px;width:34px;height:34px}
-.mini .mtt{position:absolute;top:14px;left:50px;right:50px;text-align:center;font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px #000}
-.mini .mc{position:absolute;left:0;right:0;top:50%;transform:translateY(-42%);display:flex;align-items:center;justify-content:center;gap:clamp(12px,5vw,26px)}
-.mini .mc .mb{position:relative}
-.mini .mp{width:52px;height:52px}.mini .mp svg{width:26px;height:26px}
-.mini .ms{width:40px;height:40px}.mini .ms svg{width:24px;height:24px}.mini .ms b{position:absolute;font-size:9px;font-weight:800;top:52%;left:50%;transform:translate(-50%,-50%)}
-.mini.live .ms,.mini.live .mbar{display:none}
-.mini .mbar{position:absolute;left:14px;right:14px;bottom:10px;height:4px;border-radius:3px;background:#ffffff40;overflow:hidden}
-.mini .mbar i{display:block;height:100%;width:0;background:#fff;border-radius:3px}
-html.natp .mini .mo,.mini.nat .mo{display:none}
+.mini .mt{flex:1;min-width:0;cursor:pointer}.mini .mt b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini .mt small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .pb{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer}.mini .pb svg{width:22px;height:22px}
 @media(min-width:900px){.mini.withnav{bottom:calc(14px + env(safe-area-inset-bottom))}}
 html.natp,html.natp body{background:transparent!important;overflow:hidden}
 html.natp .pbox{background:transparent}html.natp #video{display:none}
@@ -373,7 +360,7 @@ textarea.field{min-height:96px;font-family:ui-monospace,monospace;font-size:13px
 .adban b{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .adtag{font-size:10.5px;font-weight:800;letter-spacing:.5px;padding:2px 6px;border-radius:6px;background:#f2c14e;color:#1a1200;flex:none}
 .app.hasban,html.natban .app{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
-html.natban .mini.withnav{bottom:calc(146px + env(safe-area-inset-bottom))}
+html.natban .mini.withnav{bottom:calc(142px + env(safe-area-inset-bottom))}
 .app.playing~.adban,.adban.off{display:none}
 @media(min-width:900px){.adban{bottom:16px}.app.hasban{padding-bottom:90px}}
 .adfull{position:fixed;inset:0;z-index:60;background:#000e;display:flex;align-items:center;justify-content:center;padding:20px}
@@ -488,10 +475,7 @@ html.natban .mini.withnav{bottom:calc(146px + env(safe-area-inset-bottom))}
   <div id="setBody"></div>
  </main>
 
- <div id="mini" class="mini hidden" role="region" aria-label="Mini player"><div id="mv" class="mv"></div>
-  <div class="mo" id="miniO"><div class="mtt" id="miniT"></div><button class="mb mx" onclick="closeMini()" aria-label="Close" data-ic="x"></button><button class="mb me" onclick="expandMini()" aria-label="Open the player" data-ic="expand"></button>
-   <div class="mc"><button class="mb ms" onclick="miniSkip(-10)" aria-label="Back 10 seconds"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5V2L8 5.5 12 9V6.5"/><path d="M12 5a7.5 7.5 0 1 1-7.5 7.5"/></svg><b>10</b></button><button class="mb mp" id="miniP" onclick="miniToggle()" aria-label="Play or pause" data-icf="pause"></button><button class="mb ms" onclick="miniSkip(10)" aria-label="Forward 10 seconds"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5V2l4 3.5L12 9V6.5"/><path d="M12 5a7.5 7.5 0 1 0 7.5 7.5"/></svg><b>10</b></button></div>
-   <div class="mbar"><i id="miniBar"></i></div></div></div>
+ <div id="mini" class="mini hidden" role="region" aria-label="Mini player"><div id="mv" class="mv" onclick="expandMini()"></div><div class="mt" onclick="expandMini()"><b id="miniT"></b><small id="miniS"></small></div><button class="pb" id="miniP" onclick="togglePlay()" aria-label="Play or pause" data-icf="pause"></button><button class="pb" onclick="closeMini()" aria-label="Close" data-ic="x"></button></div>
  <nav class="nav" id="nav">
   <button data-s="home" onclick="go('home',1)"><span data-ic="home"></span><span data-i="home">Home</span></button>
   <button data-s="live" onclick="go('live',1)"><span data-ic="live"></span><span data-i="navLive">Live TV</span></button>
@@ -1446,10 +1430,10 @@ function miniPos(){const n=$('nav'),r=n&&n.getBoundingClientRect();$('mini').cla
 function minimize(){
  if(!canMini())return;
  mini=true;clearTimeout(hideT);
- $('miniT').textContent=title(pItem);
+ $('miniT').textContent=title(pItem);$('miniS').textContent=pItem.type==='live'?pItem.group:pItem.type==='episode'&&catalog[pItem.parent]?title(catalog[pItem.parent]):(pItem.year||'');
  $('miniP').innerHTML=ic(video.paused?'play':'pause',1);
- const m=$('mini');m.classList.remove('hidden');m.classList.toggle('live',pItem.type==='live'||!isFinite(video.duration));m.classList.toggle('nat',NATIVE);
- if(NATIVE)window.VioraNative.mini(true);else{$('mv').appendChild($('video'));miniShow()}
+ $('mini').classList.remove('hidden');
+ if(NATIVE)window.VioraNative.mini(true);else $('mv').appendChild($('video'));
  const id=stack.pop()||'home';setScreen(id,scrollMem[id]||0);
  setTimeout(placeVideo,60);setTimeout(placeVideo,300);
 }
@@ -1465,14 +1449,7 @@ function expandMini(){
  requestAnimationFrame(placeVideo);setTimeout(placeVideo,250);
 }
 function closeMini(){unMini();stopVideo()}
-/* Its buttons show on a tap and hide again after a few seconds (in the app, the app draws the same buttons over the video). */
-let miniT=null;
-function miniShow(){const m=$('mini');m.classList.add('show');clearTimeout(miniT);miniT=setTimeout(()=>{if(!video.paused)m.classList.remove('show')},3000);miniBar()}
-function miniToggle(){togglePlay();miniShow()}
-function miniSkip(s){skip(s);miniShow()}
-function miniBar(){if(mini&&isFinite(video.duration)&&video.duration>0)$('miniBar').style.width=(100*video.currentTime/video.duration)+'%'}
-$('mini').addEventListener('click',e=>{if(e.target.closest('button'))return;const m=$('mini');if(m.classList.contains('show')){clearTimeout(miniT);m.classList.remove('show')}else miniShow()});
-video.addEventListener('timeupdate',miniBar);
+
 window.expandMini=expandMini;
 
 /* Audio language and subtitles (Android app: the native player lists them) */
@@ -1502,7 +1479,7 @@ video.addEventListener('waiting',()=>msg(t('buffering')));
 video.addEventListener('canplay',()=>{if(!errored&&!video.paused&&$('pmsg').innerText.trim()===t('buffering'))msg('')});
 video.addEventListener('timeupdate',()=>{if(!errored&&!video.paused&&video.readyState>=3&&pbox.classList.contains('msg')&&/^(Buffering|Loading|جارٍ)/.test($('pmsg').innerText.trim()))msg('')});
 video.addEventListener('play',()=>{$('pPlay').innerHTML=ic('pause',1);$('miniP').innerHTML=ic('pause',1)});
-video.addEventListener('pause',()=>{$('pPlay').innerHTML=ic('play',1);$('miniP').innerHTML=ic('play',1);if(!mini)showCtl();else if(!NATIVE)miniShow()});
+video.addEventListener('pause',()=>{$('pPlay').innerHTML=ic('play',1);$('miniP').innerHTML=ic('play',1);if(!mini)showCtl()});
 video.addEventListener('error',()=>{if(video.getAttribute('src')&&!hls&&!mts)nextTry(pSeq)});
 video.addEventListener('loadedmetadata',()=>{
  const p=pItem&&prog[pItem.id];

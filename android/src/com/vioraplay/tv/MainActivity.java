@@ -9,9 +9,6 @@ import android.content.Context;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.graphics.drawable.Icon;
-import android.graphics.drawable.GradientDrawable;
-import android.util.TypedValue;
-import android.widget.ImageButton;
 import android.util.Rational;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -114,12 +111,6 @@ public class MainActivity extends Activity {
     private boolean sentMeta, nativeFull, miniOn, inPip;
     private ViewGroup.LayoutParams boxBeforePip;
     private AdsBridge ads;
-    private FrameLayout miniCtl;
-    private ImageButton miniPlay;
-    private View miniRew, miniFwd, miniBarBox, miniBar;
-    private final Runnable miniHide = new Runnable() {
-        @Override public void run() { if (miniCtl != null && player != null && player.getPlayWhenReady()) miniCtl.setVisibility(View.GONE); }
-    };
     private static final String PIP_ACTION = "com.vioraplay.tv.PIP_PLAY_PAUSE";
     private final BroadcastReceiver pipReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -133,7 +124,6 @@ public class MainActivity extends Activity {
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
             if (player != null && player.getPlayWhenReady()) send("timeupdate");
-            if (miniOn) miniUpdate();
             ui.postDelayed(this, 500);
         }
     };
@@ -178,7 +168,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.1");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.2");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
@@ -350,7 +340,7 @@ public class MainActivity extends Activity {
                     if (player.getPlayWhenReady()) send("playing");
                 } else if (state == Player.STATE_ENDED) send("ended");
             }
-            @Override public void onPlayWhenReadyChanged(boolean play, int reason) { send(play ? "play" : "pause"); updatePip(); if (miniOn) miniUpdate(); }
+            @Override public void onPlayWhenReadyChanged(boolean play, int reason) { send(play ? "play" : "pause"); updatePip(); }
             @Override public void onPlayerError(PlaybackException e) { send("error"); }
             @Override public void onTracksChanged(Tracks tracks) { sendTracks(tracks); }
             @Override public void onCues(CueGroup cg) {
@@ -504,122 +494,12 @@ public class MainActivity extends Activity {
     }
 
     /** Mini player: the video is drawn above the page in a small box; a tap on it opens the player again. */
-    private int dp(float v) { return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics())); }
-
-    private ImageButton miniButton(int icon, int iconPad) {
-        ImageButton b = new ImageButton(this);
-        b.setImageResource(icon);
-        b.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-        b.setPadding(dp(iconPad), dp(iconPad), dp(iconPad), dp(iconPad));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(0x40FFFFFF);
-        b.setBackground(bg);
-        return b;
-    }
-
-    private FrameLayout miniSkipButton(int icon, final int secs) {
-        FrameLayout f = new FrameLayout(this);
-        ImageButton b = miniButton(icon, 8);
-        f.addView(b, new FrameLayout.LayoutParams(dp(40), dp(40)));
-        TextView t = new TextView(this);
-        t.setText("10"); t.setTextColor(Color.WHITE); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.5f);
-        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); t.setGravity(Gravity.CENTER);
-        FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(dp(40), dp(40)); tl.topMargin = dp(1.5f);
-        f.addView(t, tl);
-        b.setOnClickListener(v -> {
-            if (player != null) {
-                long d = player.getDuration(), p = Math.max(0, player.getCurrentPosition() + secs * 1000L);
-                if (d != C.TIME_UNSET && d > 0) p = Math.min(p, d);
-                player.seekTo(p); send("seeked");
-            }
-            miniShow();
-        });
-        return f;
-    }
-
-    /** The mini window's buttons, drawn over the video (the page cannot draw above the video here). */
-    private void buildMiniControls() {
-        if (miniCtl != null) return;
-        miniCtl = new FrameLayout(this);
-        miniCtl.setBackgroundColor(0x70000000);
-        miniCtl.setVisibility(View.GONE);
-        ImageButton close = miniButton(R.drawable.mini_close, 8);
-        close.setOnClickListener(v -> js("window.closeMini&&closeMini()"));
-        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(dp(32), dp(32), Gravity.TOP | Gravity.START);
-        cl.setMargins(dp(8), dp(8), dp(8), dp(8));
-        miniCtl.addView(close, cl);
-        ImageButton exp = miniButton(R.drawable.mini_expand, 8);
-        exp.setOnClickListener(v -> js("window.expandMini&&expandMini()"));
-        FrameLayout.LayoutParams el = new FrameLayout.LayoutParams(dp(32), dp(32), Gravity.TOP | Gravity.END);
-        el.setMargins(dp(8), dp(8), dp(8), dp(8));
-        miniCtl.addView(exp, el);
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        miniRew = miniSkipButton(R.drawable.mini_rew, -10);
-        miniPlay = miniButton(R.drawable.mini_pause, 12);
-        miniPlay.setOnClickListener(v -> {
-            if (player != null) { if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare(); player.setPlayWhenReady(!player.getPlayWhenReady()); }
-            miniShow();
-        });
-        miniFwd = miniSkipButton(R.drawable.mini_fwd, 10);
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(dp(40), dp(40));
-        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(dp(50), dp(50));
-        pl.setMargins(dp(18), 0, dp(18), 0);
-        row.addView(miniRew, sl); row.addView(miniPlay, pl); row.addView(miniFwd, sl);
-        miniCtl.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-        FrameLayout barBox = new FrameLayout(this);
-        GradientDrawable track = new GradientDrawable(); track.setColor(0x55FFFFFF); track.setCornerRadius(dp(2));
-        barBox.setBackground(track);
-        miniBar = new View(this);
-        GradientDrawable fill = new GradientDrawable(); fill.setColor(Color.WHITE); fill.setCornerRadius(dp(2));
-        miniBar.setBackground(fill);
-        barBox.addView(miniBar, new FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT));
-        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(4), Gravity.BOTTOM);
-        bl.setMargins(dp(14), 0, dp(14), dp(10));
-        miniBarBox = barBox;
-        miniCtl.addView(barBox, bl);
-        miniCtl.setOnClickListener(v -> { ui.removeCallbacks(miniHide); miniCtl.setVisibility(View.GONE); });
-        videoBox.addView(miniCtl, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-    }
-
-    private void miniShow() {
-        if (miniCtl == null || !miniOn || inPip) return;
-        miniCtl.setVisibility(View.VISIBLE);
-        miniUpdate();
-        ui.removeCallbacks(miniHide);
-        ui.postDelayed(miniHide, 3000);
-    }
-
-    private void miniUpdate() {
-        if (miniCtl == null || player == null) return;
-        boolean playing = player.getPlayWhenReady();
-        miniPlay.setImageResource(playing ? R.drawable.mini_pause : R.drawable.mini_play);
-        long d = player.getDuration();
-        boolean live = player.isCurrentMediaItemLive() || d == C.TIME_UNSET || d <= 0;
-        miniRew.setVisibility(live ? View.GONE : View.VISIBLE);
-        miniFwd.setVisibility(live ? View.GONE : View.VISIBLE);
-        miniBarBox.setVisibility(live ? View.GONE : View.VISIBLE);
-        if (!live && miniBarBox.getWidth() > 0) {
-            ViewGroup.LayoutParams lp = miniBar.getLayoutParams();
-            lp.width = (int) (miniBarBox.getWidth() * Math.min(1.0, player.getCurrentPosition() / (double) d));
-            miniBar.setLayoutParams(lp);
-        }
-        if (!playing) { ui.removeCallbacks(miniHide); miniCtl.setVisibility(View.VISIBLE); } // paused: keep the buttons
-    }
-
     private void setMini(boolean on) {
         miniOn = on;
         if (on) {
-            buildMiniControls();
             videoBox.bringToFront();
-            miniCtl.bringToFront();
-            videoBox.setOnClickListener(v -> miniShow());
-            miniShow();
+            videoBox.setOnClickListener(v -> js("window.expandMini&&expandMini()"));
         } else {
-            ui.removeCallbacks(miniHide);
-            if (miniCtl != null) miniCtl.setVisibility(View.GONE);
             videoBox.setOnClickListener(null);
             videoBox.setClickable(false);
             web.bringToFront();
@@ -677,7 +557,6 @@ public class MainActivity extends Activity {
             videoBox.bringToFront();
             web.setVisibility(View.INVISIBLE);
             if (splash != null) splash.setVisibility(View.GONE);
-            if (miniCtl != null) miniCtl.setVisibility(View.GONE);
             if (ads != null) ads.setPip(true);
         } else {
             if (ads != null) ads.setPip(false);
@@ -713,7 +592,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
         @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
-        @JavascriptInterface public String version() { return "2.1"; }
+        @JavascriptInterface public String version() { return "2.2"; }
     }
 
     /* ---------------- window ---------------- */
