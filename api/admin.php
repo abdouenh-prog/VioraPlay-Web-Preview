@@ -324,7 +324,7 @@ case 'settings_save':
           'logo' => preg_match('#^https?://#i', (string)($ch['logo'] ?? '')) ? mb_substr((string)$ch['logo'], 0, 1000) : '',
           'plot' => mb_substr(trim((string)($ch['plot'] ?? '')), 0, 3000),
           'year' => preg_match('/^(19|20)\d\d$/', trim((string)($ch['year'] ?? ''))) ? trim((string)$ch['year']) : '',
-          'home' => empty($ch['home']) ? 0 : 1, 'off' => empty($ch['off']) ? 0 : 1];
+          'home' => empty($ch['home']) ? 0 : 1, 'web' => empty($ch['web']) ? 0 : 1, 'off' => empty($ch['off']) ? 0 : 1];
         if ($type === 'series') {
           $eps = [];
           foreach (array_slice((array)($ch['episodes'] ?? []), 0, 1000) as $e) {

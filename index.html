@@ -252,6 +252,10 @@ html.nfs #player .pscroll{display:none}
 .pmsg .btn{margin-top:10px}.pmsg .btn.rt{min-height:34px;padding:0 14px;font-size:13px;border-radius:10px;gap:6px}.pmsg .btn.rt svg{width:15px;height:15px}.pmsg .meta:empty{display:none}
 .pctl{position:absolute;inset:0;z-index:5;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(#000a,transparent 30%,transparent 62%,#000c);transition:opacity .25s}
 .pctl.off{opacity:0;pointer-events:none}
+.pweb{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;z-index:2}
+.webonly{display:none}.pbox.web .webonly{display:grid}
+.pbox.web .pctl{opacity:1!important;background:none}.pbox.web .pmid,.pbox.web .pbot,.pbox.web .pctl .ptop>:not(.pb:first-child):not(.webonly){display:none}
+.pbox.web .ptop{justify-content:space-between}.pbox.web .ptop .pb{width:36px;height:36px;border-radius:50%;background:#000a;backdrop-filter:blur(6px)}.pbox.web .ptop .pb svg{width:19px;height:19px}
 .ptop,.pbot{display:flex;align-items:center;gap:6px;padding:8px 10px}
 .ptop .pt{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pb{pointer-events:auto;width:42px;height:42px;border:0;background:none;display:grid;place-items:center;color:#fff}
@@ -455,7 +459,7 @@ html.natban .mini.withnav{bottom:calc(142px + env(safe-area-inset-bottom))}
    <div id="pmsg" class="pmsg hidden"></div>
    <div id="psub" class="psub"></div>
    <div id="pctl" class="pctl">
-    <div class="ptop"><button class="pb" onclick="back()" aria-label="Back"><span class="flip" data-ic="back"></span></button><div class="pt" id="pTitle"></div>
+    <div class="ptop"><button class="pb" onclick="back()" aria-label="Back"><span class="flip" data-ic="back"></span></button><div class="pt" id="pTitle"></div><button class="pb webonly" onclick="fullscreen()" aria-label="Fullscreen" data-ic="full"></button>
      <button class="pb" id="pFav" onclick="toggleFav(favId(pItem))" aria-label="Favourite" data-ic="heart"></button><button class="pb hidden" id="pTracks" onclick="openTracks()" aria-label="Audio and subtitles" data-ic="cc"></button><button class="pb" onclick="openReport()" aria-label="Report a problem" data-ic="flag"></button><button class="pb" onclick="pip()" aria-label="Picture in picture" data-ic="pip"></button></div>
     <div class="pmid"><button class="pb vodonly" onclick="skip(-10)" aria-label="Back 10 seconds" data-icf="rw"></button><button class="pb big" id="pPlay" onclick="togglePlay()" aria-label="Play or pause" data-icf="play"></button><button class="pb vodonly" onclick="skip(10)" aria-label="Forward 10 seconds" data-icf="ff"></button></div>
     <div class="pbot"><span class="livebadge" data-i="liveBadge">LIVE</span><span class="ptime vodonly" id="pTime">0:00 / 0:00</span><input type="range" id="pSeek" class="vodonly" min="0" max="1000" value="0" aria-label="Seek"><span style="flex:1" class="liveonly"></span>
@@ -722,15 +726,15 @@ function loadLive(){
  const loc=(CFG&&CFG.local_channels)||[],img=u=>/^https?:\/\//i.test(u||'')?u:'';picks=[];
  /* local movies and series from the panel: added to the catalog with their story, episodes and category */
  for(const c of loc){
-  if(c.type==='movie'&&c.url){const id='lm-'+hash(c.url).toString(36);catalog[id]={id,type:'movie',en:c.name,genre:c.group||appName(),year:c.year||'',poster:img(c.logo),url:c.url,de:c.plot||'',da:c.plot||'',local:1};if(c.home)picks.push(id)}
+  if(c.type==='movie'&&c.url){const id='lm-'+hash(c.url).toString(36);catalog[id]={id,type:'movie',en:c.name,genre:c.group||appName(),year:c.year||'',poster:img(c.logo),url:c.url,de:c.plot||'',da:c.plot||'',local:1,web:c.web?1:0};if(c.home)picks.push(id)}
   else if(c.type==='series'&&(c.episodes||[]).length){
    const sid='ls-'+hash(c.name+'|'+c.episodes[0].url).toString(36),p2=n=>String(n).padStart(2,'0');
    const s=catalog[sid]={id:sid,type:'series',en:c.name,genre:c.group||appName(),year:c.year||'',poster:img(c.logo),url:c.episodes[0].url,episodes:[],de:c.plot||'',da:c.plot||'',local:1};
-   c.episodes.forEach((e,i)=>{const ep={id:'le-'+hash(sid+'|'+e.url+'|'+i).toString(36),type:'episode',n:i+1,s:e.s||1,e:e.e||i+1,parent:sid,label:`${c.name} S${p2(e.s||1)}E${p2(e.e||i+1)}${e.title?' · '+e.title:''}`,url:e.url};s.episodes.push(ep);catalog[ep.id]=ep});
+   c.episodes.forEach((e,i)=>{const ep={id:'le-'+hash(sid+'|'+e.url+'|'+i).toString(36),type:'episode',n:i+1,s:e.s||1,e:e.e||i+1,parent:sid,label:`${c.name} S${p2(e.s||1)}E${p2(e.e||i+1)}${e.title?' · '+e.title:''}`,url:e.url,web:c.web?1:0};s.episodes.push(ep);catalog[ep.id]=ep});
    if(c.home)picks.push(sid);
   }
  }
- const src=[...loc.filter(c=>(c.type||'live')==='live'&&c.url).map(c=>({name:c.name,group:c.group||(appName()),logo:c.logo,url:c.url,home:c.home,plot:c.plot})),...base];
+ const src=[...loc.filter(c=>(c.type||'live')==='live'&&c.url).map(c=>({name:c.name,group:c.group||(appName()),logo:c.logo,url:c.url,home:c.home,plot:c.plot,web:c.web})),...base];
  const seen=new Set(),cnt={};live=[];
  const yr=n=>(n.match(/\((19|20)\d\d\)/)||[''])[0].slice(1,5);
  for(const x of src){
@@ -744,7 +748,7 @@ function loadLive(){
    const e={id:'e-'+hash(x.url).toString(36),type:'episode',n:s.episodes.length+1,s:se?+se[1]:1,e:se?+se[2]:s.episodes.length+1,parent:sid,label:name,url:x.url};
    s.episodes.push(e);catalog[e.id]=e;continue;
   }
-  const c={id:'l-'+hash(x.url).toString(36),type:'live',name,group,url:x.url,logo:lg};if(x.plot)c.desc=x.plot;
+  const c={id:'l-'+hash(x.url).toString(36),type:'live',name,group,url:x.url,logo:lg};if(x.plot)c.desc=x.plot;if(x.web)c.web=1;
   if(catalog[c.id])c.id+='x'+live.length;
   live.push(c);catalog[c.id]=c;cnt[c.group]=(cnt[c.group]||0)+1;if(x.home)picks.push(c.id);
  }
@@ -1006,7 +1010,7 @@ function linkItem(url,ttl,img){
  return catalog[id]=catalog[id]||{id,type:live?'live':'movie',name,en:name,ar:name,url,poster:img||'',group:'',year:'',genre:'',dur:'',ext:1};
 }
 function findTarget(q){
- q=String(q||'').trim();if(!q)return null;if(/^(https?|rtmps?|rtsp):\/\//i.test(q))return WEB_PAGE.test(q)?{link:q}:{stream:q};
+ q=String(q||'').trim();if(!q)return null;if(/^(https?|rtmps?|rtsp):\/\//i.test(q))return WEB_PAGE.test(q)&&!VIDEO_SITE(q)?{link:q}:{stream:q};
  const l=q.toLowerCase(),all=Object.values(catalog).filter(x=>x.type!=='episode');
  const nm=x=>[x.en,x.ar,x.name].filter(Boolean).map(s=>s.toLowerCase());
  const x=all.find(x=>nm(x).includes(l))||all.find(x=>nm(x).some(s=>s.includes(l)));
@@ -1320,7 +1324,7 @@ function msg(head,sub,withRetry){
  const m=$('pmsg');pbox.classList.toggle('msg',!!head);if(!head){m.classList.add('hidden');return}
  m.classList.remove('hidden');m.innerHTML=`<div><b>${esc(head)}</b><span class="meta">${esc(sub||'')}</span>${withRetry?`<br><button class="btn gold rt" onclick="retry()">${ic('refresh')}${t('retry')}</button><button class="btn rt" onclick="openReport()" aria-label="${esc(t('report'))}">${ic('flag')}</button>`:''}</div>`;
 }
-function stopVideo(){clearTimeout(pTimer);if(hls){hls.destroy();hls=null}if(mts){try{mts.destroy()}catch{}mts=null}video.pause();video.removeAttribute('src');video.load();clearTimeout(hideT)}
+function stopVideo(){if($('pweb'))stopEmbed();clearTimeout(pTimer);if(hls){hls.destroy();hls=null}if(mts){try{mts.destroy()}catch{}mts=null}video.pause();video.removeAttribute('src');video.load();clearTimeout(hideT)}
 /* The ways to try one stream, best first. IPTV panels give live channels as MPEG-TS (.ts), which browsers
    cannot play directly: the same channel is usually also served as HLS (.m3u8), and mpegts.js plays raw TS. */
 const inApp=/VioraPlayApp/.test(navigator.userAgent); // the Android app allows http video, so nothing needs rewriting there
@@ -1339,8 +1343,30 @@ function needMpegts(){
  if(window.mpegts)return Promise.resolve(true);
  return mtsLoad||(mtsLoad=new Promise(ok=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js';sc.onload=()=>ok(!!window.mpegts);sc.onerror=()=>{mtsLoad=null;ok(false)};document.head.appendChild(sc)}));
 }
+/* Videos from YouTube, Vimeo and Dailymotion play in their official player, and web pages open inside the
+   player frame, so the viewer stays in the app. The frame may not open pop-ups or move the app to another page. */
+function embedOf(url,web){
+ let m=url.match(/^https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/|youtube-nocookie\.com\/embed\/)([\w-]{11})/i);
+ if(m){const st=(url.match(/[?&#]t=(\d+)/)||[])[1];return {src:`https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1&playsinline=1&rel=0&iv_load_policy=3&fs=1${st?'&start='+st:''}`,kind:'yt'}}
+ if((m=url.match(/^https?:\/\/(?:www\.|player\.)?vimeo\.com\/(?:video\/)?(\d+)/i)))return {src:`https://player.vimeo.com/video/${m[1]}?autoplay=1&title=0&byline=0&portrait=0`,kind:'vimeo'};
+ if((m=url.match(/^https?:\/\/(?:www\.)?(?:dailymotion\.com\/(?:embed\/)?video\/|dai\.ly\/)([a-z0-9]+)/i)))return {src:`https://www.dailymotion.com/embed/video/${m[1]}?autoplay=1`,kind:'dm'};
+ if(/^https?:\/\//i.test(url)&&(web||/\.(html?|php|aspx?)(\?|#|$)|\/(embed|e|player)\//i.test(url))&&!/\.(m3u8?|ts|mp4|mkv|webm|mov|avi|mp3|aac)(\?|#|$)/i.test(url))return {src:url,kind:'web'};
+ return null;
+}
+const VIDEO_SITE=u=>{const e=embedOf(u);return !!e&&e.kind!=='web'};
+function stopEmbed(){const f=$('pweb');if(f){f.src='about:blank';f.remove()}pbox.classList.remove('web')}
+function playEmbed(em){
+ if(NATIVE)try{window.VioraNative.stop()}catch{}
+ msg('');pbox.classList.add('web');
+ const f=document.createElement('iframe');f.id='pweb';f.className='pweb';
+ f.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation allow-forms');
+ f.setAttribute('allow','autoplay; encrypted-media; picture-in-picture; fullscreen');f.allowFullscreen=true;
+ f.referrerPolicy='strict-origin-when-cross-origin';f.src=em.src;
+ pbox.insertBefore(f,pctl);
+}
 function play(url){
- stopVideo();errored=false;tracks=[];$('pTracks').classList.add('hidden');$('psub').innerHTML='';msg(t('loading'));showCtl();
+ stopVideo();stopEmbed();
+ {const em=embedOf(url,pItem&&pItem.web);if(em){pSeq++;return playEmbed(em)}}errored=false;tracks=[];$('pTracks').classList.add('hidden');$('psub').innerHTML='';msg(t('loading'));showCtl();
  const seq=++pSeq;
  // a .m3u link (not HLS) is a small list: play the first stream in it. The app does this itself.
  if(!NATIVE&&isM3uList(url))return resolveM3u(url).then(u=>{if(seq!==pSeq)return;pTry=streamTries(u);pTryI=0;tryStream(seq)});
