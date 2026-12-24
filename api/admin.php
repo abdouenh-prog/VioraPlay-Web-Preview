@@ -307,14 +307,39 @@ case 'settings_save':
       }
       setting_set('slider', json_encode($sl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     } elseif ($k === 'local_channels') {
+      // Local content: live channels, movies and series (with episodes) added from the panel.
       if (!is_array($v)) continue;
       $list = [];
-      foreach (array_slice($v, 0, 500) as $ch) {
-        $u = trim((string)($ch['url'] ?? ''));
-        if ($u === '') { $skipped++; continue; }
+      $clean = function ($u) {
+        $u = trim((string)$u);
+        if ($u === '') return '';
         if (!preg_match('#^[a-z][a-z0-9+.-]*://#i', $u)) $u = 'https://' . ltrim($u, '/');
-        if (!preg_match('#^(https?|rtmps?|rtsp)://\S+$#i', $u)) { $skipped++; continue; }
-        $list[] = ['name' => mb_substr(trim((string)($ch['name'] ?? '')), 0, 80) ?: 'Channel', 'group' => mb_substr(trim((string)($ch['group'] ?? '')), 0, 60), 'logo' => preg_match('#^https?://#i', (string)($ch['logo'] ?? '')) ? mb_substr((string)$ch['logo'], 0, 1000) : '', 'url' => mb_substr($u, 0, 2000), 'off' => empty($ch['off']) ? 0 : 1];
+        return preg_match('#^(https?|rtmps?|rtsp)://\S+$#i', $u) ? mb_substr($u, 0, 2000) : '';
+      };
+      foreach (array_slice($v, 0, 500) as $ch) {
+        if (!is_array($ch)) continue;
+        $type = in_array($ch['type'] ?? '', ['live', 'movie', 'series'], true) ? $ch['type'] : 'live';
+        $it = ['type' => $type, 'name' => mb_substr(trim((string)($ch['name'] ?? '')), 0, 120) ?: ($type === 'live' ? 'Channel' : 'Untitled'),
+          'group' => mb_substr(trim((string)($ch['group'] ?? '')), 0, 60),
+          'logo' => preg_match('#^https?://#i', (string)($ch['logo'] ?? '')) ? mb_substr((string)$ch['logo'], 0, 1000) : '',
+          'plot' => mb_substr(trim((string)($ch['plot'] ?? '')), 0, 3000),
+          'year' => preg_match('/^(19|20)\d\d$/', trim((string)($ch['year'] ?? ''))) ? trim((string)$ch['year']) : '',
+          'home' => empty($ch['home']) ? 0 : 1, 'off' => empty($ch['off']) ? 0 : 1];
+        if ($type === 'series') {
+          $eps = [];
+          foreach (array_slice((array)($ch['episodes'] ?? []), 0, 1000) as $e) {
+            $u = $clean($e['url'] ?? '');
+            if ($u === '') continue;
+            $eps[] = ['s' => max(1, min(99, (int)($e['s'] ?? 1))), 'e' => max(1, min(9999, (int)($e['e'] ?? (count($eps) + 1)))), 'title' => mb_substr(trim((string)($e['title'] ?? '')), 0, 120), 'url' => $u];
+          }
+          if (!$eps) { $skipped++; continue; }
+          $it['episodes'] = $eps;
+        } else {
+          $u = $clean($ch['url'] ?? '');
+          if ($u === '') { $skipped++; continue; }
+          $it['url'] = $u;
+        }
+        $list[] = $it;
       }
       setting_set('local_channels', json_encode($list, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     } else {
