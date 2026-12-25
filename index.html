@@ -809,7 +809,7 @@ async function syncPlaylist(quiet){
 async function checkAccount(){
  const real=acct&&!acct.demo;
  let fcm='';try{if(window.VioraNative&&VioraNative.pushToken)fcm=VioraNative.pushToken()||''}catch{}
- const r=await callApi('check.php',{token:real?acct.token:'',device_id:deviceId(),version:APP_VERSION,platform:platformName(),fcm});
+ const r=await callApi('check.php',{token:real?acct.token:'',device_id:deviceId(),version:APP_VERSION,platform:platformName(),model:devModel,fcm});
  if(r.down||!r.j)return; // offline: keep using the saved list
  if(!r.j.ok){if(real&&[401,403].includes(r.status))revoked(r.j.error);return}
  const {config,guest,...a}=r.j;
@@ -844,7 +844,7 @@ async function doTrial(phone){
  const label=b?b.innerHTML:'';if(b){b.disabled=true;b.textContent=t('connecting')}
  $('actErr').classList.add('hidden');
  loadUi=true;showLoad(t('ldConnect'),t('ldWait'));
- const r=await callApi('trial.php',{device_id:deviceId(),device_name:deviceName(),phone,via:trialVia,version:APP_VERSION,platform:platformName()});
+ const r=await callApi('trial.php',{device_id:deviceId(),device_name:deviceName(),phone,via:trialVia,version:APP_VERSION,platform:platformName(),model:devModel});
  if(b){b.disabled=false;b.innerHTML=label}
  if(r.down||!r.j){hideLoad();closeSheet();showActErr(t('serverDown'),1);return}
  if(!r.j.ok){hideLoad();closeSheet();if(r.j.error==='trial_used'||r.j.error==='already_active'){store.set('trialUsed',1);paintLogin()}showActErr(t('err_'+r.j.error)||r.j.error,0,['trial_used','trial_limit','trial_unavailable','trial_off'].includes(r.j.error));return}
@@ -909,7 +909,7 @@ async function activate(byDevice){
  if(b.disabled)return;
  const label=b.textContent;b.disabled=true;b.textContent=t('connecting');$('actErr').classList.add('hidden');
  loadUi=true;showLoad(t('ldConnect'),t('ldWait'));
- const r=await callApi('activate.php',{code:c,device_id:deviceId(),device_name:deviceName(),version:APP_VERSION,platform:platformName()});
+ const r=await callApi('activate.php',{code:c,device_id:deviceId(),device_name:deviceName(),version:APP_VERSION,platform:platformName(),model:devModel});
  if(r.down||!r.j){hideLoad();b.disabled=false;b.textContent=label;showActErr(t('serverDown'),1);return}
  if(!r.j.ok){hideLoad();b.disabled=false;b.textContent=label;showActErr(t('err_'+r.j.error)||r.j.error);return}
  const {config,...a}=r.j;if(config)applyConfig(config);acct={...a,demo:false};store.set('acct',acct);store.set('code',c);remote=null;PL.del('remote');try{localStorage.removeItem('vp_remote')}catch{}
@@ -1592,8 +1592,52 @@ const APP_VERSION='3.1';
 let CFG=store.get('cfg',null);
 const appName=()=>(CFG&&CFG.app_name)||'VioraPlay';
 function platformName(){const u=navigator.userAgent;if(NATIVE&&nativeVer())return 'app '+nativeVer();return /Android/i.test(u)?'android':/iPhone|iPad|iPod/i.test(u)?'ios':/Tizen|Web0S|webOS|SMART-TV|SmartTV/i.test(u)?'tv':'web'}
+/* The phone's maker and model for the control panel, e.g. "Samsung Galaxy S23 Ultra".
+   Android: the app's WebView names the model; Chrome tells it when asked. iPhone: Safari hides the model,
+   so it is worked out from the screen size (a short list of the models that share it). */
+let devModel=store.get('model','');
+const SAMSUNG={S911:'Galaxy S23',S916:'Galaxy S23+',S918:'Galaxy S23 Ultra',S711:'Galaxy S23 FE',S921:'Galaxy S24',S926:'Galaxy S24+',S928:'Galaxy S24 Ultra',S721:'Galaxy S24 FE',S931:'Galaxy S25',S936:'Galaxy S25+',S938:'Galaxy S25 Ultra',S901:'Galaxy S22',S906:'Galaxy S22+',S908:'Galaxy S22 Ultra',G991:'Galaxy S21',G996:'Galaxy S21+',G998:'Galaxy S21 Ultra',G990:'Galaxy S21 FE',G981:'Galaxy S20',G986:'Galaxy S20+',G988:'Galaxy S20 Ultra',G780:'Galaxy S20 FE',G781:'Galaxy S20 FE',N986:'Galaxy Note20 Ultra',N981:'Galaxy Note20',N975:'Galaxy Note10+',N970:'Galaxy Note10',
+ F946:'Galaxy Z Fold5',F731:'Galaxy Z Flip5',F956:'Galaxy Z Fold6',F741:'Galaxy Z Flip6',F936:'Galaxy Z Fold4',F721:'Galaxy Z Flip4',A055:'Galaxy A05',A057:'Galaxy A05s',A065:'Galaxy A06',A145:'Galaxy A14',A146:'Galaxy A14 5G',A155:'Galaxy A15',A156:'Galaxy A15 5G',A165:'Galaxy A16',A166:'Galaxy A16 5G',A245:'Galaxy A24',A256:'Galaxy A25',A266:'Galaxy A26',A346:'Galaxy A34',A356:'Galaxy A35',A366:'Galaxy A36',A546:'Galaxy A54',A556:'Galaxy A55',A566:'Galaxy A56',A135:'Galaxy A13',A136:'Galaxy A13 5G',A235:'Galaxy A23',A336:'Galaxy A33',A536:'Galaxy A53',A035:'Galaxy A03',A037:'Galaxy A03s',A125:'Galaxy A12',A225:'Galaxy A22',A325:'Galaxy A32',A525:'Galaxy A52',A528:'Galaxy A52s',A725:'Galaxy A72',A022:'Galaxy A02',A115:'Galaxy A11',A215:'Galaxy A21',A217:'Galaxy A21s',A315:'Galaxy A31',A515:'Galaxy A51',A715:'Galaxy A71',A107:'Galaxy A10s',A207:'Galaxy A20s',A307:'Galaxy A30s',A505:'Galaxy A50',M146:'Galaxy M14',M156:'Galaxy M15',M346:'Galaxy M34',M546:'Galaxy M54',X200:'Galaxy Tab A8',X110:'Galaxy Tab A9',X210:'Galaxy Tab A9+',X710:'Galaxy Tab S9',T220:'Galaxy Tab A7 Lite',T505:'Galaxy Tab A7'};
+function prettyModel(m){
+ m=String(m||'').replace(/\s*Build\/.*$/,'').trim();if(!m||m==='K'||/^Android/i.test(m))return '';
+ let r;
+ if(r=/^SM-([A-Z]\d{3})/i.exec(m))return 'Samsung '+(SAMSUNG[r[1].toUpperCase()]||m);
+ if(/^(Redmi|POCO|Mi |Xiaomi)/i.test(m))return /^Xiaomi/i.test(m)?m:'Xiaomi '+m;
+ if(/^\d{4,5}[A-Z0-9]{3,}$/.test(m))return 'Xiaomi '+m;
+ if(/^Pixel/i.test(m))return 'Google '+m;
+ if(/^RMX\d/i.test(m))return 'realme '+m;
+ if(/^V2\d{3}/i.test(m))return 'vivo '+m;
+ if(/^CPH\d/i.test(m))return 'OPPO / OnePlus '+m;
+ if(/^(moto|motorola)/i.test(m))return /^motorola/i.test(m)?m:'Motorola '+m;
+ if(/^(TECNO|Infinix|itel|Nokia|HUAWEI|HONOR|OnePlus|vivo|OPPO|realme|LG|Lenovo|ZTE|Alcatel|Sony)/i.test(m))return m;
+ return m;
+}
+function iPhoneModel(){
+ const w=Math.min(screen.width,screen.height),h=Math.max(screen.width,screen.height),d=devicePixelRatio||1,k=w+'x'+h+'@'+d;
+ const L={'440x956@3':'iPhone 16 Pro Max · 17 Pro Max','402x874@3':'iPhone 16 Pro · 17 · 17 Pro','430x932@3':'iPhone 14 Pro Max · 15 Plus · 15 Pro Max · 16 Plus','393x852@3':'iPhone 14 Pro · 15 · 15 Pro · 16','420x912@3':'iPhone Air',
+  '428x926@3':'iPhone 12 Pro Max · 13 Pro Max · 14 Plus','390x844@3':'iPhone 12 · 13 · 14 · 16e','375x812@3':'iPhone X · XS · 11 Pro · 12 mini · 13 mini','414x896@3':'iPhone XS Max · 11 Pro Max','414x896@2':'iPhone XR · 11',
+  '375x667@2':'iPhone 6 · 7 · 8 · SE','414x736@3':'iPhone 6 Plus · 7 Plus · 8 Plus','320x568@2':'iPhone 5 · SE (1st)'};
+ return L[k]||'iPhone';
+}
+async function findModel(){
+ const u=navigator.userAgent;let m='';
+ try{
+  if(/iPhone/.test(u))m=iPhoneModel();
+  else if(/iPad|Macintosh/.test(u)&&navigator.maxTouchPoints>1)m='iPad';
+  else if(/Android/i.test(u)){
+   const r=/Android [\d.]+;\s*(?:[a-z]{2}[-_][a-z]{2};\s*)?([^;)]+?)(?:\s+Build\/[^;)]*)?[;)]/i.exec(u);m=prettyModel(r&&r[1]);
+   if(!m&&navigator.userAgentData&&navigator.userAgentData.getHighEntropyValues){const v=await navigator.userAgentData.getHighEntropyValues(['model']);m=prettyModel(v.model)}
+   if(!m)m='Android';
+  }
+  else if(/Tizen/i.test(u))m='Samsung TV';else if(/Web0S|webOS/i.test(u))m='LG TV';
+  else if(/Windows/.test(u))m='Windows PC';else if(/Mac OS X/.test(u))m='Mac';else if(/CrOS/.test(u))m='Chromebook';else if(/Linux/.test(u))m='Linux PC';
+ }catch{}
+ if(m){devModel=m;store.set('model',m)}
+}
+findModel();
 function deviceName(){
  const u=navigator.userAgent;
+ if(/VioraPlayApp/.test(u))return 'VioraPlay app on Android';
  const b=/Edg\//.test(u)?'Edge':/SamsungBrowser/.test(u)?'Samsung Internet':/OPR\//.test(u)?'Opera':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Browser';
  const o=/Tizen/i.test(u)?'Samsung TV':/Web0S|webOS/i.test(u)?'LG TV':/Android/i.test(u)?(/Mobile/i.test(u)?'Android phone':'Android'):/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Windows/.test(u)?'Windows':/Mac OS X/.test(u)?'Mac':/CrOS/.test(u)?'Chromebook':/Linux/.test(u)?'Linux':'';
  return o?`${b} on ${o}`:b;

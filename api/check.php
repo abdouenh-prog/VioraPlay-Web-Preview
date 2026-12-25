@@ -18,6 +18,7 @@ if (!$ok) fail($err, 403);
 $fcm = preg_match('/^[\w:\-]{20,400}$/', (string)($b['fcm'] ?? '')) ? (string)$b['fcm'] : null;
 $plat = mb_substr(trim((string)($b['platform'] ?? '')), 0, 40);
 q('UPDATE devices SET last_seen=?, ip=?, app_version=COALESCE(?, app_version), fcm_token=COALESCE(?, fcm_token), platform=COALESCE(?, platform) WHERE id=?', [time(), client_ip(), $ver ?: null, $fcm, $plat ?: null, $d['id']]);
+device_model_save((string)$d['device_id'], $b);
 try { backup_maybe(); } catch (Throwable $e) {}
 if ($ver !== '' && version_compare($ver, (string)cfg()['app_version'], '>')) setting_set('app_version', $ver);
 json_out(account_payload($d, $code) + ['config' => app_config($d, $code)]);

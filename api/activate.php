@@ -58,6 +58,7 @@ try {
   error_log('activate: ' . $e->getMessage());
   fail('server', 500);
 }
+device_model_save($devId, $b);
 $device = q('SELECT * FROM devices WHERE device_id=?', [$devId])->fetch();
 [, , $device, $code] = access_state($device);
 json_out(account_payload($device, $code) + ['config' => app_config($device, $code)]);

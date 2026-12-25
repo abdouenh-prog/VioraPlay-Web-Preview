@@ -66,6 +66,7 @@ if ($device) {
   q("INSERT INTO devices(device_id,name,status,custom_url,expires_at,token,ip,user_agent,last_seen,activated_at,created_at,created_by,app_version,platform) VALUES(?,?,'active',?,?,?,?,?,?,?,?,'trial',?,?)",
     [$devId, $devName, $url, $exp, $token, $ip, $ua, $now, $now, $now, $ver ?: null, $platform ?: null]);
 }
+device_model_save($devId, $b);
 $device = q('SELECT * FROM devices WHERE device_id=?', [$devId])->fetch();
 log_action('app', 'trial_start', $devId . ($phone ? ' · ' . $phone : '') . ($lineId ? ' · #' . $lineId : ''));
 json_out(account_payload($device, null) + ['trial' => true, 'config' => app_config($device, null)]);

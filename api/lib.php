@@ -46,12 +46,17 @@ SQL);
   return $pdo;
 }
 
+/** The phone's maker and model as the app reports it (e.g. "Samsung Galaxy S23"); kept short and plain. */
+function device_model_save(string $devId, array $b): void {
+  $m = trim(preg_replace('/[\x00-\x1f<>]+/u', ' ', (string)($b['model'] ?? '')));
+  if ($m !== '' && $devId !== '') q('UPDATE devices SET model=? WHERE device_id=?', [mb_substr($m, 0, 60), $devId]);
+}
 /** Adds columns that newer versions need to a database made by an older version. */
 function migrate(PDO $pdo): void {
   $want = [
     'admins' => ['role' => "TEXT NOT NULL DEFAULT 'super'", 'email' => 'TEXT', 'status' => "TEXT NOT NULL DEFAULT 'active'", 'last_login' => 'INTEGER'],
     'codes' => ['created_by' => 'TEXT', 'ad_free' => 'INTEGER NOT NULL DEFAULT 0'],
-    'devices' => ['created_by' => 'TEXT', 'app_version' => 'TEXT', 'platform' => 'TEXT', 'fcm_token' => 'TEXT'],
+    'devices' => ['created_by' => 'TEXT', 'app_version' => 'TEXT', 'platform' => 'TEXT', 'fcm_token' => 'TEXT', 'model' => 'TEXT'],
     'feedback' => ['reply' => 'TEXT', 'reply_at' => 'INTEGER', 'reply_by' => 'TEXT'],
   ];
   foreach ($want as $table => $cols) {

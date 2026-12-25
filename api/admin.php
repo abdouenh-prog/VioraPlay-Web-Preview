@@ -124,7 +124,7 @@ case 'stats':
     'feedback' => $reseller ? 0 : $cnt('SELECT COUNT(*) FROM feedback WHERE is_read=0'),
     'reports' => $reseller ? 0 : $cnt("SELECT COUNT(*) FROM reports WHERE status='open'"),
     'series' => $series,
-    'soon' => ints(q("SELECT d.id,d.device_id,d.name,$E AS expires_at,c.code,c.name AS code_name FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE d.status='active' AND $E>CAST(? AS INTEGER)$od ORDER BY 4 LIMIT 6", [$now])->fetchAll()),
+    'soon' => ints(q("SELECT d.id,d.device_id,d.name,d.model,$E AS expires_at,c.code,c.name AS code_name FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE d.status='active' AND $E>CAST(? AS INTEGER)$od ORDER BY 4 LIMIT 6", [$now])->fetchAll()),
     'logs' => $reseller ? [] : ints(q('SELECT id,at,admin,action,detail FROM logs ORDER BY id DESC LIMIT 8')->fetchAll()),
   ];
   if ($guest) foreach ($out['soon'] as &$r) { $r['device_id'] = mask($r['device_id']); $r['code'] = mask($r['code']); }
@@ -186,7 +186,7 @@ case 'devices':
   elseif ($st === 'online') { $where .= ' AND d.last_seen>?'; $p[] = $now - $win; }
   if ($exp = (int)($_GET['expiring'] ?? 0)) { $where .= " AND d.status='active' AND $E>CAST(? AS INTEGER) AND $E<=CAST(? AS INTEGER)"; array_push($p, $now, $now + $exp * 86400); }
   $order = $exp ? "$E ASC" : 'd.id DESC';
-  $rows = ints(q("SELECT d.id,d.device_id,d.name,d.code_id,d.status,d.custom_url,d.block_vpn,d.expires_at,d.ip,d.user_agent,d.last_seen,d.activated_at,d.created_at,d.created_by,d.app_version,d.platform,(d.token IS NOT NULL) AS signed_in,(d.last_seen>$now-$win) AS online,c.name AS code_name,c.code,c.expires_at AS code_expires,$E AS eff_expires FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE $where" . own('d') . " ORDER BY $order LIMIT 2000", $p)->fetchAll());
+  $rows = ints(q("SELECT d.id,d.device_id,d.name,d.code_id,d.status,d.custom_url,d.block_vpn,d.expires_at,d.ip,d.user_agent,d.last_seen,d.activated_at,d.created_at,d.created_by,d.app_version,d.platform,d.model,(d.token IS NOT NULL) AS signed_in,(d.last_seen>$now-$win) AS online,c.name AS code_name,c.code,c.expires_at AS code_expires,$E AS eff_expires FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE $where" . own('d') . " ORDER BY $order LIMIT 2000", $p)->fetchAll());
   if ($guest) foreach ($rows as &$r) { foreach (['device_id', 'custom_url', 'ip', 'code'] as $k) $r[$k] = mask($r[$k]); $r['user_agent'] = ''; }
   json_out(['ok' => true, 'items' => $rows, 'online_window' => $win]);
 

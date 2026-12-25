@@ -334,6 +334,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:10px 16px 2
 .pks{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.pks button{display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
 .pks button b{font-family:ui-monospace,monospace;color:var(--acc)}.pks button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .dsel{display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:8px}.dsel .field{margin:0}
+.model{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:13px;font-weight:700;color:var(--acc)}.model svg{width:15px;height:15px;flex:none}
 </style>
 </head>
 <body>
@@ -656,7 +657,7 @@ async function renderDash(){
    <div class="meter" role="img" aria-label="${t('statusT')}">${seg(s.active,'var(--ok)')}${seg(s.expired,'var(--warn)')}${seg(s.blocked,'var(--bad)')}</div>
    <div class="legend"><span><i style="background:var(--ok)"></i>${ic('check')}${t('active')} · <b>${nf(s.active)}</b></span><span><i style="background:var(--warn)"></i>${ic('clock')}${t('expired')} · <b>${nf(s.expired)}</b></span><span><i style="background:var(--bad)"></i>${ic('ban')}${t('blocked')} · <b>${nf(s.blocked)}</b></span></div></div></div>
  </div><div>
-  <div class="card"><h3>${ic('hour')}${t('soonT')}<span class="sp"></span><button class="btn sm" onclick="go('expiring')">${t('manage')}</button></h3><div class="items">${s.soon.length?numify(s.soon).map(d=>{const n=daysLeft(d.expires_at);return `<div class="it"><div class="top"><div style="flex:1"><div class="nm">${esc(d.name||d.device_id)}</div><div class="sub">${esc(d.device_id)}${d.code?' · '+esc(d.code):''}</div></div><span class="chip ${n<=1?'bad':'warn'}">${ic('cal')}${n?t('dLeft',{n}):t('today')}</span></div></div>`}).join(''):`<div class="empty">${t('noSoon')}</div>`}</div></div>
+  <div class="card"><h3>${ic('hour')}${t('soonT')}<span class="sp"></span><button class="btn sm" onclick="go('expiring')">${t('manage')}</button></h3><div class="items">${s.soon.length?numify(s.soon).map(d=>{const n=daysLeft(d.expires_at);return `<div class="it"><div class="top"><div style="flex:1"><div class="nm">${esc(d.name||d.device_id)}</div>${d.model?`<div class="model">${ic('phone')}${esc(d.model)}</div>`:''}<div class="sub">${esc(d.device_id)}${d.code?' · '+esc(d.code):''}</div></div><span class="chip ${n<=1?'bad':'warn'}">${ic('cal')}${n?t('dLeft',{n}):t('today')}</span></div></div>`}).join(''):`<div class="empty">${t('noSoon')}</div>`}</div></div>
   ${hidden('history')?'':`<div class="card"><h3>${ic('hist')}${t('recentT')}<span class="sp"></span>${can('history')&&s.logs.length?`<button class="btn sm bad" onclick="twoTap(this,clearLogs)">${ic('trash')}${t('clearAll')}</button>`:''}<button class="btn sm" onclick="go('history')">${t('history')}</button></h3><div class="items">${s.logs.length?numify(s.logs).map(l=>`<div class="it"><div class="top"><div style="flex:1;min-width:0"><div class="nm">${esc(t('a_'+l.action)||l.action)}</div><div class="sub">${esc(l.detail||'')}</div></div><div class="sub" style="text-align:end">${esc(l.admin)}<br>${ago(l.at)}</div>${can('history')?`<button class="btn sm icon bad" onclick="delLog(${l.id},this)" title="${t('del')}" aria-label="${t('del')}">${ic('x')}</button>`:''}</div></div>`).join(''):`<div class="empty">${t('noRecent')}</div>`}</div></div>`}
  </div></div>`;
  window.chartData=s.series;drawChart();
@@ -792,7 +793,7 @@ async function renderActs(){
 function devRow(d,exp){
  const st=devState(d),w=can('devices'),ex=effExp(d),n=ex?daysLeft(ex):null;
  return `<div class="tr" style="--cols:${exp?EXPCOLS:ACOLS}">
-  <div class="c full" data-l="${t('cDevice')}"><div><div class="nm">${esc(d.name||t('devId'))}</div><div class="sub mono">${esc(d.device_id)}</div>${d.app_version?`<div class="sub">${t('ver',{v:esc(d.app_version)})}</div>`:''}</div></div>
+  <div class="c full" data-l="${t('cDevice')}"><div><div class="nm">${esc(d.name||t('devId'))}</div>${d.model?`<div class="model">${ic('phone')}${esc(d.model)}</div>`:''}<div class="sub mono">${esc(d.device_id)}</div>${d.app_version?`<div class="sub">${t('ver',{v:esc(d.app_version)})}</div>`:''}</div></div>
   ${exp?`<div class="c" data-l="${t('cExpiry')}"><span class="chip">${ic('cal')}${fmtDT(ex)}</span></div><div class="c" data-l="${t('remaining')}"><span class="chip ${n<=1?'bad':'warn'}">${ic('hour')}${n?t('dLeft',{n}):t('today')}</span></div>`
   :`<div class="c" data-l="${t('cAccount')}">${d.code?`<span class="chip info">${ic('key')}${esc(d.code)}</span>${d.code_name?`<span class="sub">${esc(d.code_name)}</span>`:''}`:`<span class="sub">${t('notBound')}</span>`}</div>
   <div class="c" data-l="${t('cActivated')}"><span class="chip">${ic('cal')}${d.activated_at?fmtDT(d.activated_at):'—'}</span></div>
