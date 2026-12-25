@@ -7,7 +7,7 @@ cors();
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('method', 405);
 $b = body();
 $t = cfg()['trial'];
-if (empty($t['enabled'])) fail('trial_off');
+if (empty($t['enabled']) && !(($b['via'] ?? '') === 'demo' && cfg()['show_demo'] === '1')) fail('trial_off');
 
 $devId = strtoupper(trim((string)($b['device_id'] ?? '')));
 $devName = mb_substr(trim((string)($b['device_name'] ?? '')), 0, 80);

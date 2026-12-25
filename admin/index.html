@@ -285,6 +285,8 @@ button.stat:hover{border-color:color-mix(in srgb,var(--acc) 40%,var(--line));tra
 .ha img{width:64px;height:64px;border-radius:12px;object-fit:cover;background:var(--panel2)}
 .ha .fx{display:grid;gap:6px}
 .ha .field{min-height:40px;font-size:14px}
+.ha .hat{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ha .hal{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:start}
+.ha.open{border-color:var(--acc)}
 /* feedback cards */
 .brow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.brow>.chip,.brow>.btn{flex:none;width:auto}
 .rep{display:flex;gap:14px;align-items:flex-start;padding:14px 18px;border-top:1px solid var(--line)}.rep:first-child{border-top:0}.rep.done{opacity:.55}
@@ -331,6 +333,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:10px 16px 2
 .tri small{display:block;color:var(--muted);font-size:12px;margin-top:2px;overflow-wrap:anywhere}.tri .ti{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#0006;flex:none}.tri .ti svg{width:18px;height:18px}
 .pks{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.pks button{display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
 .pks button b{font-family:ui-monospace,monospace;color:var(--acc)}.pks button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.dsel{display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:8px}.dsel .field{margin:0}
 </style>
 </head>
 <body>
@@ -430,7 +433,7 @@ en:{reports:'Not working',sReports:'Not-working reports',repT:'Not-working repor
  renewT:'Renew reminder',renewD:'A “Renew” button appears in the app when a subscription is about to end, and on the expired screen.',renewOn:'Show the Renew button',renewOnD:'Off: no reminder in the app',renewDays:'Show it from (days before the end)',renewDaysD:'For example 5: shown in the last 5 days',renewLink:'Renew button opens',renewLinkD:'A link (shop, Telegram…) or a WhatsApp number',
  support:'In-app support contact URL / number',supportD:'A support button appears on the login screen and in Settings → Contact us.',purchase:'In-app purchase link',purchaseD:'Used by the “Buy subscription” button on the login screen. A WhatsApp link works well.',
  announce:'Announcement on the home screen',announceD:'Leave empty to show nothing.',privSrc:'Privacy policy source',privText:'Manual text',privUrl:'Link (URL)',privContent:'Privacy policy content',privLink:'Privacy policy URL',legalT:'Legal & contact pages',legalD:'What customers see when they tap Privacy policy, About us and Contact us in the app settings. Leave a box empty to show the built-in text.',aboutC:'About us',contactC:'Contact us',contactCD:'If you also set a support link above, a button to open it appears under this text.',
- defUrl:'Default server URL',defUrlD:'Used for devices you add without a code or link of their own.',allowDev:'Activation by Device ID',allowDevD:'Customers can activate with only their Device ID once you register it.',showDemo:'Show “Try demo” in the app',showDemoD:'Offers the free public channel list when a customer has no code.',showOwn:'Show “Add your M3U link” in the app',showOwnD:'Anyone can open the app with their own playlist link, without a code. Turn on for store review.',
+ defUrl:'Default server URL',defUrlD:'Used for devices you add without a code or link of their own.',allowDev:'Activation by Device ID',allowDevD:'Customers can activate with only their Device ID once you register it.',showCode:'Show the activation code box',showCodeD:'The code field and the Activate button on the app’s first screen.',showDemo:'Show “Try demo” in the app',showDemoD:'Gives each visitor one free trial line (from Free trial → lines), once, for the trial length. Without trial lines, it opens the free public channel list.',showOwn:'Show “Add your M3U link” in the app',showOwnD:'Anyone can open the app with their own playlist link, without a code. Turn on for store review.',
  trialDays:'Trial length (days)',trialDaysD:'Used by the Trial card when adding devices and codes.',onlineWin:'“Online” window (minutes)',onlineWinD:'A device counts as online if it checked in within this time.',
  vpnCheck:'VPN detection',vpnCheckD:'Look up each IP (ip-api.com, free for non-commercial use). Needed for every VPN block.',vpnAll:'Block VPN for everyone',vpnAllD:'Refuse playback behind a VPN or proxy for all devices, not just the codes you mark.',
  actLimit:'Activation attempts per IP (15 min)',actLimitD:'Stops people guessing codes.',ipBlock:'Blocked IP addresses',ipBlockD:'One per line. End with * to block a range, e.g. 41.200.*',
@@ -439,7 +442,7 @@ en:{reports:'Not working',sReports:'Not-working reports',repT:'Not-working repor
  appId:'App ID',unitBanner:'Banner unit ID',unitInter:'Interstitial unit ID',unitRew:'Rewarded unit ID',unityApp:'Game ID (Android)',alApp:'SDK key',fbApp:'App ID',
  n_admob:'Google AdMob',n_unity:'Unity Ads',n_applovin:'AppLovin MAX',n_facebook:'Meta Audience Network',n_house:'Your own ads',houseD:'Your images and links. These also work in the browser.',
  nativeNote:'In the Android app (2.1 and newer): Unity Ads and AdMob work. AppLovin and Meta are not in the app yet. Unity: Game ID + the Placement IDs (e.g. Interstitial_Android, Banner_Android). AdMob: the App ID is built into the app — tell your developer once; it is public, not a secret. If an ad is not ready, the next network in the list (or your own ads) is shown. In the web app the same schedule shows your own ads.',
- addHouse:'Add ad',hTitle:'Title',hImg:'Image URL',hLink:'Click link',
+ hSave:'Save ad',hEdit:'Edit',hNoTitle:'Untitled ad',hOn:'On',hOff:'Off',hNeedImg:'Add the ad picture link (https://…)',hDelQ:'Delete this ad?',addHouse:'Add ad',hTitle:'Title',hImg:'Image URL',hLink:'Click link',
  schedule:'Timing & frequency',firstDelay:'First ad after (seconds)',interval:'Minimum gap between ads (minutes)',maxCount:'Max ads',perPeriod:'per period of (minutes)',adDur:'Ad display time (seconds)',skipAfter:'Skip button after (seconds)',
  hoursFrom:'Show only from',hoursTo:'until',hoursD:'Leave empty to show ads all day.',placements:'When to show full-screen ads',p_open:'When the app opens',p_channel:'When changing live channel',p_vod:'Before a movie',p_episode:'Between episodes',
  adSum:'Up to {m} ads every {p} minutes, at least {i} minutes apart, each shown for {d} seconds.',
@@ -502,7 +505,7 @@ ar:{reports:'لا يعمل',sReports:'بلاغات عدم العمل',repT:'بل
  renewT:'تذكير التجديد',renewD:'يظهر زر «جدّد» في التطبيق عندما يقترب انتهاء الاشتراك، وفي شاشة انتهاء الاشتراك.',renewOn:'إظهار زر التجديد',renewOnD:'عند الإيقاف: لا تذكير في التطبيق',renewDays:'يظهر قبل الانتهاء بـ (أيام)',renewDaysD:'مثلاً 5: يظهر في آخر 5 أيام',renewLink:'زر التجديد يفتح',renewLinkD:'رابط (متجر، تيليجرام…) أو رقم واتساب',
  support:'رابط / رقم الدعم داخل التطبيق',supportD:'يظهر زر الدعم في شاشة الدخول وفي الإعدادات ← اتصل بنا.',purchase:'رابط الشراء داخل التطبيق',purchaseD:'يستخدمه زر "شراء اشتراك" في شاشة الدخول. رابط واتساب مناسب جداً.',
  announce:'إعلان في الصفحة الرئيسية',announceD:'اتركه فارغاً لعدم عرض شيء.',privSrc:'مصدر سياسة الخصوصية',privText:'نص يدوي',privUrl:'رابط (URL)',privContent:'محتوى سياسة الخصوصية',privLink:'رابط سياسة الخصوصية',legalT:'صفحات قانوني وتواصل',legalD:'ما يراه العملاء عند الضغط على سياسة الخصوصية ومن نحن واتصل بنا في إعدادات التطبيق. اترك الخانة فارغة لعرض النص الافتراضي.',aboutC:'من نحن',contactC:'اتصل بنا',contactCD:'إذا وضعت رابط الدعم في الأعلى، يظهر زر لفتحه تحت هذا النص.',
- defUrl:'رابط الخادم الافتراضي',defUrlD:'يُستخدم للأجهزة التي تضيفها بدون كود أو رابط خاص بها.',allowDev:'التفعيل بمعرّف الجهاز',allowDevD:'يمكن للعميل التفعيل بمعرّف جهازه فقط بعد أن تسجله.',showDemo:'إظهار "جرّب العرض التجريبي"',showDemoD:'يعرض قائمة القنوات العامة المجانية عندما لا يملك العميل كوداً.',showOwn:'إظهار "أضف رابط M3U الخاص بك"',showOwnD:'يستطيع أي شخص فتح التطبيق برابط قائمته الخاصة بدون كود. فعّله عند مراجعة المتجر.',
+ defUrl:'رابط الخادم الافتراضي',defUrlD:'يُستخدم للأجهزة التي تضيفها بدون كود أو رابط خاص بها.',allowDev:'التفعيل بمعرّف الجهاز',allowDevD:'يمكن للعميل التفعيل بمعرّف جهازه فقط بعد أن تسجله.',showCode:'إظهار خانة كود التفعيل',showCodeD:'خانة الكود وزر «تفعيل» في الشاشة الأولى للتطبيق.',showDemo:'إظهار "جرّب العرض التجريبي"',showDemoD:'يعطي كل زائر خطاً تجريبياً واحداً (من التجربة المجانية ← الخطوط)، مرة واحدة فقط، لمدة التجربة. بدون خطوط تجربة، يفتح قائمة القنوات العامة المجانية.',showOwn:'إظهار "أضف رابط M3U الخاص بك"',showOwnD:'يستطيع أي شخص فتح التطبيق برابط قائمته الخاصة بدون كود. فعّله عند مراجعة المتجر.',
  trialDays:'مدة التجربة (أيام)',trialDaysD:'تستخدمها بطاقة "تجربة" عند إضافة الأجهزة والأكواد.',onlineWin:'مدة اعتبار الجهاز "متصلاً" (دقائق)',onlineWinD:'يُعتبر الجهاز متصلاً إذا تواصل خلال هذه المدة.',
  vpnCheck:'كشف VPN',vpnCheckD:'فحص كل عنوان IP (ip-api.com، مجاني للاستخدام غير التجاري). مطلوب لأي حظر VPN.',vpnAll:'حظر VPN للجميع',vpnAllD:'رفض التشغيل خلف VPN أو بروكسي لكل الأجهزة، وليس فقط الأكواد التي تحددها.',
  actLimit:'محاولات التفعيل لكل IP (15 دقيقة)',actLimitD:'يمنع تخمين الأكواد.',ipBlock:'عناوين IP المحظورة',ipBlockD:'عنوان في كل سطر. أنهِ بـ * لحظر نطاق، مثل ‎41.200.*',
@@ -511,7 +514,7 @@ ar:{reports:'لا يعمل',sReports:'بلاغات عدم العمل',repT:'بل
  appId:'معرّف التطبيق (App ID)',unitBanner:'معرّف وحدة البانر',unitInter:'معرّف وحدة ملء الشاشة',unitRew:'معرّف وحدة المكافأة',unityApp:'Game ID',alApp:'SDK key',fbApp:'App ID',
  n_admob:'Google AdMob',n_unity:'Unity Ads',n_applovin:'AppLovin MAX',n_facebook:'Meta Audience Network',n_house:'إعلاناتك الخاصة',houseD:'صورك وروابطك. تعمل أيضاً في المتصفح.',
  nativeNote:'في تطبيق أندرويد (2.1 وما بعده): Unity Ads و AdMob يعملان. AppLovin و Meta غير موجودتين في التطبيق بعد. Unity: ضع Game ID ومعرّفات الـ Placement (مثلاً Interstitial_Android و Banner_Android). AdMob: معرّف التطبيق (App ID) يُبنى داخل التطبيق — أعطه للمطوّر مرة واحدة، فهو عام وليس سرياً. إذا لم يكن الإعلان جاهزاً يُعرض إعلان الشبكة التالية في القائمة (أو إعلاناتك الخاصة). في تطبيق الويب يعرض نفس الجدول إعلاناتك الخاصة.',
- addHouse:'إضافة إعلان',hTitle:'العنوان',hImg:'رابط الصورة',hLink:'رابط عند الضغط',
+ hSave:'حفظ الإعلان',hEdit:'تعديل',hNoTitle:'إعلان بدون عنوان',hOn:'يعمل',hOff:'متوقف',hNeedImg:'أضف رابط صورة الإعلان (https://…)',hDelQ:'حذف هذا الإعلان؟',addHouse:'إضافة إعلان',hTitle:'العنوان',hImg:'رابط الصورة',hLink:'رابط عند الضغط',
  schedule:'التوقيت والتكرار',firstDelay:'أول إعلان بعد (ثانية)',interval:'أقل فاصل بين إعلانين (دقيقة)',maxCount:'أقصى عدد إعلانات',perPeriod:'خلال مدة (دقيقة)',adDur:'مدة ظهور الإعلان (ثانية)',skipAfter:'زر التخطي بعد (ثانية)',
  hoursFrom:'إظهار فقط من',hoursTo:'إلى',hoursD:'اتركه فارغاً لإظهار الإعلانات طوال اليوم.',placements:'متى تظهر إعلانات ملء الشاشة',p_open:'عند فتح التطبيق',p_channel:'عند تغيير القناة المباشرة',p_vod:'قبل الفيلم',p_episode:'بين الحلقات',
  adSum:'حتى {m} إعلانات كل {p} دقيقة، بفاصل {i} دقائق على الأقل، ويظهر كل إعلان {d} ثانية.',
@@ -602,6 +605,15 @@ const tog=(on,fn,label,sub,dsb)=>`<button type="button" class="tog" onclick="${f
 const head=cols=>`<div class="tr th" style="--cols:${cols}">`;
 
 /* ================= duration cards ================= */
+/* day / month / year pickers: easier than the typed mm/dd/yyyy box, and the year can't be mistyped */
+function dateSel(v,setFn){
+ const now=new Date(),m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');
+ const y=m?+m[1]:now.getFullYear(),mo=m?+m[2]:now.getMonth()+1,d=m?+m[3]:now.getDate(),max=new Date(y,mo,0).getDate();
+ const opt=(a,b,cur,lab)=>{let o='';for(let i=a;i<=b;i++)o+=`<option value="${i}"${i===cur?' selected':''}>${lab?lab(i):i}</option>`;return o};
+ const mn=i=>new Date(2000,i-1,1).toLocaleDateString(L==='ar'?'ar':'en',{month:'long'});
+ const go=`(()=>{const s=this.parentNode.querySelectorAll('select'),Y=+s[2].value,M=+s[1].value,D=Math.min(+s[0].value,new Date(Y,M,0).getDate());${setFn}('date',Y+'-'+String(M).padStart(2,'0')+'-'+String(D).padStart(2,'0'))})()`;
+ return `<div class="dsel"><select class="field" onchange="${go}">${opt(1,max,Math.min(d,max))}</select><select class="field" onchange="${go}">${opt(1,12,mo,mn)}</select><select class="field" onchange="${go}">${opt(now.getFullYear(),now.getFullYear()+10,y)}</select></div>`;
+}
 const DURS=()=>[['trial',me.trial,'trial','flask'],['m1',30,'month','bolt'],['m3',90,'months','drop'],['m6',180,'months','gem'],['y1',365,'year','crown'],['y2',730,'years','rocket'],['life',0,'lifetime','inf'],['custom',-1,'customDate','cal']];
 function durCards(obj,setFn){
  const nums={trial:me.trial,m1:1,m3:3,m6:6,y1:1,y2:2};
@@ -610,7 +622,7 @@ function durCards(obj,setFn){
   k==='keep'?`<b style="font-size:15px">${obj.orig_exp?fmtDate(obj.orig_exp):t('unlimited')}</b><small>${t('keep')}</small>`
   :k==='life'?`<b>∞</b><small>${t('lifetime')}</small>`:k==='custom'?`<b style="font-size:15px">${obj.date||'—'}</b><small>${t('customDate')}</small>`
   :`<b>${nf(nums[k])}</b><small>${k==='trial'?t('trial')+' · '+t(me.trial==1?'day':'days'):t(lab)}</small>`}</button>`).join('')}</div>
-  ${obj.dur==='custom'?`<label class="l">${t('expiresOn')}</label><input type="date" class="field" value="${esc(obj.date)}" onchange="${setFn}('date',this.value)">`:''}
+  ${obj.dur==='custom'?`<label class="l">${t('expiresOn')}</label>${dateSel(obj.date,setFn)}`:''}
   <div class="durnote">${ic('info')}${obj.dur==='keep'?t('keep'):t('durFrom')}</div>`;
 }
 function durExpiry(obj){
@@ -710,7 +722,7 @@ function drawCodeForm(){
 }
 window.genCode=async()=>{try{const j=await api('code_gen',{len:cf.digits});cf.code=j.code;if($('c_code'))$('c_code').value=j.code}catch{}};
 window.saveCode=async()=>{
- const f=cf;if(f.dur==='custom'&&!f.date){toast(t('expiresOn'),1);return}
+ const f=cf;if(f.dur==='custom'&&!f.date){const n=new Date();f.date=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')}
  $('c_save').disabled=true;
  try{await api('code_save',{...f,device_id:(f.device_id||'').toUpperCase(),expires_at:durExpiry(f)});toast(t('saved'));cf=null;renderCodes()}catch{$('c_save').disabled=false}
 };
@@ -756,7 +768,7 @@ function drawDevForm(){
  <div class="row">${f.id?`<button class="btn" onclick="df=null;go('acts')">${t('cancel')}</button>`:''}<button class="btn gold" id="d_save" onclick="saveDev()" ${dis('devices')}>${ic('save')}${t('save')}</button></div></div></div>`;
 }
 window.saveDev=async()=>{
- const f=df;if(f.dur==='custom'&&!f.date){toast(t('expiresOn'),1);return}
+ const f=df;if(f.dur==='custom'&&!f.date){const n=new Date();f.date=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')}
  $('d_save').disabled=true;
  try{await api('device_save',{...f,device_id:f.device_id.toUpperCase(),expires_at:durExpiry(f)});toast(t('saved'));df=null;go('acts')}catch{if($('d_save'))$('d_save').disabled=false}
 };
@@ -883,9 +895,9 @@ function drawSettings(){
   <div class="f2">${sField('renew_days',t('renewDays'),t('renewDaysD'),'inputmode="numeric"')}${sField('renew_link',t('renewLink'),t('renewLinkD'),'placeholder="https://… / +212…"')}</div></div>
   ${saveRow(['app_name','app_version','support','purchase_url','announcement','privacy_mode','privacy_url','privacy_text','about_text','contact_text','renew_on','renew_days','renew_link'])}`;
  if(s==='access')h=`${sField('default_url',t('defUrl'),t('defUrlD'),'inputmode="url" placeholder="https://…"')}
-  ${sTog('allow_device_activation',t('allowDev'),t('allowDevD'))}${sTog('show_demo',t('showDemo'),t('showDemoD'))}${sTog('show_own',t('showOwn'),t('showOwnD'))}
+  ${sTog('allow_device_activation',t('allowDev'),t('allowDevD'))}${sTog('show_code',t('showCode'),t('showCodeD'))}${sTog('show_demo',t('showDemo'),t('showDemoD'))}${sTog('show_own',t('showOwn'),t('showOwnD'))}
   <div class="f2">${sField('trial_days',t('trialDays'),t('trialDaysD'),'inputmode="numeric"')}<div><label class="l" for="st_ow">${t('onlineWin')}</label><input id="st_ow" class="field" inputmode="numeric" value="${Math.round(S_('online_window')/60)}" oninput="setCache.online_window=String(Math.max(1,parseInt(this.value)||5)*60)" ${dis('settings')}><div class="hint">${t('onlineWinD')}</div></div></div>
-  ${saveRow(['default_url','allow_device_activation','show_demo','show_own','trial_days','online_window'])}`;
+  ${saveRow(['default_url','allow_device_activation','show_code','show_demo','show_own','trial_days','online_window'])}`;
  if(s==='prot')h=`${sTog('vpn_check',t('vpnCheck'),t('vpnCheckD'))}${sTog('vpn_all',t('vpnAll'),t('vpnAllD'))}
   ${sField('act_limit',t('actLimit'),t('actLimitD'),'inputmode="numeric"')}
   <label class="l" for="st_ip">${t('ipBlock')}</label><textarea id="st_ip" class="field mono" oninput="setCache.ip_block=this.value" ${dis('settings')}>${esc(S_('ip_block'))}</textarea><div class="hint">${t('ipBlockD')}</div>
@@ -959,8 +971,10 @@ function drawAds(){
    <button class="btn sm icon" onclick="adMove(${i},-1)" ${i&&!d?'':'disabled'} aria-label="Up">${ic('up')}</button><button class="btn sm icon" onclick="adMove(${i},1)" ${i<a.order.length-1&&!d?'':'disabled'} aria-label="Down">${ic('down')}</button>
    <button type="button" class="sw ${x.on?'on':''}" style="border:0" onclick="setCache.ads.networks.${n}.on=setCache.ads.networks.${n}.on?0:1;drawSettings()" aria-label="${t('n_'+n)}" ${d}></button></div>
    ${n!=='house'&&x.on?`<div class="f2 f4" style="margin-top:4px">${['app_id','banner','interstitial','rewarded'].map((k,j)=>`<div><label class="l">${t(NETF[n][j])}</label><input class="field" style="min-height:42px;font-size:14px" value="${esc(x[k])}" oninput="setCache.ads.networks.${n}.${k}=this.value" autocomplete="off" ${d}></div>`).join('')}</div>`:''}
-   ${n==='house'&&x.on?`<div>${(a.house||[]).map((hh,k)=>`<div class="ha"><img src="${esc(hh.img)}" alt="" onerror="this.style.visibility='hidden'"><div class="fx"><input class="field" placeholder="${t('hTitle')}" value="${esc(hh.title)}" oninput="setCache.ads.house[${k}].title=this.value" ${d}><input class="field" placeholder="${t('hImg')} https://…" value="${esc(hh.img)}" onchange="setCache.ads.house[${k}].img=this.value;drawSettings()" ${d}><input class="field" placeholder="${t('hLink')} https://…" value="${esc(hh.link)}" oninput="setCache.ads.house[${k}].link=this.value" ${d}></div><div style="display:grid;gap:6px;justify-items:center"><button type="button" class="sw ${hh.off?'':'on'}" style="border:0" onclick="setCache.ads.house[${k}].off=setCache.ads.house[${k}].off?0:1;drawSettings()" ${d} aria-label="${t('on')}"></button><button class="btn sm icon bad" onclick="setCache.ads.house.splice(${k},1);drawSettings()" ${d} aria-label="${t('del')}">${ic('trash')}</button></div></div>`).join('')}
-    <button class="btn sm" style="margin-top:10px" onclick="setCache.ads.house.push({title:'',img:'',link:'',off:0});drawSettings()" ${d}>${ic('plus')}${t('addHouse')}</button></div>`:''}</div>`}).join('')}
+   ${n==='house'&&x.on?`<div>${(a.house||[]).map((hh,k)=>hOpen===k?`<div class="ha open"><img src="${esc(hh.img)}" alt="" onerror="this.style.visibility='hidden'"><div class="fx"><input class="field" placeholder="${t('hTitle')}" value="${esc(hh.title)}" oninput="setCache.ads.house[${k}].title=this.value" ${d}><input class="field" placeholder="${t('hImg')} https://…" value="${esc(hh.img)}" oninput="setCache.ads.house[${k}].img=this.value.trim();const im=this.closest('.ha').querySelector('img');im.style.visibility='';im.src=this.value.trim()" ${d}><input class="field" placeholder="${t('hLink')} https://…" value="${esc(hh.link)}" oninput="setCache.ads.house[${k}].link=this.value.trim()" ${d}>
+     <div class="row" style="margin:4px 0 0;gap:8px"><button class="btn gold sm" onclick="hSave()" ${d}>${ic('save')}${t('hSave')}</button><button class="btn sm" onclick="hOpen=-1;drawSettings()">${t('cancel')}</button></div></div><div style="display:grid;gap:6px;justify-items:center"><button type="button" class="sw ${hh.off?'':'on'}" style="border:0" onclick="setCache.ads.house[${k}].off=setCache.ads.house[${k}].off?0:1;drawSettings()" ${d} aria-label="${t('on')}"></button><button class="btn sm icon bad" onclick="hDel(${k})" ${d} aria-label="${t('del')}">${ic('trash')}</button></div></div>`
+     :`<div class="ha"><img src="${esc(hh.img)}" alt="" onerror="this.style.visibility='hidden'"><div class="fx" style="min-width:0"><b class="hat">${esc(hh.title||t('hNoTitle'))}</b><small class="hal">${esc(hh.link||'—')}</small><span class="chip ${hh.off?'':'ok'}" style="justify-self:start">${t(hh.off?'hOff':'hOn')}</span></div><div style="display:grid;gap:6px;justify-items:center"><button class="btn sm" onclick="hOpen=${k};drawSettings()" ${d}>${ic('edit')}${t('hEdit')}</button><button class="btn sm icon bad" onclick="hDel(${k})" ${d} aria-label="${t('del')}">${ic('trash')}</button></div></div>`).join('')}
+    <button class="btn sm" style="margin-top:10px" onclick="setCache.ads.house.push({title:'',img:'',link:'',off:0});hOpen=setCache.ads.house.length-1;drawSettings()" ${d}>${ic('plus')}${t('addHouse')}</button></div>`:''}</div>`}).join('')}
   <label class="l" style="margin-top:22px">${t('schedule')}</label>
   <div class="f2 f3">${num('first_delay',t('firstDelay'))}${num('interval',t('interval'))}${num('duration',t('adDur'))}${num('max_count',t('maxCount'))}${num('period',t('perPeriod'))}${num('skip_after',t('skipAfter'))}</div>
   <div class="f2"><div><label class="l" for="ad_hf">${t('hoursFrom')}</label><input id="ad_hf" type="time" class="field" value="${esc(a.hours_from)}" onchange="setCache.ads.hours_from=this.value" ${d}></div><div><label class="l" for="ad_ht">${t('hoursTo')}</label><input id="ad_ht" type="time" class="field" value="${esc(a.hours_to)}" onchange="setCache.ads.hours_to=this.value" ${d}></div></div><div class="hint">${t('hoursD')}</div>
@@ -968,6 +982,10 @@ function drawAds(){
   <label class="l" style="margin-top:20px">${t('placements')}</label><div class="f2">${pl('open')}${pl('channel')}${pl('vod')}${pl('episode')}</div></div>
   ${saveRow(['ads'])}`;
 }
+/* your own ads: each one is edited on its own and saved with its own button */
+let hOpen=-1;
+window.hSave=async()=>{const h=setCache.ads.house[hOpen];if(h&&!/^https?:\/\//i.test(h.img||'')){toast(t('hNeedImg'),1);return}hOpen=-1;await saveSettings(['ads'])};
+window.hDel=async k=>{if(!confirm(t('hDelQ')))return;setCache.ads.house.splice(k,1);hOpen=-1;await saveSettings(['ads'])};
 window.adSum=()=>{const a=setCache.ads;return t('adSum',{m:a.max_count,p:a.period,i:a.interval,d:a.duration})};
 window.adMove=(i,dir)=>{const o=setCache.ads.order,j=i+dir;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];drawSettings()};
 /* free trial */

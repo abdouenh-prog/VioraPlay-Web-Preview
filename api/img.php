@@ -35,7 +35,7 @@ $ch = curl_init($u);
 curl_setopt_array($ch, [
   CURLOPT_RESOLVE => ["$host:$port:$ip"], CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 8, CURLOPT_CONNECTTIMEOUT => 4,
   CURLOPT_USERAGENT => 'Mozilla/5.0 (VioraPlay)', CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-  CURLOPT_WRITEFUNCTION => function ($ch, $c) use (&$body, &$big) { $body .= $c; if (strlen($body) > 1048576) { $big = true; return 0; } return strlen($c); },
+  CURLOPT_WRITEFUNCTION => function ($ch, $c) use (&$body, &$big) { $body .= $c; if (strlen($body) > 4194304) { $big = true; return 0; } return strlen($c); },
 ]);
 curl_exec($ch);
 $code = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);

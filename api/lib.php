@@ -77,7 +77,7 @@ function defaults(): array {
   return [
     'app_name' => 'VioraPlay', 'app_version' => '3.0', 'support' => '', 'purchase_url' => '', 'announcement' => '',
     'privacy_mode' => 'text', 'privacy_text' => '', 'privacy_url' => '', 'about_text' => '', 'contact_text' => '',
-    'default_url' => '', 'allow_device_activation' => '1', 'show_demo' => '1', 'show_own' => '0', 'trial_days' => '1',
+    'default_url' => '', 'allow_device_activation' => '1', 'show_demo' => '1', 'show_own' => '0', 'show_code' => '1', 'trial_days' => '1',
     'renew_on' => '0', 'renew_days' => '5', 'renew_link' => '',
     'vpn_check' => VPN_CHECK ? '1' : '0', 'vpn_all' => '0', 'act_limit' => (string)ACTIVATE_LIMIT, 'ip_block' => '', 'online_window' => '300',
     'apk_ver' => '', 'apk_notes' => '', 'apk_force' => '0',
@@ -244,19 +244,21 @@ function app_config(?array $device, ?array $code): array {
     'app_name' => $c['app_name'], 'support' => $c['support'], 'purchase_url' => $c['purchase_url'], 'announcement' => $c['announcement'],
     'privacy' => $c['privacy_mode'] === 'url' ? ['url' => $c['privacy_url']] : ['text' => $c['privacy_text']],
     'about' => $c['about_text'], 'contact' => $c['contact_text'],
-    'show_demo' => $c['show_demo'] === '1', 'show_own' => $c['show_own'] === '1', 'allow_device_activation' => $c['allow_device_activation'] === '1',
+    'show_demo' => $c['show_demo'] === '1', 'show_own' => $c['show_own'] === '1', 'show_code' => $c['show_code'] !== '0', 'allow_device_activation' => $c['allow_device_activation'] === '1',
     'renew' => $c['renew_on'] === '1' && $c['renew_link'] !== '' ? ['days' => (int)$c['renew_days'], 'link' => $c['renew_link']] : null,
     'update' => $c['apk_ver'] !== '' && is_file(apk_path()) ? ['ver' => $c['apk_ver'], 'notes' => $c['apk_notes'], 'force' => $c['apk_force'] === '1'] : null,
     'tmdb' => $c['tmdb_key'] !== '', 'onesignal_app_id' => $c['onesignal_app_id'],
     'local_channels' => array_values(array_map(function ($x) { $x['logo'] = img_proxy((string)($x['logo'] ?? '')); return $x; }, array_filter($c['local_channels'], function ($x) { return (!empty($x['url']) || !empty($x['episodes'])) && empty($x['off']); }))),
     'ads' => $showAds && $nets ? [
-      'networks' => $nets, 'house' => array_values(array_filter($a['house'], function ($h) { return !empty($h['img']) && empty($h['off']); })),
+      'networks' => $nets, 'house' => array_values(array_map(function ($h) { $h['img0'] = (string)$h['img']; $h['img'] = img_proxy($h['img0'], true); return $h; }, array_filter($a['house'], function ($h) { return !empty($h['img']) && empty($h['off']); }))),
       'banner' => (int)$a['banner'], 'interstitial' => (int)$a['interstitial'], 'placements' => $a['placements'],
       'first_delay' => (int)$a['first_delay'], 'interval' => (int)$a['interval'], 'max_count' => (int)$a['max_count'], 'period' => (int)$a['period'],
       'duration' => (int)$a['duration'], 'skip_after' => (int)$a['skip_after'], 'hours_from' => $a['hours_from'], 'hours_to' => $a['hours_to'],
     ] : null,
     'trial' => ['on' => !empty($c['trial']['enabled']) && (($c['trial']['mode'] ?? 'api') === 'pool' ? count((array)$c['trial']['pool']) > 0 : $c['trial']['api_key'] !== ''),
-                'phone' => !empty($c['trial']['phone']), 'hours' => (int)$c['trial']['hours']],
+                'phone' => !empty($c['trial']['phone']), 'hours' => (int)$c['trial']['hours'],
+                // lines are set up, so "Try demo" can hand out a trial line even when the trial button is off
+                'ready' => (($c['trial']['mode'] ?? 'api') === 'pool' ? count((array)$c['trial']['pool']) > 0 : $c['trial']['api_key'] !== '')],
     'slider' => [
       'enabled' => !empty($c['slider']['enabled']), 'source' => (string)$c['slider']['source'], 'interval' => (int)$c['slider']['interval'], 'auto_count' => (int)$c['slider']['auto_count'],
       'slides' => array_values(array_map(function ($x) { $x['img'] = img_proxy((string)$x['img']); return $x; }, array_filter((array)$c['slider']['slides'], function ($x) { return !empty($x['img']) && empty($x['off']); }))),
@@ -331,9 +333,11 @@ function request_https(): bool {
   return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https' || (int)($_SERVER['SERVER_PORT'] ?? 0) === 443;
 }
 /** On a secure (https) site, http pictures are blocked by browsers: route them through img.php. */
-function img_proxy(string $u): string {
-  if (!request_https() || !preg_match('#^http://#i', $u)) return $u;
-  $base = 'https://' . ($_SERVER['HTTP_HOST'] ?? '') . rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/api/x.php')), '/') . '/img.php';
+function img_proxy(string $u, bool $always = false): string {
+  // $always: also https pictures (your own ads), so a site that refuses hotlinking cannot break them
+  if (!preg_match('#^https?://#i', $u) || (!$always && (!request_https() || !preg_match('#^http://#i', $u)))) return $u;
+  if (empty($_SERVER['HTTP_HOST'])) return $u;
+  $base = (request_https() ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? '') . rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/api/x.php')), '/') . '/img.php';
   return $base . '?u=' . rawurlencode($u) . '&s=' . img_sig($u);
 }
 /* ---------- Android push (Firebase Cloud Messaging, HTTP v1) ----------

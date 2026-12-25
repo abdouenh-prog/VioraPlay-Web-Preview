@@ -131,6 +131,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        setRequestedOrientation(normalOrientation());
         home = getString(R.string.site_url);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
@@ -168,7 +169,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.2");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.3");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
@@ -568,12 +569,20 @@ public class MainActivity extends Activity {
         videoBox.post(new Runnable() { @Override public void run() { fitSurface(); } });
     }
 
+    /* phones and tablets stay upright (the layout is made for it); only the full-screen video turns sideways.
+       A TV keeps its own landscape screen. */
+    private int normalOrientation() {
+        android.app.UiModeManager um = (android.app.UiModeManager) getSystemService(UI_MODE_SERVICE);
+        if (um != null && um.getCurrentModeType() == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        return ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+    }
+
     private void setFull(boolean on) {
         nativeFull = on;
         if (on) { setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); hideBars(); }
         else {
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
-            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            setRequestedOrientation(normalOrientation());
         }
     }
 
@@ -592,7 +601,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
         @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
-        @JavascriptInterface public String version() { return "2.2"; }
+        @JavascriptInterface public String version() { return "2.3"; }
     }
 
     /* ---------------- window ---------------- */
@@ -610,7 +619,7 @@ public class MainActivity extends Activity {
         fullView = null;
         web.setVisibility(View.VISIBLE);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        setRequestedOrientation(normalOrientation());
         if (fullCallback != null) { fullCallback.onCustomViewHidden(); fullCallback = null; }
     }
 

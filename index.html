@@ -225,6 +225,7 @@ svg.i{width:22px;height:22px;flex:none;display:block}
 .mini{position:fixed;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 16px));bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;display:flex;align-items:center;gap:10px;padding:6px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);box-shadow:0 12px 34px #000a;animation:miniIn .22s ease-out}
 .mini.withnav{bottom:calc(84px + env(safe-area-inset-bottom))}
 @keyframes miniIn{from{opacity:0;transform:translate(-50%,24px)}}
+.mini.still{animation:none}.mini.glide{overflow:visible}.mini.glide .mt,.mini.glide .pb{animation:mfade .3s ease both}@keyframes mfade{from{opacity:0}}
 .mini .mv{flex:none;width:min(190px,46vw);aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;cursor:pointer}
 .mini .mv video{width:100%;height:100%;object-fit:contain;display:block}
 .mini .mt{flex:1;min-width:0;cursor:pointer}.mini .mt b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini .mt small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -393,6 +394,7 @@ html.natban .mini.withnav{bottom:calc(142px + env(safe-area-inset-bottom))}
  <p data-i="actTitle">Enter your activation code to start watching</p>
  <input id="code" class="field" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="• • • • •" value="" aria-label="Activation code">
  <button id="activateBtn" class="btn gold wide" type="button" onclick="activate()" data-i="activate">Activate</button>
+ <button id="ownBtn" class="btn gold wide hidden" type="button" onclick="startOwn()"><span data-ic="link"></span><span data-i="ownBtn">Add your M3U link</span></button>
  <button id="byDevBtn" class="btn wide" type="button" style="margin-top:10px" onclick="activate(true)" data-i="byDevice">Activate by Device ID</button>
  <div id="actErr" class="acterr hidden" role="alert"></div>
  <div id="loginLinks" class="lgl hidden"></div>
@@ -555,7 +557,7 @@ actTitle:'Enter your activation code to start watching',activate:'Activate',conn
  g_action:'Action',g_drama:'Drama',g_comedy:'Comedy',g_scifi:'Sci‑Fi',g_thriller:'Thriller',g_family:'Family',g_documentary:'Documentary',g_adventure:'Adventure',
  noPip:'Picture-in-picture is not supported here',startFirst:'Start playback first',version:'{a} · version {v}',
  err_ip_blocked:'Access from your network is blocked',err_device_activation_off:'Activation by Device ID is turned off — enter your code',
- trialBtn:'Free trial · {h}',trialH:'{n} hours',trialD:'1 day',trialT:'Start your free trial',trialP:'Enter your WhatsApp number to start watching for free.',trialPh:'WhatsApp number, e.g. +212…',trialGo:'Start free trial',trialOk:'Free trial started — enjoy!',trialEnds:'Free trial ends in {h} h',err_trial_off:'Free trial is not available',err_trial_used:'You have already used your free trial',err_trial_limit:'Free trials are finished for today. Contact us to subscribe.',err_trial_unavailable:'Free trial is not available right now. Contact us.',err_bad_phone:'Enter a valid WhatsApp number',err_already_active:'This device already has an active subscription',err_trial_ended:'Your free trial has ended. Buy a subscription to keep watching.',buy:'Buy subscription',replyT:'Reply from support',demoBtn:'Try demo',ownBtn:'Add your M3U link',ownT:'Add your playlist',ownP:'Paste the M3U link you got from your provider. VioraPlay does not provide any channels.',ownGo:'Open playlist',ownName:'My playlist',ownBad:'Enter a valid link that starts with http:// or https://',ownFail:'This playlist could not be opened. Check the link and try again.',support:'Support',notes:'Notifications',noNotes:'No notifications yet.',open:'Open',close:'Close',ad:'Ad',skip:'Skip',skipIn:'Skip in {n}',
+ trialBtn:'Free trial · {h}',trialH:'{n} hours',trialD:'1 day',trialT:'Start your free trial',trialP:'Enter your WhatsApp number to start watching for free.',trialPh:'WhatsApp number, e.g. +212…',trialGo:'Start free trial',trialOk:'Free trial started — enjoy!',trialEnds:'Free trial ends in {h} h',err_trial_off:'Free trial is not available',err_trial_used:'You have already used your free trial',err_trial_limit:'Free trials are finished for today. Contact us to subscribe.',err_trial_unavailable:'Free trial is not available right now. Contact us.',err_bad_phone:'Enter a valid WhatsApp number',err_already_active:'This device already has an active subscription',err_trial_ended:'Your free trial has ended. Buy a subscription to keep watching.',buy:'Buy subscription',replyT:'Reply from support',demoBtn:'Try demo',ownBtn:'Add your M3U link',actTitleNo:'Add your playlist to start watching',ownT:'Add your playlist',ownP:'Paste the M3U link you got from your provider. VioraPlay does not provide any channels.',ownGo:'Open playlist',ownName:'My playlist',ownBad:'Enter a valid link that starts with http:// or https://',ownFail:'This playlist could not be opened. Check the link and try again.',support:'Support',notes:'Notifications',noNotes:'No notifications yet.',open:'Open',close:'Close',ad:'Ad',skip:'Skip',skipIn:'Skip in {n}',
  feedback:'Send feedback',feedbackD:'Tell us what is not working or what you would like. Your Device ID is sent with it.',feedbackPh:'Write your message…',send:'Send',sentThanks:'Thank you — your message was sent',fbShort:'Write a few words first',
  push:'Push notifications',pushD:'Get messages even when the app is closed',pushOn:'Push notifications are on',pushNo:'Notifications are blocked in your browser settings',rating:'Rating'},
 ar:{deviceId:'معرّف الجهاز',copied:'تم النسخ',byDevice:'التفعيل بمعرّف الجهاز',serverDown:'تعذر الوصول إلى خادم التفعيل.',tryDemo:'جرّب النسخة التجريبية',demoMode:'الوضع التجريبي',
@@ -596,7 +598,7 @@ actTitle:'أدخل كود التفعيل لبدء المشاهدة',activate:'ت
  g_action:'أكشن',g_drama:'دراما',g_comedy:'كوميديا',g_scifi:'خيال علمي',g_thriller:'إثارة',g_family:'عائلي',g_documentary:'وثائقي',g_adventure:'مغامرة',
  noPip:'وضع الصورة داخل الصورة غير مدعوم هنا',startFirst:'ابدأ التشغيل أولاً',version:'{a} · الإصدار {v}',
  err_ip_blocked:'الوصول من شبكتك محظور',err_device_activation_off:'التفعيل بمعرّف الجهاز متوقف — أدخل الكود',
- trialBtn:'تجربة مجانية · {h}',trialH:'{n} ساعة',trialD:'يوم واحد',trialT:'ابدأ تجربتك المجانية',trialP:'أدخل رقم واتساب لتبدأ المشاهدة مجاناً.',trialPh:'رقم واتساب، مثلاً ‎+212…',trialGo:'ابدأ التجربة المجانية',trialOk:'بدأت تجربتك المجانية — مشاهدة ممتعة!',trialEnds:'تنتهي التجربة خلال {h} ساعة',err_trial_off:'التجربة المجانية غير متاحة',err_trial_used:'لقد استخدمت تجربتك المجانية من قبل',err_trial_limit:'انتهت التجارب المجانية لهذا اليوم. تواصل معنا للاشتراك.',err_trial_unavailable:'التجربة المجانية غير متاحة الآن. تواصل معنا.',err_bad_phone:'أدخل رقم واتساب صحيح',err_already_active:'هذا الجهاز لديه اشتراك فعّال بالفعل',err_trial_ended:'انتهت تجربتك المجانية. اشترِ اشتراكاً لتكمل المشاهدة.',buy:'شراء اشتراك',replyT:'رد من الدعم',demoBtn:'جرّب مجاناً',ownBtn:'أضف رابط M3U الخاص بك',ownT:'أضف قائمتك',ownP:'الصق رابط M3U الذي أعطاك إياه مزوّدك. VioraPlay لا يوفّر أي قنوات.',ownGo:'فتح القائمة',ownName:'قائمتي',ownBad:'أدخل رابطاً صحيحاً يبدأ بـ http:// أو https://',ownFail:'تعذّر فتح هذه القائمة. تأكد من الرابط وحاول مرة أخرى.',support:'الدعم',notes:'الإشعارات',noNotes:'لا توجد إشعارات بعد.',open:'فتح',close:'إغلاق',ad:'إعلان',skip:'تخطي',skipIn:'تخطي بعد {n}',
+ trialBtn:'تجربة مجانية · {h}',trialH:'{n} ساعة',trialD:'يوم واحد',trialT:'ابدأ تجربتك المجانية',trialP:'أدخل رقم واتساب لتبدأ المشاهدة مجاناً.',trialPh:'رقم واتساب، مثلاً ‎+212…',trialGo:'ابدأ التجربة المجانية',trialOk:'بدأت تجربتك المجانية — مشاهدة ممتعة!',trialEnds:'تنتهي التجربة خلال {h} ساعة',err_trial_off:'التجربة المجانية غير متاحة',err_trial_used:'لقد استخدمت تجربتك المجانية من قبل',err_trial_limit:'انتهت التجارب المجانية لهذا اليوم. تواصل معنا للاشتراك.',err_trial_unavailable:'التجربة المجانية غير متاحة الآن. تواصل معنا.',err_bad_phone:'أدخل رقم واتساب صحيح',err_already_active:'هذا الجهاز لديه اشتراك فعّال بالفعل',err_trial_ended:'انتهت تجربتك المجانية. اشترِ اشتراكاً لتكمل المشاهدة.',buy:'شراء اشتراك',replyT:'رد من الدعم',demoBtn:'جرّب مجاناً',ownBtn:'أضف رابط M3U الخاص بك',actTitleNo:'أضف قائمتك لتبدأ المشاهدة',ownT:'أضف قائمتك',ownP:'الصق رابط M3U الذي أعطاك إياه مزوّدك. VioraPlay لا يوفّر أي قنوات.',ownGo:'فتح القائمة',ownName:'قائمتي',ownBad:'أدخل رابطاً صحيحاً يبدأ بـ http:// أو https://',ownFail:'تعذّر فتح هذه القائمة. تأكد من الرابط وحاول مرة أخرى.',support:'الدعم',notes:'الإشعارات',noNotes:'لا توجد إشعارات بعد.',open:'فتح',close:'إغلاق',ad:'إعلان',skip:'تخطي',skipIn:'تخطي بعد {n}',
  feedback:'إرسال ملاحظة',feedbackD:'أخبرنا بما لا يعمل أو بما تريده. يُرسل معرّف جهازك معها.',feedbackPh:'اكتب رسالتك…',send:'إرسال',sentThanks:'شكراً — تم إرسال رسالتك',fbShort:'اكتب بضع كلمات أولاً',
  push:'الإشعارات الفورية',pushD:'استلم الرسائل حتى عندما يكون التطبيق مغلقاً',pushOn:'تم تفعيل الإشعارات الفورية',pushNo:'الإشعارات محظورة في إعدادات المتصفح',rating:'التقييم'}
 };
@@ -842,7 +844,7 @@ async function doTrial(phone){
  const label=b?b.innerHTML:'';if(b){b.disabled=true;b.textContent=t('connecting')}
  $('actErr').classList.add('hidden');
  loadUi=true;showLoad(t('ldConnect'),t('ldWait'));
- const r=await callApi('trial.php',{device_id:deviceId(),device_name:deviceName(),phone,version:APP_VERSION,platform:platformName()});
+ const r=await callApi('trial.php',{device_id:deviceId(),device_name:deviceName(),phone,via:trialVia,version:APP_VERSION,platform:platformName()});
  if(b){b.disabled=false;b.innerHTML=label}
  if(r.down||!r.j){hideLoad();closeSheet();showActErr(t('serverDown'),1);return}
  if(!r.j.ok){hideLoad();closeSheet();if(r.j.error==='trial_used'||r.j.error==='already_active'){store.set('trialUsed',1);paintLogin()}showActErr(t('err_'+r.j.error)||r.j.error,0,['trial_used','trial_limit','trial_unavailable','trial_off'].includes(r.j.error));return}
@@ -875,7 +877,10 @@ async function doOwn(url){
  store.set('acct',acct);store.set('code','');store.set('ownUrl',url);closeSheet();$('actErr').classList.add('hidden');
  enterApp();toast(t('activated',{n:live.length.toLocaleString()}));
 }
+let trialVia='';
 async function startDemo(){
+ // with free-trial lines set up in the panel, "Try demo" gives this visitor one trial line, once
+ if(CFG&&CFG.trial&&CFG.trial.ready){trialVia='demo';return startTrial()}
  acct={demo:true,name:t('demoMode'),expires_at:null};store.set('acct',acct);store.set('code','');remote=null;
  $('actErr').classList.add('hidden');
  const ok=await syncPlaylist(true);enterApp();
@@ -1276,7 +1281,7 @@ function nativeVideo(){
 }
 /** Tells the app where the video box is, and sizes the list area below it. */
 function placeVideo(){
- if(NATIVE&&mini){const r=$('mv').getBoundingClientRect();if(r.width)window.VioraNative.rect(r.left,r.top,r.width,r.height);return}
+ if(NATIVE&&mini){if(miniAnim||miniCovered)return;const r=$('mv').getBoundingClientRect();if(r.width)window.VioraNative.rect(r.left,r.top,r.width,r.height);return}
  if(!NATIVE||curScreen!=='player')return;
  const r=$('pbox').getBoundingClientRect();
  document.documentElement.style.setProperty('--pbb',Math.max(0,r.bottom)+'px');
@@ -1472,19 +1477,49 @@ pbox.addEventListener('touchend',e=>{
 let mini=false;
 const canMini=()=>!!(pItem&&video.getAttribute('src')&&(!NATIVE||window.VioraNative.mini));
 function miniPos(){const n=$('nav'),r=n&&n.getBoundingClientRect();$('mini').classList.toggle('withnav',!!(r&&r.height&&getComputedStyle(n).display!=='none'&&getComputedStyle(n).visibility!=='hidden'));if(mini)requestAnimationFrame(placeVideo)}
+let miniAnim=0,miniCovered=false;
+/* the picture glides from the player down to the mini bar instead of jumping there */
+function miniGlide(from){
+ $('mini').classList.add('still'); // the glide replaces the bar's own pop-in, so its place is final now
+ const mv=$('mv'),to=mv.getBoundingClientRect();if(!from||!from.width||!to.width)return;
+ const ease=x=>1-Math.pow(1-x,3),T=300,id=++miniAnim,t0=performance.now();
+ $('mini').classList.add('glide');
+ if(NATIVE){
+  const to2=to,step=now=>{if(id!==miniAnim)return;const k=ease(Math.max(0,Math.min(1,(now-t0)/T))),f=(a,b)=>a+(b-a)*k;
+   window.VioraNative.rect(f(from.left,to2.left),f(from.top,to2.top),f(from.width,to2.width),f(from.height,to2.height));
+   if(k<1)requestAnimationFrame(step);else{miniAnim=0;$('mini').classList.remove('glide');miniLayer();placeVideo()}};
+  requestAnimationFrame(step);
+ }else{
+  mv.style.transition='none';mv.style.transformOrigin='0 0';
+  mv.style.transform=`translate(${from.left-to.left}px,${from.top-to.top}px) scale(${from.width/to.width},${from.height/to.height})`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{mv.style.transition=`transform ${T}ms cubic-bezier(.2,.8,.2,1)`;mv.style.transform='';
+   setTimeout(()=>{if(id!==miniAnim)return;miniAnim=0;mv.style.transition='';$('mini').classList.remove('glide')},T+40)}));
+ }
+}
+/* In the app the mini video is drawn above the page: tuck it under while a sheet, a dialog or an ad covers the screen */
+function miniLayer(){
+ if(!NATIVE||!mini||miniAnim)return;
+ const cover=!$('modal').classList.contains('hidden')||!$('adFull').classList.contains('hidden');
+ if(cover===miniCovered)return;miniCovered=cover;
+ window.VioraNative.mini(!cover);if(!cover)placeVideo();
+}
+new MutationObserver(()=>miniLayer()).observe($('modal'),{attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>miniLayer()).observe($('adFull'),{attributes:true,attributeFilter:['class']});
 function minimize(){
  if(!canMini())return;
- mini=true;clearTimeout(hideT);
+ const from=pbox.getBoundingClientRect();
+ mini=true;miniCovered=false;clearTimeout(hideT);
  $('miniT').textContent=title(pItem);$('miniS').textContent=pItem.type==='live'?pItem.group:pItem.type==='episode'&&catalog[pItem.parent]?title(catalog[pItem.parent]):(pItem.year||'');
  $('miniP').innerHTML=ic(video.paused?'play':'pause',1);
  $('mini').classList.remove('hidden');
  if(NATIVE)window.VioraNative.mini(true);else $('mv').appendChild($('video'));
  const id=stack.pop()||'home';setScreen(id,scrollMem[id]||0);
- setTimeout(placeVideo,60);setTimeout(placeVideo,300);
+ miniPos();miniGlide(from);
+ setTimeout(placeVideo,60);setTimeout(placeVideo,360);setTimeout(()=>{miniPos();placeVideo()},700);
 }
 /** the video goes back to the player box */
 function unMini(){
- if(!mini)return;mini=false;$('mini').classList.add('hidden');
+ if(!mini)return;mini=false;miniAnim=0;miniCovered=false;$('mini').classList.add('hidden');$('mini').classList.remove('glide','still');$('mv').style.transform='';
  if(NATIVE)window.VioraNative.mini(false);else pbox.insertBefore($('video'),pbox.firstChild);
 }
 function expandMini(){
@@ -1577,11 +1612,12 @@ function paintBrand(){
 function paintLogin(){
  const c=CFG||{};
  $('byDevBtn').classList.toggle('hidden',c.allow_device_activation===false);
- const tr=c.trial&&c.trial.on&&!store.get('trialUsed',0)?`<button class="btn gold trial" type="button" id="trialBtn" onclick="startTrial()">${ic('gift')}${t('trialBtn',{h:c.trial.hours===24?t('trialD'):t('trialH',{n:c.trial.hours})})}</button>`:'';
+ const code=c.show_code!==false;$('code').classList.toggle('hidden',!code);$('activateBtn').classList.toggle('hidden',!code);$('ownBtn').classList.toggle('hidden',c.show_own!==true);
+ document.querySelector('#login [data-i="actTitle"]').textContent=t(code?'actTitle':'actTitleNo');
+ const tr=c.trial&&c.trial.on&&!store.get('trialUsed',0)?`<button class="btn gold trial" type="button" id="trialBtn" onclick="trialVia='';startTrial()">${ic('gift')}${t('trialBtn',{h:c.trial.hours===24?t('trialD'):t('trialH',{n:c.trial.hours})})}</button>`:'';
  const links=[tr,c.purchase_url?`<button class="btn gold" type="button" onclick="openLink(CFG.purchase_url)">${ic('cart')}${t('buy')}</button>`:'',
   c.support?`<button class="btn" type="button" onclick="openLink(CFG.support)">${ic('headset')}${t('support')}</button>`:'',
-  c.show_demo===true?`<button class="btn" type="button" onclick="startDemo()">${ic('play',1)}${t('demoBtn')}</button>`:'',
-  c.show_own===true?`<button class="btn" type="button" onclick="startOwn()">${ic('link')}${t('ownBtn')}</button>`:''].filter(Boolean);
+  c.show_demo===true&&!(c.trial&&c.trial.ready&&store.get('trialUsed',0))?`<button class="btn" type="button" onclick="startDemo()">${ic('play',1)}${t('demoBtn')}</button>`:''].filter(Boolean);
  $('loginLinks').innerHTML=links.join('');
  const plain=[...$('loginLinks').querySelectorAll('.btn:not(.gold)')];if(plain.length%2)plain[plain.length-1].classList.add('full');$('loginLinks').classList.toggle('hidden',!links.length);
 }
@@ -1686,7 +1722,7 @@ const Ads={
   let left=Math.max(3,a.duration||15),skip=Math.min(left,Math.max(0,a.skip_after||0));
   const el=$('adFull');el.classList.remove('hidden');
   el.innerHTML=`<div class="adtop"><span id="adLeft"></span><button id="adSkip" onclick="Ads.close()"></button></div>
-   <div class="adbox"><img class="img" src="${esc(x.img)}" alt="" onerror="Ads.close()" ${x.link?`onclick="openLink('${esc(x.link).replace(/'/g,'%27')}')" style="cursor:pointer"`:''}>
+   <div class="adbox"><img class="img" src="${esc(x.img)}" data-o="${esc(x.img0&&x.img0!==x.img?x.img0:'')}" alt="" onerror="if(this.dataset.o){this.src=this.dataset.o;this.dataset.o=''}else{${x.title?'this.remove()':'Ads.close()'}}" ${x.link?`onclick="openLink('${esc(x.link).replace(/'/g,'%27')}')" style="cursor:pointer"`:''}>
    <div class="row"><span class="adtag">${t('ad')}</span><b>${esc(x.title||'')}</b>${x.link?`<button class="btn gold" style="min-height:40px" onclick="openLink('${esc(x.link).replace(/'/g,'%27')}')">${ic('ext')}${t('open')}</button>`:''}</div></div>`;
   const draw=()=>{$('adLeft').textContent=`${t('ad')} · ${left}`;const b=$('adSkip');b.disabled=skip>0;b.textContent=skip>0?t('skipIn',{n:skip}):t('skip');b.style.opacity=skip>0?.6:1};
   draw();clearInterval(this.tick);
