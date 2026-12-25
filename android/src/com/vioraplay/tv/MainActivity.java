@@ -169,7 +169,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.3");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.4");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
@@ -188,6 +188,16 @@ public class MainActivity extends Activity {
         });
 
         web.setWebViewClient(new WebViewClient() {
+            // The page asks for a playlist through home + "__nf?u=…": the phone downloads it itself, from the
+            // customer's own connection, like other IPTV apps do. Some providers refuse servers, or use ports
+            // the hosting blocks; the phone reaches them. Only for our own page, only http(s), GET.
+            @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest req) {
+                String u = req.getUrl().toString();
+                if (home == null || !u.startsWith(home + "__nf?") || !"GET".equalsIgnoreCase(req.getMethod())) return null;
+                return nativeFetch(req.getUrl().getQueryParameter("u"));
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest req) {
                 // The trailer plays in a frame inside the page: only the page itself may leave the app.
@@ -356,6 +366,40 @@ public class MainActivity extends Activity {
     }
 
     private int playSeq;
+
+    private android.webkit.WebResourceResponse nativeFetch(String target) {
+        java.util.HashMap<String, String> h = new java.util.HashMap<>();
+        h.put("Access-Control-Allow-Origin", "*");
+        h.put("Access-Control-Expose-Headers", "X-Raw-Length, X-Status");
+        h.put("Cache-Control", "no-store");
+        try {
+            if (target == null || !target.matches("(?i)^https?://.+")) throw new Exception("bad url");
+            String cur = target;
+            for (int hop = 0; hop < 6; hop++) {
+                HttpURLConnection c = (HttpURLConnection) new URL(cur).openConnection();
+                c.setRequestProperty("User-Agent", PLAYER_UA);
+                c.setRequestProperty("Accept", "*/*");
+                c.setConnectTimeout(20000); c.setReadTimeout(60000); c.setInstanceFollowRedirects(false);
+                int code = c.getResponseCode();
+                if (code >= 300 && code < 400 && c.getHeaderField("Location") != null) {
+                    cur = new URL(new URL(cur), c.getHeaderField("Location")).toString(); c.disconnect();
+                    if (!cur.matches("(?i)^https?://.+")) throw new Exception("bad redirect");
+                    continue;
+                }
+                h.put("X-Status", String.valueOf(code));
+                long len = c.getContentLength();
+                if (len > 0 && c.getContentEncoding() == null) h.put("X-Raw-Length", String.valueOf(len));
+                java.io.InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                if (in == null) in = new java.io.ByteArrayInputStream(new byte[0]);
+                return new android.webkit.WebResourceResponse("text/plain", "utf-8", code >= 400 ? 502 : 200, code >= 400 ? "Upstream" : "OK", h, in);
+            }
+            throw new Exception("too many redirects");
+        } catch (Exception e) {
+            h.put("X-Status", "0");
+            String m = String.valueOf(e.getMessage());
+            return new android.webkit.WebResourceResponse("text/plain", "utf-8", 502, "Upstream", h, new java.io.ByteArrayInputStream(m.getBytes()));
+        }
+    }
 
     /** A .m3u link that is not HLS is a small list: play the first stream in it. */
     private static boolean isM3uList(String url) {
@@ -601,7 +645,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
         @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
-        @JavascriptInterface public String version() { return "2.3"; }
+        @JavascriptInterface public String version() { return "2.4"; }
+        @JavascriptInterface public boolean nf() { return true; }
     }
 
     /* ---------------- window ---------------- */

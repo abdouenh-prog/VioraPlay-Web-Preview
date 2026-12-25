@@ -1225,10 +1225,12 @@ async function syncPlaylist(quiet){
   else try{const r=await fetch(DEMO_URL,{cache:'no-cache'});if(!r.ok)throw 0;text=await r.text()}catch{if(!quiet)toast(t('unreach',{w:t(cachedRemote()?'saved':'demo')}));return false}
  }else{
   if(loadUi)showLoad(t('ldPrep'),t('ldWait'));
-  const r=await callApiProgress('playlist.php',{token:acct.token,device_id:deviceId(),app:inApp?1:0},loadUi?(n,tot)=>{
+  let r=await callApiProgress('playlist.php',{token:acct.token,device_id:deviceId(),app:inApp?1:0,nf:NF()?1:0},loadUi?(n,tot)=>{
    const mb=t('ldMb',{n:(n/1048576).toFixed(1)});
    if(tot)showLoad(t('ldDown'),mb+' / '+(tot/1048576).toFixed(1)+' MB',Math.min(99,Math.floor(n/tot*100)));else showLoad(t('ldDown'),mb);
   }:null);
+  // the server could not reach the provider: the phone downloads the line itself (app 2.4+)
+  if(r.j&&r.j.src&&NF()){const x=await nfList(r.j.src,ownProg);if(x)r={status:200,text:x}}
   if(r.down){if(!quiet)toast(t('unreach',{w:t('saved')}));return false}
   if(r.j&&!r.j.ok){if([401,403].includes(r.status))revoked(r.j.error);else if(!quiet)toast(t('err_'+r.j.error));return false}
   text=r.text||'';
@@ -1312,8 +1314,43 @@ function ownUrlNow(){
  return `${sv}/get.php?username=${encodeURIComponent(u)}&password=${encodeURIComponent(pw)}&type=m3u_plus&output=ts`;
 }
 /** The playlist's text: read directly when the provider allows it, otherwise through our server. */
+/* Android app 2.4+: the phone downloads the list itself (its own connection, like other IPTV apps) */
+const NF=()=>{try{return !!(NATIVE&&window.VioraNative.nf&&window.VioraNative.nf())}catch{return false}};
+async function nfText(url,onp){
+ try{
+  const r=await fetch(location.origin+location.pathname.replace(/[^/]*$/,'')+'__nf?u='+encodeURIComponent(url),{cache:'no-store'});
+  if(!r.ok)return '';
+  const total=+(r.headers.get('x-raw-length')||0);
+  if(!r.body||!r.body.getReader)return await r.text();
+  const rd=r.body.getReader(),dec=new TextDecoder(),parts=[];let n=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;n+=value.length;parts.push(dec.decode(value,{stream:true}));if(onp)onp(n,total)}
+  parts.push(dec.decode());return parts.join('');
+ }catch{return ''}
+}
+const isM3uText=x=>/#EXT(M3U|INF)/i.test(String(x||'').slice(0,4096));
+/* an Xtream "get.php" link whose M3U download is switched off: read the Xtream API instead (live + movies) */
+function xtParts(url){const m=/^(https?:\/\/[^/?#]+)(?:\/[^?#]*)?\/get\.php\?(.*)$/i.exec(url||'');if(!m)return null;const q=new URLSearchParams(m[2]);return q.get('username')&&q.get('password')!=null?[m[1],q.get('username'),q.get('password')]:null}
+async function xtApiM3u(url,get){
+ const xp=xtParts(url);if(!xp)return '';const [base,u,p]=xp;
+ const api=async a=>{try{const j=JSON.parse(await get(`${base}/player_api.php?username=${encodeURIComponent(u)}&password=${encodeURIComponent(p)}&action=${a}`));return Array.isArray(j)?j:[]}catch{return []}};
+ const [live,vod,lc,vc]=await Promise.all([api('get_live_streams'),api('get_vod_streams'),api('get_live_categories'),api('get_vod_categories')]);
+ if(!live.length&&!vod.length)return '';
+ const cm=l=>{const m={};l.forEach(c=>m[c.category_id]=c.category_name);return m},L=cm(lc),V=cm(vc);
+ const cl=x=>String(x==null?'':x).replace(/["\r\n,]/g,' ').trim(),eu=encodeURIComponent(u),ep=encodeURIComponent(p);
+ let o='#EXTM3U\n';
+ live.forEach(x=>{if(x&&x.stream_id!=null)o+=`#EXTINF:-1 tvg-id="${cl(x.epg_channel_id)}" tvg-logo="${cl(x.stream_icon)}" group-title="${cl(L[x.category_id])}",${cl(x.name)}\n${base}/live/${eu}/${ep}/${parseInt(x.stream_id)}.ts\n`});
+ vod.forEach(x=>{if(x&&x.stream_id!=null)o+=`#EXTINF:-1 tvg-logo="${cl(x.stream_icon)}" group-title="${cl(V[x.category_id])}",${cl(x.name)}\n${base}/movie/${eu}/${ep}/${parseInt(x.stream_id)}.${String(x.container_extension||'mp4').replace(/[^a-z0-9]/gi,'')||'mp4'}\n`});
+ return o;
+}
+/* the list straight from the phone: the M3U link first, then the Xtream API */
+async function nfList(url,onp){
+ const x=await nfText(url,onp);if(isM3uText(x))return x;
+ return await xtApiM3u(url,u=>nfText(u));
+}
+function ownProg(n,tot){if(!loadUi)return;const mb=t('ldMb',{n:(n/1048576).toFixed(1)});if(tot)showLoad(t('ldDown'),mb+' / '+(tot/1048576).toFixed(1)+' MB',Math.min(99,Math.floor(n/tot*100)));else showLoad(t('ldDown'),mb)}
 async function fetchOwn(url){
- const ok=x=>/#EXT(M3U|INF)/i.test(x.slice(0,4096));
+ const ok=isM3uText;
+ if(NF()){const x=await nfList(url,ownProg);if(x)return x}
  if(!(location.protocol==='https:'&&/^http:/i.test(url)))try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),20000);const r=await fetch(url,{cache:'no-cache',signal:c.signal});clearTimeout(tm);if(r.ok){const x=await r.text();if(ok(x))return x}}catch{}
  try{const r=await fetch(API+'m3u.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,device_id:deviceId()})});if(r.ok){const x=await r.text();if(ok(x))return x}}catch{}
  return '';

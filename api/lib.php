@@ -191,9 +191,53 @@ function playlist_url(array $device, ?array $code): string {
   if (!empty($device['custom_url'])) return $device['custom_url'];
   if (!$code) return (string)cfg()['default_url'];
   if ($code['source'] === 'xtream') {
-    return rtrim((string)$code['xt_server'], '/') . '/get.php?' . http_build_query(['username' => $code['xt_user'], 'password' => $code['xt_pass'], 'type' => 'm3u_plus', 'output' => 'm3u8']);
+    $srv = rtrim(trim((string)$code['xt_server']), '/');
+    if ($srv !== '' && !preg_match('#^https?://#i', $srv)) $srv = 'http://' . $srv; // typed without http://
+    return $srv . '/get.php?' . http_build_query(['username' => $code['xt_user'], 'password' => $code['xt_pass'], 'type' => 'm3u_plus', 'output' => 'm3u8']);
   }
   return (string)$code['m3u_url'];
+}
+
+/** The user agent used to ask IPTV servers: the same as the app's player, which providers accept. */
+const IPTV_UA = 'VLC/3.0.20 LibVLC/3.0.20';
+
+/** [base, user, pass] of an Xtream "get.php" link, or null. */
+function xt_parts(string $url): ?array {
+  if (!preg_match('#^(https?://[^/?\#]+)(?:/[^?\#]*)?/get\.php\?(.*)$#i', $url, $m)) return null;
+  parse_str($m[2], $qs);
+  if (empty($qs['username']) || !isset($qs['password'])) return null;
+  return [$m[1], (string)$qs['username'], (string)$qs['password']];
+}
+
+/** Some providers switch off the M3U download (get.php) but keep the Xtream API that other apps use:
+ *  the live channels and the movies are read from player_api.php and written as an M3U.
+ *  $get(url) returns the body or ''. Series need one call per show, so they are left out here. */
+function xt_api_m3u(string $base, string $user, string $pass, callable $get): string {
+  $api = function (string $action) use ($base, $user, $pass, $get) {
+    $j = json_decode($get($base . '/player_api.php?' . http_build_query(['username' => $user, 'password' => $pass, 'action' => $action])), true);
+    return is_array($j) ? $j : [];
+  };
+  $live = $api('get_live_streams');
+  $vod = $api('get_vod_streams');
+  if (!$live && !$vod) return '';
+  $cats = function (array $l) { $m = []; foreach ($l as $c) if (is_array($c)) $m[(string)($c['category_id'] ?? '')] = (string)($c['category_name'] ?? ''); return $m; };
+  $lc = $cats($api('get_live_categories'));
+  $vc = $vod ? $cats($api('get_vod_categories')) : [];
+  $clean = function ($s) { return str_replace(['"', "\r", "\n", ','], ["'", ' ', ' ', ' '], trim((string)$s)); };
+  $u = rawurlencode($user); $p = rawurlencode($pass);
+  $out = "#EXTM3U\n";
+  foreach ($live as $x) {
+    if (!is_array($x) || !isset($x['stream_id'])) continue;
+    $out .= '#EXTINF:-1 tvg-id="' . $clean($x['epg_channel_id'] ?? '') . '" tvg-logo="' . $clean($x['stream_icon'] ?? '') . '" group-title="' . $clean($lc[(string)($x['category_id'] ?? '')] ?? '') . '",' . $clean($x['name'] ?? '') . "\n"
+      . $base . '/live/' . $u . '/' . $p . '/' . (int)$x['stream_id'] . ".ts\n";
+  }
+  foreach ($vod as $x) {
+    if (!is_array($x) || !isset($x['stream_id'])) continue;
+    $ext = preg_replace('/[^a-z0-9]/i', '', (string)($x['container_extension'] ?? '')) ?: 'mp4';
+    $out .= '#EXTINF:-1 tvg-logo="' . $clean($x['stream_icon'] ?? '') . '" group-title="' . $clean($vc[(string)($x['category_id'] ?? '')] ?? '') . '",' . $clean($x['name'] ?? '') . "\n"
+      . $base . '/movie/' . $u . '/' . $p . '/' . (int)$x['stream_id'] . '.' . $ext . "\n";
+  }
+  return $out;
 }
 
 /** Checks a device (and its code) may watch right now. Returns [ok, error, device, code]. */
