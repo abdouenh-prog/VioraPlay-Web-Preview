@@ -467,7 +467,8 @@ body:has(#login:not(.hidden)){background:radial-gradient(90% 55% at 50% 0%,color
 .lst.n .ok{border:2.5px solid var(--acc);border-top-color:transparent;animation:spin .9s linear infinite}
 .lst.w{color:#5b7073}.lst small{margin-inline-start:auto;color:var(--muted);font-weight:600;font-size:13px}
 /* home */
-.hhd{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:10px;padding:calc(16px + env(safe-area-inset-top)) 18px 6px;background:linear-gradient(var(--bg) 55%,transparent)}
+.hhd{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:10px;padding:calc(16px + env(safe-area-inset-top)) 18px 10px;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.htop-sl{margin-top:8px}
 .hhd .brand{flex:none}.hhd .brand img{width:40px;height:40px;border-radius:12px}.hhd .brand{font-size:22px;font-weight:700}
 #hBadge{display:none}
 html.sbg body{background:none}
@@ -1621,11 +1622,12 @@ function renderHome(){
  $('homeBody').innerHTML=`
  ${(CFG&&CFG.announcement||acct&&acct.announcement)?`<div class="ann">${ic('megaphone')}<span>${esc(CFG&&CFG.announcement||acct.announcement)}</span></div>`:''}
  ${renewCard(dl,hl)}
+ ${slides.length&&!isWide()?`<div class="htop-sl">${sliderHtml(slides)}</div>`:''}
  <div class="greet">${homeBadge()?`<div>${homeBadge()}</div>`:esc(greetWord())}<b>${t('watchQ')}</b></div>
  <div class="hwrap"><div class="hgrid">${card(0,'live',t('liveTv'),t('hCh',{n:nL.toLocaleString()}),1)}${card(1,'movies',t('movies'),t('hMv',{n:nM.toLocaleString()}))}${card(2,'series',t('series'),t('hSe',{n:nS.toLocaleString()}))}</div>
  <div class="hrail">${quick.map(qb).join('')}</div></div>
  <div class="qrow">${quick.map(qb).join('')}</div>
- <div class="hextra">${slides.length?`<div style="height:18px"></div>`+sliderHtml(slides):''}
+ <div class="hextra">${slides.length&&isWide()?`<div style="height:18px"></div>`+sliderHtml(slides):''}
  ${pk.length?`<div class="vsec">${t('picksT')}</div><div class="vrow">${pk.map(x=>x.type==='live'?chTile(x):poster(x)).join('')}</div>`:''}<div style="height:16px"></div></div>`;
  startSlider(slides);
 }
