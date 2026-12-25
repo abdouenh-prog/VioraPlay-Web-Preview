@@ -335,6 +335,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:10px 16px 2
 .pks button b{font-family:ui-monospace,monospace;color:var(--acc)}.pks button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .dsel{display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:8px}.dsel .field{margin:0}
 .nm.model{display:flex;align-items:center;gap:6px}.dvi{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;background:color-mix(in srgb,currentColor 14%,transparent)}.dvi svg{width:17px;height:17px}
+.lcsave{display:flex;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.lcsave .btn{min-height:46px}.lcsave .btn.gold{flex:1}
 </style>
 </head>
 <body>
@@ -451,7 +452,8 @@ en:{reports:'Not working',sReports:'Not-working reports',repT:'Not-working repor
  schedule:'Timing & frequency',firstDelay:'First ad after (seconds)',interval:'Minimum gap between ads (minutes)',maxCount:'Max ads',perPeriod:'per period of (minutes)',adDur:'Ad display time (seconds)',skipAfter:'Skip button after (seconds)',
  hoursFrom:'Show only from',hoursTo:'until',hoursD:'Leave empty to show ads all day.',placements:'When to show full-screen ads',p_open:'When the app opens',p_channel:'When changing live channel',p_vod:'Before a movie',p_episode:'Between episodes',
  adSum:'Up to {m} ads every {p} minutes, at least {i} minutes apart, each shown for {d} seconds.',
- localD:'Channels, movies and series you add here appear in every customer’s app, on top of their playlist.',chName:'Name',chGroup:'Group',chLogo:'Logo URL',chUrl:'Stream URL',lcAdd:'Add content',lcType:'Type',lcLive:'Channel',lcMovie:'Movie',lcSeries:'Series',lcUntitled:'Untitled',lcEps:'episodes',lcHomeB:'Home',lcNameLive:'e.g. VioraPlay News',lcNameVod:'Title',lcCat:'Category',lcCatPh:'e.g. Sports, Kids, Drama',lcPoster:'Poster URL',lcYear:'Year',lcMovieUrl:'Movie link (mp4, m3u8, YouTube, web page…)',lcWeb:'The link is a web page',lcWebD:'Turn on for a page from another site (not a direct video link). It opens inside the app’s player: no pop-ups, and the viewer is not taken to that site. YouTube, Vimeo and Dailymotion links are recognised by themselves.',lcDesc:'Story / description',lcDescPh:'What is it about? Shown on the details screen.',lcDescLive:'Description',lcDescLivePh:'Optional, shown with the channel.',lcHome:'Show on the home screen',lcHomeD:'Appears in the “Picked for you” row on the app’s home screen.',lcEpisodes:'Episodes',lcSeason:'Season',lcEpN:'Episode',lcEpTitle:'Episode title (optional)',lcEpAdd:'Add episode',lcEpImp:'Paste many episodes from M3U text',addCh:'Add channel',importM3u:'Import from M3U text',importD:'Paste #EXTINF lines from an M3U file',importBtn:'Import',imported:'{n} channels added',noLocal:'Nothing added yet.',
+ lcClose:'Close',lcNeedName:'Write the name',lcNeedUrl:'Add the link (https://…)',lcNeedEp:'Add at least one episode with its link',lcDelQ:'Delete this item?',lcWho:'Who sees your local content',lcInDemo:'In the demo',lcInDemoD:'People trying the app without a code.',lcInCode:'Customers with a code',lcInCodeD:'Activated by code, free trial or Device ID.',lcOwnNote:'Customers who add their own M3U link see only their list; local content never shows for them.',
+ localD:'Channels, movies and series you add here appear in your customers’ apps, on top of their playlist (choose who below).',chName:'Name',chGroup:'Group',chLogo:'Logo URL',chUrl:'Stream URL',lcAdd:'Add content',lcType:'Type',lcLive:'Channel',lcMovie:'Movie',lcSeries:'Series',lcUntitled:'Untitled',lcEps:'episodes',lcHomeB:'Home',lcNameLive:'e.g. VioraPlay News',lcNameVod:'Title',lcCat:'Category',lcCatPh:'e.g. Sports, Kids, Drama',lcPoster:'Poster URL',lcYear:'Year',lcMovieUrl:'Movie link (mp4, m3u8, YouTube, web page…)',lcWeb:'The link is a web page',lcWebD:'Turn on for a page from another site (not a direct video link). It opens inside the app’s player: no pop-ups, and the viewer is not taken to that site. YouTube, Vimeo and Dailymotion links are recognised by themselves.',lcDesc:'Story / description',lcDescPh:'What is it about? Shown on the details screen.',lcDescLive:'Description',lcDescLivePh:'Optional, shown with the channel.',lcHome:'Show on the home screen',lcHomeD:'Appears in the “Picked for you” row on the app’s home screen.',lcEpisodes:'Episodes',lcSeason:'Season',lcEpN:'Episode',lcEpTitle:'Episode title (optional)',lcEpAdd:'Add episode',lcEpImp:'Paste many episodes from M3U text',addCh:'Add channel',importM3u:'Import from M3U text',importD:'Paste #EXTINF lines from an M3U file',importBtn:'Import',imported:'{n} channels added',noLocal:'Nothing added yet.',
  tmdb:'TMDB API key',tmdbD:'Adds posters, ratings and descriptions to movies and series (themoviedb.org → Settings → API).',osApp:'OneSignal App ID',osKey:'OneSignal REST API key',osD:'For push notifications that reach phones even when the app is closed (onesignal.com).',superOnlyKey:'Only the super admin can change keys.',
  signOutDevs:'Sign out every app device',signOutDevsD:'Every customer must activate again. Use after a leak.',signOutStaff:'Sign out all staff',signOutStaffD:'Everyone in the panel (except you) must log in again.',done:'Done',
  pwHint:'Change your own password from',
@@ -523,6 +525,7 @@ ar:{reports:'لا يعمل',sReports:'بلاغات عدم العمل',repT:'بل
  schedule:'التوقيت والتكرار',firstDelay:'أول إعلان بعد (ثانية)',interval:'أقل فاصل بين إعلانين (دقيقة)',maxCount:'أقصى عدد إعلانات',perPeriod:'خلال مدة (دقيقة)',adDur:'مدة ظهور الإعلان (ثانية)',skipAfter:'زر التخطي بعد (ثانية)',
  hoursFrom:'إظهار فقط من',hoursTo:'إلى',hoursD:'اتركه فارغاً لإظهار الإعلانات طوال اليوم.',placements:'متى تظهر إعلانات ملء الشاشة',p_open:'عند فتح التطبيق',p_channel:'عند تغيير القناة المباشرة',p_vod:'قبل الفيلم',p_episode:'بين الحلقات',
  adSum:'حتى {m} إعلانات كل {p} دقيقة، بفاصل {i} دقائق على الأقل، ويظهر كل إعلان {d} ثانية.',
+ lcClose:'إغلاق',lcNeedName:'اكتب الاسم',lcNeedUrl:'أضف الرابط (https://…)',lcNeedEp:'أضف حلقة واحدة على الأقل برابطها',lcDelQ:'حذف هذا العنصر؟',lcWho:'من يرى المحتوى المحلي',lcInDemo:'في العرض التجريبي',lcInDemoD:'من يجرّب التطبيق بدون كود.',lcInCode:'للمشتركين بكود',lcInCodeD:'من فعّل بكود أو بالتجربة المجانية أو برقم الجهاز.',lcOwnNote:'من يضيف رابط M3U الخاص به يرى قائمته فقط، ولا يظهر له المحتوى المحلي أبداً.',
  localD:'القنوات والأفلام والمسلسلات التي تضيفها هنا تظهر في تطبيق كل العملاء، فوق قائمتهم.',chName:'الاسم',chGroup:'المجموعة',chLogo:'رابط الشعار',chUrl:'رابط البث',lcAdd:'إضافة محتوى',lcType:'النوع',lcLive:'قناة',lcMovie:'فيلم',lcSeries:'مسلسل',lcUntitled:'بدون اسم',lcEps:'حلقة',lcHomeB:'الرئيسية',lcNameLive:'مثلاً: قناة VioraPlay',lcNameVod:'العنوان',lcCat:'التصنيف',lcCatPh:'مثلاً: رياضة، أطفال، دراما',lcPoster:'رابط البوستر',lcYear:'السنة',lcMovieUrl:'رابط الفيلم (mp4، m3u8، يوتيوب، صفحة…)',lcWeb:'الرابط صفحة ويب',lcWebD:'فعّله لصفحة من موقع آخر (وليس رابط فيديو مباشر). تفتح داخل مشغّل التطبيق: بدون نوافذ منبثقة، ولا يُنقل المشاهد إلى ذلك الموقع. روابط يوتيوب وVimeo وDailymotion تُعرف تلقائياً.',lcDesc:'القصة / الوصف',lcDescPh:'عن ماذا يتحدث؟ يظهر في صفحة التفاصيل.',lcDescLive:'الوصف',lcDescLivePh:'اختياري، يظهر مع القناة.',lcHome:'إظهاره في الشاشة الرئيسية',lcHomeD:'يظهر في صف «اخترنا لك» في الشاشة الرئيسية للتطبيق.',lcEpisodes:'الحلقات',lcSeason:'الموسم',lcEpN:'الحلقة',lcEpTitle:'عنوان الحلقة (اختياري)',lcEpAdd:'إضافة حلقة',lcEpImp:'لصق عدة حلقات من نص M3U',addCh:'إضافة قناة',importM3u:'استيراد من نص M3U',importD:'الصق أسطر ‎#EXTINF من ملف M3U',importBtn:'استيراد',imported:'تمت إضافة {n} قناة',noLocal:'لم تُضف شيئاً بعد.',
  tmdb:'مفتاح TMDB API',tmdbD:'يضيف الملصقات والتقييمات والوصف للأفلام والمسلسلات (themoviedb.org ← الإعدادات ← API).',osApp:'OneSignal App ID',osKey:'OneSignal REST API key',osD:'لإشعارات تصل إلى الهواتف حتى عندما يكون التطبيق مغلقاً (onesignal.com).',superOnlyKey:'المدير العام فقط يمكنه تغيير المفاتيح.',
  signOutDevs:'تسجيل خروج كل أجهزة التطبيق',signOutDevsD:'يجب على كل عميل التفعيل من جديد. استخدمه بعد تسرّب.',signOutStaff:'تسجيل خروج كل الفريق',signOutStaffD:'كل من في اللوحة (ما عداك) يجب أن يسجل الدخول من جديد.',done:'تم',
@@ -1064,8 +1067,15 @@ let lcOpen=-1;
 const LCN=()=>setCache.local_channels;
 window.lcSet=(k,f,v,re)=>{LCN()[k][f]=v;if(re)drawSettings()};
 window.lcOpenAt=k=>{lcOpen=lcOpen===k?-1:k;drawSettings()};
-window.lcAdd=()=>{LCN().unshift({type:'live',name:'',group:'',logo:'',url:'',plot:'',year:'',home:0,off:0,episodes:[]});lcOpen=0;drawSettings()};
-window.lcDel=k=>{LCN().splice(k,1);lcOpen=-1;drawSettings()};
+window.lcAdd=()=>{LCN().unshift({type:'live',name:'',group:'',logo:'',url:'',plot:'',year:'',home:0,off:0,episodes:[],_new:1});lcOpen=0;drawSettings()};
+/* each item is saved with its own button; a new one then goes to the end of the list */
+window.lcSave=async k=>{const l=LCN(),c=l[k];if(!c)return;
+ if(!String(c.name||'').trim()){toast(t('lcNeedName'),1);return}
+ if(c.type==='series'?!(c.episodes||[]).some(e=>e.url):!/^https?:\/\//i.test(c.url||'')){toast(t(c.type==='series'?'lcNeedEp':'lcNeedUrl'),1);return}
+ if(c._new){delete c._new;l.splice(k,1);l.push(c)}
+ lcOpen=-1;await saveSettings(['local_channels','local_in_demo','local_in_code'])};
+window.lcCancel=k=>{const l=LCN();if(l[k]&&l[k]._new)l.splice(k,1);lcOpen=-1;drawSettings()};
+window.lcDel=async k=>{const l=LCN();if(l[k]&&l[k]._new){lcCancel(k);return}if(!confirm(t('lcDelQ')))return;l.splice(k,1);lcOpen=-1;await saveSettings(['local_channels'])};
 window.lcType=(k,ty)=>{const c=LCN()[k];c.type=ty;if(ty==='series'&&!(c.episodes||[]).length)c.episodes=[{s:1,e:1,title:'',url:c.url||''}];drawSettings()};
 window.lcEp=(k,i,f,v)=>{LCN()[k].episodes[i][f]=f==='s'||f==='e'?(parseInt(v)||1):v};
 window.lcEpAdd=k=>{const e=LCN()[k].episodes=LCN()[k].episodes||[],l=e[e.length-1];e.push({s:l?l.s:1,e:l?l.e+1:1,title:'',url:''});drawSettings()};
@@ -1096,14 +1106,17 @@ function drawLocal(){
     <div class="lcel"><span>${t('lcSeason')}</span><span>${t('lcEpN')}</span></div>
     <button class="btn sm" style="margin-top:8px" onclick="lcEpAdd(${k})" ${d}>${ic('plus')}${t('lcEpAdd')}</button>
     <details style="margin-top:10px"><summary class="hint" style="cursor:pointer">${t('lcEpImp')}</summary><textarea id="lcEpIn" class="field mono" style="font-size:13px;margin-top:6px" placeholder="#EXTINF:-1,My show S01E01&#10;https://…/s01e01.mkv" ${d}></textarea><button class="btn sm" style="margin-top:6px" onclick="lcEpImport(${k})" ${d}>${ic('plus')}${t('importBtn')}</button></details></div>`:''}
+   <div class="lcsave"><button class="btn gold" onclick="lcSave(${k})" ${d}>${ic('save')}${t('save')}</button><button class="btn" onclick="lcCancel(${k})">${t(c._new?'cancel':'lcClose')}</button></div>
   </div></div>`};
  return `<p class="hint" style="margin:0 0 10px">${t('localD')}</p>
+  <label class="l">${t('lcWho')}</label><div class="f2">${sTog('local_in_demo',t('lcInDemo'),t('lcInDemoD'))}${sTog('local_in_code',t('lcInCode'),t('lcInCodeD'))}</div>
+  <div class="note info" style="margin:10px 0 14px">${ic('info')}<span>${t('lcOwnNote')}</span></div>
   <button class="btn sm gold" onclick="lcAdd()" ${d}>${ic('plus')}${t('lcAdd')}</button>
   <datalist id="lcGroups">${groups.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
   ${list.length?list.map(row).join(''):`<div class="empty">${t('noLocal')}</div>`}
   <label class="l" style="margin-top:20px" for="m3uIn">${t('importM3u')}</label><textarea id="m3uIn" class="field mono" style="font-size:13px" placeholder="#EXTINF:-1 group-title=&quot;News&quot;,My channel&#10;https://…/index.m3u8" ${d}></textarea><div class="hint">${t('importD')}</div>
   <button class="btn sm" style="margin-top:8px" onclick="importM3u()" ${d}>${ic('plus')}${t('importBtn')}</button>
-  ${saveRow(['local_channels'])}`;
+  ${saveRow(['local_channels','local_in_demo','local_in_code'])}`;
 }
 window.importM3u=()=>{
  const lines=($('m3uIn').value||'').split(/\r?\n/).map(l=>l.trim());let info=null,n=0;

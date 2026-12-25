@@ -349,7 +349,7 @@ case 'settings_save':
       if ($k === 'renew_days') $v = (string)max(1, min(60, (int)$v));
       if ($k === 'apk_ver' && $v !== '' && !preg_match('/^\d{1,3}(\.\d{1,3}){0,3}$/', $v)) fail('bad_ver');
       if ($k === 'apk_notes') $v = mb_substr($v, 0, 500);
-      if (in_array($k, ['allow_device_activation', 'show_demo', 'show_own', 'show_code', 'vpn_check', 'vpn_all', 'renew_on', 'apk_force'], true)) $v = $v === '1' ? '1' : '0';
+      if (in_array($k, ['allow_device_activation', 'show_demo', 'show_own', 'show_code', 'local_in_demo', 'local_in_code', 'vpn_check', 'vpn_all', 'renew_on', 'apk_force'], true)) $v = $v === '1' ? '1' : '0';
       if (in_array($k, ['trial_days', 'act_limit', 'online_window'], true)) $v = (string)max(1, min(100000, (int)$v));
       if ($k === 'privacy_mode') $v = $v === 'url' ? 'url' : 'text';
       setting_set($k, $v);

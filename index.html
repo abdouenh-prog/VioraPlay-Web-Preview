@@ -726,7 +726,8 @@ function cachedRemote(){return remote&&remote.length?remote:null}
 function loadLive(){
  catalog={};if(isDemo())buildVod();
  const base=remote&&remote.length?remote:cachedRemote()||(isDemo()?DEMO_LIVE.map(([n,g,u])=>({name:n,group:g,url:u})):[]);
- const loc=(CFG&&CFG.local_channels)||[],img=u=>/^https?:\/\//i.test(u||'')?u:'';picks=[];
+ const lf=(CFG&&CFG.local_for)||{demo:true,code:true},locOn=!(acct&&acct.own)&&(isDemo()?lf.demo!==false:lf.code!==false); // a customer's own link: only their list
+ const loc=locOn?((CFG&&CFG.local_channels)||[]):[],img=u=>/^https?:\/\//i.test(u||'')?u:'';picks=[];
  /* local movies and series from the panel: added to the catalog with their story, episodes and category */
  for(const c of loc){
   if(c.type==='movie'&&c.url){const id='lm-'+hash(c.url).toString(36);catalog[id]={id,type:'movie',en:c.name,genre:c.group||appName(),year:c.year||'',poster:img(c.logo),url:c.url,de:c.plot||'',da:c.plot||'',local:1,web:c.web?1:0};if(c.home)picks.push(id)}
