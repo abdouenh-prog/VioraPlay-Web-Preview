@@ -21,8 +21,14 @@ jobs:
         run: |
           # the manifest also serves a plain aapt build; Gradle takes the package and SDK levels from build.gradle
           sed -i -e 's/ package="com.vioraplay.tv"//' -e 's/ android:versionCode="[0-9]*" android:versionName="[^"]*"//' -e '/<uses-sdk/d' AndroidManifest.xml
+          # AdMob needs the real App ID inside the app: it is taken from the panel's Ads settings on the site
+          # (public, every app carries it). Without one the build keeps Google's test ID.
+          SITE=$(grep -o 'name="site_url">[^<]*' res/values/strings.xml | sed 's/.*>//')
+          AID=$(curl -s -m20 -X POST -H 'Content-Type: application/json' -d '{"token":"","device_id":"AAAA-BBBB-CCCC","version":"build","platform":"build","model":"build"}' "${SITE%/}/api/check.php" \
+            | python3 -c "import json,sys,re;j=json.load(sys.stdin);n=((j.get('config') or {}).get('ads') or {}).get('networks') or [];print(next((x['app_id'] for x in n if x.get('net')=='admob' and re.fullmatch(r'ca-app-pub-[0-9]+~[0-9]+',x.get('app_id',''))),''))" 2>/dev/null || true)
+          echo "AdMob App ID: ${AID:-Google test ID}"
           set -o pipefail
-          gradle --no-daemon --stacktrace assembleRelease 2>&1 | tee build.log
+          gradle --no-daemon --stacktrace assembleRelease ${AID:+-PadmobAppId=$AID} 2>&1 | tee build.log
       - name: Publish
         if: always()
         env:
