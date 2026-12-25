@@ -993,7 +993,7 @@ Object.assign(T.en,{tagline:'Live TV · Movies · Series',wH:'All your TV, in on
  trialCardT:'Free trial · {h}',trialCardS:'One time per device, no code needed',needCode:'Need a code?',contactUs:'Contact us',buyCode:'Buy a code',
  ownList:'Your own list',ownT2:'Add your M3U link',ownP2:'Use the list from your own provider. Only your channels will show.',tabM3u:'M3U link',tabXt:'Xtream login',plName:'Playlist name',plNamePh:'My TV',m3uLink:'M3U link',paste:'Paste',
  xtSrv:'Server',xtUser:'Username',xtPass:'Password',ownLoad:'Load my list',ownSafe:"Your link stays on this device. We don't add or change anything in your list.",xtBad:'Enter the server, username and password',
- ldTitle:'Preparing your TV…',ldFirst:'This takes a few seconds the first time.',stCode:'Code activated',stTrial:'Free trial started',stOwn:'Your link',stDemo:'Demo',stConn:'Connecting…',stDays:'{n} days',stUnl:'Unlimited',
+ updKind:'{w} updated · {n}',ldTitle:'Preparing your TV…',ldFirst:'This takes a few seconds the first time.',stCode:'Code activated',stTrial:'Free trial started',stOwn:'Your link',stDemo:'Demo',stConn:'Connecting…',stDays:'{n} days',stUnl:'Unlimited',
  stLive:'Live TV',stMovies:'Movies',stSeries:'Series',stLoading:'loading…',stCh:'{n} channels',stMv:'{n} movies',stSe:'{n} series',stNone:'none',
  gEve:'Good evening',gMorn:'Good morning',gAft:'Good afternoon',gNight:'Good night',watchQ:'What are we watching?',updNow:'Updated just now',updMin:'Updated {n} min ago',updH:'Updated {n} h ago',updD:'Updated {n} days ago',updReady:'Ready to watch',
  hCh:'{n} channels',hMv:'{n} movies',hSe:'{n} series',recentT:'Recent',ramadanK:'Ramadan Kareem',matchDay:'Match day',eidM:'Eid Mubarak',newYear:'Happy New Year',
@@ -1006,7 +1006,7 @@ Object.assign(T.ar,{tagline:'قنوات مباشرة · أفلام · مسلسل
  trialCardT:'تجربة مجانية · {h}',trialCardS:'مرة واحدة لكل جهاز، بدون كود',needCode:'تحتاج كوداً؟',contactUs:'تواصل معنا',buyCode:'اشترِ كوداً',
  ownList:'قائمتك الخاصة',ownT2:'أضف رابط M3U',ownP2:'استعمل القائمة من مزوّدك. ستظهر قنواتك فقط.',tabM3u:'رابط M3U',tabXt:'دخول Xtream',plName:'اسم القائمة',plNamePh:'تلفازي',m3uLink:'رابط M3U',paste:'لصق',
  xtSrv:'السيرفر',xtUser:'اسم المستخدم',xtPass:'كلمة المرور',ownLoad:'حمّل قائمتي',ownSafe:'رابطك يبقى على هذا الجهاز فقط، ولا نضيف أو نغيّر أي شيء في قائمتك.',xtBad:'أدخل السيرفر واسم المستخدم وكلمة المرور',
- ldTitle:'نجهّز تلفازك…',ldFirst:'يستغرق ذلك بضع ثوانٍ في المرة الأولى.',stCode:'تم تفعيل الكود',stTrial:'بدأت التجربة المجانية',stOwn:'رابطك',stDemo:'العرض التجريبي',stConn:'جارٍ الاتصال…',stDays:'{n} يوم',stUnl:'غير محدود',
+ updKind:'تم تحديث {w} · {n}',ldTitle:'نجهّز تلفازك…',ldFirst:'يستغرق ذلك بضع ثوانٍ في المرة الأولى.',stCode:'تم تفعيل الكود',stTrial:'بدأت التجربة المجانية',stOwn:'رابطك',stDemo:'العرض التجريبي',stConn:'جارٍ الاتصال…',stDays:'{n} يوم',stUnl:'غير محدود',
  stLive:'القنوات المباشرة',stMovies:'الأفلام',stSeries:'المسلسلات',stLoading:'جارٍ التحميل…',stCh:'{n} قناة',stMv:'{n} فيلم',stSe:'{n} مسلسل',stNone:'لا يوجد',
  gEve:'مساء الخير',gMorn:'صباح الخير',gAft:'مساء الخير',gNight:'سهرة سعيدة',watchQ:'ماذا سنشاهد اليوم؟',updNow:'تم التحديث الآن',updMin:'آخر تحديث قبل {n} د',updH:'آخر تحديث قبل {n} س',updD:'آخر تحديث قبل {n} يوم',updReady:'جاهز للمشاهدة',
  hCh:'{n} قناة',hMv:'{n} فيلم',hSe:'{n} مسلسل',recentT:'الأخيرة',ramadanK:'رمضان كريم',matchDay:'يوم المباراة',eidM:'عيد مبارك',newYear:'سنة سعيدة',
@@ -1220,7 +1220,7 @@ async function updateChannels(){
  toast(ok?t('loaded',{n:live.length.toLocaleString()}):t('updFail'));
 }
 /** Downloads the channel list: from our server for real accounts, from the public list in demo mode. */
-async function syncPlaylist(quiet){
+async function syncPlaylist(quiet,kind){
  if(!acct)return false;
  if(!quiet)toast(t('connectingT'));
  let text='';
@@ -1240,11 +1240,12 @@ async function syncPlaylist(quiet){
   text=r.text||'';
  }
  if(loadUi){showLoad(t('ldParse'),t('ldMb',{n:(text.length/1048576).toFixed(1)}),100);await tick()}
- const list=parseM3U(text);
+ let list=parseM3U(text);
  if(!list.length){if(!quiet)toast(t('noCh'));return false}
+ if(kind){const fresh=list.filter(e=>kindOfUrl(e.url)===kind);if(!fresh.length&&(remote||[]).some(e=>kindOfUrl(e.url)===kind))return false;list=[...(remote||[]).filter(e=>kindOfUrl(e.url)!==kind),...fresh]}
  if(loadUi){showLoad(t('ldReady'),t('ldCount',{n:list.length.toLocaleString()}));await tick()}
  remote=list;
- await PL.set('remote',list.map(x=>[x.name,x.group,x.logo,x.url]));store.set('plAt',Date.now());
+ await PL.set('remote',list.map(x=>[x.name,x.group,x.logo,x.url]));if(!kind){store.set('plAt',Date.now());['live','movie','series'].forEach(k=>store.del('plAt_'+k))}
  loadLive();refresh();
  if(loadUi)await stepsDone();
  if(!quiet)toast(t('loaded',{n:live.length.toLocaleString()}));
@@ -1441,8 +1442,38 @@ async function xtCall(action,id){
  const c=xtCreds();if(!c||!NF())return null;const [base,u,p]=c;
  const q=a=>nfText(`${base}/player_api.php?username=${encodeURIComponent(u)}&password=${encodeURIComponent(p)}&action=${a}${action==='info'?'&series_id='+id:''}`).then(x=>{try{return JSON.parse(x)}catch{return null}});
  if(action==='list'){const [list,cats]=await Promise.all([q('get_series'),q('get_series_categories')]);return Array.isArray(list)?{base,u,p,data:{list,cats:cats||[]}}:null}
+ if(action==='live'||action==='vod'){const [list,cats]=await Promise.all([q(action==='live'?'get_live_streams':'get_vod_streams'),q(action==='live'?'get_live_categories':'get_vod_categories')]);return Array.isArray(list)?{base,u,p,data:{list,cats:cats||[]}}:null}
  const d=await q('get_series_info');return d&&typeof d==='object'?{base,u,p,data:d}:null;
 }
+/* ---- the refresh button of one section: only that section is downloaded and replaced ---- */
+const kindOfUrl=u=>/\/movie\//i.test(u)?'movie':/\/series\//i.test(u)?'series':'live';
+const plAtOf=k=>store.get('plAt_'+k,0)||store.get('plAt',0);
+async function refreshKind(kind){
+ if(!acct)return false;
+ const nameOf={live:'liveTv',movie:'movies',series:'series'}[kind];
+ // series that come from the Xtream API: ask for the series again, nothing else
+ if(kind==='series'&&(xtSer||Object.values(catalog).every(x=>x.type!=='series'||x.xt||x.local))&&xtCreds()){
+  await loadXtSeries(true);store.set('plAt_series',Date.now());refresh();
+  toast(t('updKind',{w:t(nameOf),n:byType('series').length.toLocaleString()}));return true;
+ }
+ let entries=null;
+ // an Xtream line: the provider's API gives one section alone (much smaller than the whole list)
+ if(kind!=='series'&&xtCreds()&&!(acct.demo&&!acct.own)){
+  const r=await xtCall(kind==='live'?'live':'vod');
+  if(r&&Array.isArray(r.data.list)&&r.data.list.length){
+   const cm={};(r.data.cats||[]).forEach(c=>cm[c.category_id]=c.category_name);
+   const eu=encodeURIComponent(r.u),ep=encodeURIComponent(r.p);
+   entries=r.data.list.filter(x=>x&&x.stream_id!=null).map(x=>({name:String(x.name||'').trim()||'Channel',group:cm[x.category_id]||'Other',logo:/^https?:/i.test(x.stream_icon||'')?x.stream_icon:'',
+    url:kind==='live'?`${r.base}/live/${eu}/${ep}/${parseInt(x.stream_id)}.ts`:`${r.base}/movie/${eu}/${ep}/${parseInt(x.stream_id)}.${String(x.container_extension||'mp4').replace(/[^a-z0-9]/gi,'')||'mp4'}`}));
+  }
+ }
+ // otherwise the whole list is read, but only this section is replaced
+ if(!entries){const ok=await syncPlaylist(true,kind);if(ok){store.set('plAt_'+kind,Date.now());toast(t('updKind',{w:t(nameOf),n:countKind(kind).toLocaleString()}))}else toast(t('updFail'));return ok}
+ remote=[...(remote||[]).filter(e=>kindOfUrl(e.url)!==kind),...entries];
+ await PL.set('remote',remote.map(x=>[x.name,x.group,x.logo,x.url]));store.set('plAt_'+kind,Date.now());
+ loadLive();refresh();toast(t('updKind',{w:t(nameOf),n:countKind(kind).toLocaleString()}));return true;
+}
+const countKind=k=>k==='live'?live.length:byType(k).length;
 function addXtSeries(){
  if(!xtSer||Object.values(catalog).some(x=>x.type==='series'&&!x.xt&&!x.local))return;
  const cm={};(xtSer.cats||[]).forEach(c=>cm[c.category_id]=c.category_name);
@@ -1593,8 +1624,8 @@ function seasonBg(th){
  b.innerHTML=th==='ramadan'?`<div style="position:absolute;inset:0;background:radial-gradient(70% 60% at 70% 0%,#5a3a8f 0%,transparent 60%),linear-gradient(180deg,#1d1240 0%,#2b1856 55%,#120a26 100%)"></div><svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">${stars}<circle cx="1205" cy="40" r="46" fill="#ffe2a0" opacity=".1"/><path d="M1222 4a40 40 0 1 0 0 72 32 32 0 1 1 0-72z" fill="#ffd77a" opacity=".5"/><g opacity=".55">${sky(1280,720,'#140a2c')}</g></svg>`
  :`<div style="position:absolute;inset:0;background:radial-gradient(60% 50% at 20% 0%,rgba(140,200,255,.35),transparent 60%),radial-gradient(60% 50% at 85% 0%,rgba(140,200,255,.3),transparent 60%),linear-gradient(180deg,#0a1a3d 0%,#0b2a4a 55%,#0b3a2a 100%)"></div><svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f4ff" stop-opacity=".35"/><stop offset="1" stop-color="#e9f4ff" stop-opacity="0"/></linearGradient></defs><path d="M60 -40 -120 720h520z" fill="url(#beam)"/><path d="M1220 -40 880 720h520z" fill="url(#beam)"/><g fill="none" stroke="#7fe3a8" stroke-opacity=".22" stroke-width="3"><ellipse cx="640" cy="760" rx="520" ry="150"/><ellipse cx="640" cy="760" rx="140" ry="44"/><path d="M640 610v160"/></g>${Array.from({length:30},(_,i)=>`<circle cx="${(i*197)%1280}" cy="${60+(i*89)%260}" r="${1+(i%3)}" fill="#fff" opacity=".25"/>`).join('')}</svg>`;
 }
-function updAgo(){
- const at=store.get('plAt',0);if(!at)return t('updReady');
+function updAgo(k){
+ const at=k?plAtOf(k):store.get('plAt',0);if(!at)return t('updReady');
  const m=Math.floor((Date.now()-at)/60000);
  return m<1?t('updNow'):m<60?t('updMin',{n:m}):m<1440?t('updH',{n:Math.floor(m/60)}):t('updD',{n:Math.floor(m/1440)});
 }
@@ -1606,13 +1637,14 @@ function paintClock(){
  if($('pClk'))$('pClk').textContent=hm;
 }
 setInterval(paintClock,20000);
-function hRefresh(e,b){e.stopPropagation();b.classList.add('spin');Promise.resolve(updateChannels()).finally(()=>b.classList.remove('spin'))}
+function hRefresh(e,b,kind){e.stopPropagation();if(b.classList.contains('spin'))return;b.classList.add('spin');Promise.resolve(kind?refreshKind(kind):updateChannels()).finally(()=>b.classList.remove('spin'))}
 function renderHome(){
  const dl=daysLeft();
  const hl=acct&&acct.trial&&acct.expires_at?Math.max(0,Math.ceil((acct.expires_at*1000-Date.now())/36e5)):null;
  const th=themeNow(),H=HTH[th]||HTH.original;seasonBg(th);paintClock();
  const nL=live.filter(visible).length,nM=byType('movie').filter(visible).length,nS=byType('series').filter(visible).length,ago=updAgo();
- const card=(k,go2,name,cnt,big)=>`<button class="hcard${big?' big':''}" style="background:${H.bg[k]}" onclick="go('${go2}',1)"><span class="art">${H.art[k]()}</span><span class="cnt">${cnt}</span><h2>${esc(name)}</h2><span class="upd">${esc(ago)}</span><span class="rf" role="button" tabindex="-1" aria-label="${esc(t('refresh'))}" style="background:${H.rf[k]}" onclick="hRefresh(event,this)">${ic('refresh')}</span></button>`;
+ const KIND=['live','movie','series'];
+ const card=(k,go2,name,cnt,big)=>`<button class="hcard${big?' big':''}" style="background:${H.bg[k]}" onclick="go('${go2}',1)"><span class="art">${H.art[k]()}</span><span class="cnt">${cnt}</span><h2>${esc(name)}</h2><span class="upd">${esc(updAgo(KIND[k]))}</span><span class="rf" role="button" tabindex="-1" aria-label="${esc(t('refresh'))}" style="background:${H.rf[k]}" onclick="hRefresh(event,this,'${KIND[k]}')">${ic('refresh')}</span></button>`;
  $('hBadge').innerHTML=homeBadge();
  const movies=byType('movie').filter(visible),series=byType('series').filter(visible);
  const f=catalog['m-the-last-horizon']||movies[0],slides=homeSlides(f,movies,series);

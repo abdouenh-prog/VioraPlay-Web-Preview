@@ -1,5 +1,5 @@
 <?php
-// POST {token, device_id, action: list|info, id?} → the series of the device's own Xtream line, read from the provider's
+// POST {token, device_id, action: list|info|live|vod, id?} → the series of the device's own Xtream line, read from the provider's
 // API (player_api.php): many providers leave the series out of the M3U. "list" = every show and its category
 // (kept 6 hours), "info" = the seasons and episodes of one show (kept 1 hour). Only the device's own line is asked.
 require __DIR__ . '/lib.php';
@@ -15,13 +15,14 @@ if (!$xp) fail('not_xtream', 404);
 $action = (string)($b['action'] ?? 'list');
 $id = (int)($b['id'] ?? 0);
 if ($action === 'info' && $id <= 0) fail('bad_id');
+if (!in_array($action, ['list', 'info', 'live', 'vod'], true)) fail('bad_action');
 if (!rate_ok('xser:' . $d['id'], 600, 3600)) fail('rate_limited', 429);
 @set_time_limit(180);
 
 $dir = dirname(DB_PATH) . '/pl';
 if (!is_dir($dir)) @mkdir($dir, 0700, true);
 $key = $dir . '/xs-' . sha1($base . '|' . $user . '|' . $action . '|' . $id) . '.json';
-$ttl = $action === 'list' ? 21600 : 3600;
+$ttl = $action === 'list' ? 21600 : ($action === 'info' ? 3600 : 120); // live and vod are asked again by the refresh button
 $get = function (string $act, array $extra = []) use ($base, $user, $pass) {
   $c = curl_init($base . '/player_api.php?' . http_build_query(['username' => $user, 'password' => $pass, 'action' => $act] + $extra));
   curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 5, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => 120,
@@ -35,6 +36,11 @@ if (!is_file($key) || filemtime($key) < time() - $ttl) {
     $list = $get('get_series');
     if ($list === null) fail('upstream', 502);
     $data = ['cats' => $get('get_series_categories') ?: [], 'list' => $list];
+  } elseif ($action === 'live' || $action === 'vod') {
+    // one section only (the refresh button of Live TV or Movies)
+    $list = $get($action === 'live' ? 'get_live_streams' : 'get_vod_streams');
+    if ($list === null) fail('upstream', 502);
+    $data = ['cats' => $get($action === 'live' ? 'get_live_categories' : 'get_vod_categories') ?: [], 'list' => $list];
   } else {
     $data = $get('get_series_info', ['series_id' => $id]);
     if ($data === null) fail('upstream', 502);
