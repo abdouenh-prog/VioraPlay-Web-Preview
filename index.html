@@ -705,7 +705,8 @@ function showLoad(head,sub,pct){
 }
 function hideLoad(){$('loadOv').classList.add('hidden');loadUi=false}
 const tick=()=>new Promise(r=>setTimeout(r,40));
-const isDemo=()=>!acct||acct.demo;
+// only the free demo shows the built-in sample channels, movies and series; a customer's own link shows just their list
+const isDemo=()=>!acct||(acct.demo&&!acct.own);
 /* The channel list is kept in IndexedDB (big lists do not fit in localStorage), so the app reopens exactly as
    it was left. It is downloaded again only when the user taps "Update channels". */
 const PL={
