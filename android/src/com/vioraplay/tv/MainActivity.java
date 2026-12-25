@@ -169,7 +169,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.4");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.5");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
@@ -328,19 +328,29 @@ public class MainActivity extends Activity {
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
                 .setUserAgent(PLAYER_UA)
                 .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(15000)
-                .setReadTimeoutMs(25000);
+                .setConnectTimeoutMs(10000)
+                .setReadTimeoutMs(20000);
         DefaultExtractorsFactory ex = new DefaultExtractorsFactory()
                 .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES | DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS);
         DefaultRenderersFactory rf = new DefaultRenderersFactory(this).setEnableDecoderFallback(true);
-        // Start after 1 s of video instead of 2.5 s (and 2 s after a stall): channels open faster.
+        // Start after 0.7 s of video instead of 2.5 s (and 1.5 s after a stall): channels open faster.
         androidx.media3.exoplayer.DefaultLoadControl lc = new androidx.media3.exoplayer.DefaultLoadControl.Builder()
-                .setBufferDurationsMs(15000, 50000, 1000, 2000)
+                .setBufferDurationsMs(12000, 50000, 700, 1500)
                 .setPrioritizeTimeOverSizeThresholds(true)
                 .build();
+        // 4K: take the best picture the stream offers, not one capped to the screen size, and use a
+        // decoder even when the device says it is at its limit (most 4K channels still play then).
+        androidx.media3.exoplayer.trackselection.DefaultTrackSelector ts = new androidx.media3.exoplayer.trackselection.DefaultTrackSelector(this);
+        ts.setParameters(ts.buildUponParameters()
+                .clearViewportSizeConstraints()
+                .setExceedRendererCapabilitiesIfNecessary(true)
+                .setExceedVideoConstraintsIfNecessary(true)
+                .setTunnelingEnabled(false));
+        rf.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON);
         player = new ExoPlayer.Builder(this, rf)
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(this, ex).setDataSourceFactory(http))
                 .setLoadControl(lc)
+                .setTrackSelector(ts)
                 .build();
         player.setVideoSurfaceView(surface);
         player.addListener(new Player.Listener() {
@@ -391,7 +401,9 @@ public class MainActivity extends Activity {
                 if (len > 0 && c.getContentEncoding() == null) h.put("X-Raw-Length", String.valueOf(len));
                 java.io.InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
                 if (in == null) in = new java.io.ByteArrayInputStream(new byte[0]);
-                return new android.webkit.WebResourceResponse("text/plain", "utf-8", code >= 400 ? 502 : 200, code >= 400 ? "Upstream" : "OK", h, in);
+                String ct = c.getContentType();
+                String mime = ct != null && ct.toLowerCase().startsWith("image/") ? ct.split(";")[0].trim() : "text/plain";
+                return new android.webkit.WebResourceResponse(mime, "utf-8", code >= 400 ? 502 : 200, code >= 400 ? "Upstream" : "OK", h, in);
             }
             throw new Exception("too many redirects");
         } catch (Exception e) {
@@ -645,7 +657,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
         @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
-        @JavascriptInterface public String version() { return "2.4"; }
+        @JavascriptInterface public String version() { return "2.5"; }
         @JavascriptInterface public boolean nf() { return true; }
     }
 

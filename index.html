@@ -80,6 +80,7 @@ svg.i{width:22px;height:22px;flex:none;display:block}
 @keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
 @media(prefers-reduced-motion:reduce){.lring::before,.lring img,.lbar i{animation-duration:4s}}
 .catbtn{display:inline-flex;align-items:center;gap:7px;max-width:62vw}.catbtn span{overflow:hidden;text-overflow:ellipsis}.catbtn svg{width:16px;height:16px;flex:none}
+.catdd{display:inline-flex;align-items:center;gap:7px;max-width:56vw;background:color-mix(in srgb,var(--acc) 14%,transparent)!important;color:var(--acc)!important;border:1.5px solid var(--acc)!important;font-weight:700}.catdd .ddc{display:grid;transform:rotate(90deg)}.catdd span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.catdd svg{width:16px;height:16px;flex:none}
 .catbtn small{font-size:11px;opacity:.7;font-weight:700}.pill.on small{opacity:.8}
 .sheet.wide{width:min(760px,100%)}
 .cath{display:flex;align-items:center;justify-content:space-between;gap:10px}.cath h3{margin:0}
@@ -379,6 +380,8 @@ html.natban .mini.withnav{bottom:calc(142px + env(safe-area-inset-bottom))}
 .adtop button{min-height:38px;padding:0 14px;border-radius:999px;border:0;background:#fff;color:#000;font-weight:800}
 /* tmdb */
 .rating{display:inline-flex;align-items:center;gap:5px;color:#f2c14e;font-weight:800}
+.dh .dtop .ib.on,.pg.on,#pFav.on,.cr .ht.on{color:#ff5c7a!important}
+#pSub{display:none!important}.pbox.live:not(.isplay) .livebadge{display:none}
 /* ===== VioraPlay 4 design: start screens, 3-card home, inside screens (from the approved mockups) ===== */
 :root[data-th=ramadan]{--bg:#150c30;--panel:#1d1340;--panel2:#271a52;--line:#382a66;--ink:#f3eefc;--muted:#a99fc6;--acc:#f2c14e;--acc2:#ffdf8a;--on:#2a1650;--glow:rgba(140,90,220,.38)}
 :root[data-th=sports]{--bg:#071630;--panel:#0c1f3e;--panel2:#12294c;--line:#1e3a62;--ink:#eef4ff;--muted:#97abc9;--acc:#5fdc8f;--acc2:#c6f25b;--on:#06170d;--glow:rgba(120,180,255,.28)}
@@ -1192,7 +1195,7 @@ function loadLive(){
   live.push(c);catalog[c.id]=c;cnt[c.group]=(cnt[c.group]||0)+1;if(x.home)picks.push(c.id);
  }
  liveGroups=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
- trackNew();
+ addXtSeries();trackNew();setTimeout(()=>loadXtSeries(),400);
 }
 function parseM3U(text){
  const lines=text.split(/\r?\n/).map(l=>l.trim());const out=[];let info=null;
@@ -1389,6 +1392,9 @@ const favId=x=>x?(x.parent||x.id):'';
 function toggleFav(id){
  if(!id)return;favs=isFav(id)?favs.filter(x=>x!==id):[id,...favs];store.set('favs',favs);
  toast(t(isFav(id)?'favAdd':'favDel'));refresh();
+ // every heart of this item on screen turns red (or back) at once, even where the list is not drawn again
+ const on=isFav(id);document.querySelectorAll(`[onclick*="toggleFav('${id}')"]`).forEach(b=>{b.classList.toggle('on',on);if(b.classList.contains('ht')||b.classList.contains('ib'))b.innerHTML=ic('heart',on)});
+ if(pItem&&favId(pItem)===id){$('pFav').classList.toggle('on',on);$('pFav').innerHTML=ic('heart',on)}
 }
 function addHist(id){hist=[id,...hist.filter(x=>x!==id)].slice(0,40);store.set('history',hist)}
 const progOf=id=>prog[id]&&prog[id].d?Math.min(1,prog[id].t/prog[id].d):0;
@@ -1419,6 +1425,62 @@ function signOut(btn){
  $('app').classList.add('hidden');$('login').classList.remove('hidden');showPane('actPane');checkAccount();
 }
 const daysLeft=()=>acct&&acct.expires_at?Math.max(0,Math.ceil((acct.expires_at*1000-Date.now())/864e5)):null;
+
+/* ---- Series from the Xtream API, for lines whose M3U has none (many providers leave them out) ---- */
+let xtSer=null,xtSerBusy=false; // {base,u,p,cats,list}
+function xtCreds(){
+ if(acct&&acct.own){const p=xtParts(acct.own);if(p)return p}
+ const x=live.find(c=>/^https?:\/\/[^/]+\/(?:live\/)?[^/]+\/[^/]+\/\d+(?:\.\w{2,4})?$/i.test(c.url));
+ const m=x&&x.url.match(/^(https?:\/\/[^/]+)\/(?:live\/)?([^/]+)\/([^/]+)\/\d+/);
+ return m?[m[1],decodeURIComponent(m[2]),decodeURIComponent(m[3])]:null;
+}
+/* one API call: through our server for real accounts, else (or if that fails) from the phone in the app */
+async function xtCall(action,id){
+ if(acct&&!acct.demo){const r=await callApi('xseries.php',{token:acct.token,device_id:deviceId(),action,id:id||0});if(r.j&&r.j.ok)return r.j}
+ const c=xtCreds();if(!c||!NF())return null;const [base,u,p]=c;
+ const q=a=>nfText(`${base}/player_api.php?username=${encodeURIComponent(u)}&password=${encodeURIComponent(p)}&action=${a}${action==='info'?'&series_id='+id:''}`).then(x=>{try{return JSON.parse(x)}catch{return null}});
+ if(action==='list'){const [list,cats]=await Promise.all([q('get_series'),q('get_series_categories')]);return Array.isArray(list)?{base,u,p,data:{list,cats:cats||[]}}:null}
+ const d=await q('get_series_info');return d&&typeof d==='object'?{base,u,p,data:d}:null;
+}
+function addXtSeries(){
+ if(!xtSer||Object.values(catalog).some(x=>x.type==='series'&&!x.xt&&!x.local))return;
+ const cm={};(xtSer.cats||[]).forEach(c=>cm[c.category_id]=c.category_name);
+ for(const s of xtSer.list||[]){
+  if(!s||s.series_id==null)continue;const id='xs-'+s.series_id;
+  const yr=String(s.releaseDate||s.release_date||s.year||'').slice(0,4);
+  catalog[id]=catalog[id]||{id,type:'series',en:String(s.name||'').trim()||'Series',genre:cm[s.category_id]||'Series',year:/^\d{4}$/.test(yr)?yr:'',poster:/^https?:/i.test(s.cover||'')?s.cover:'',url:'',episodes:[],pl:1,xt:+s.series_id,de:s.plot||'',da:s.plot||'',xr:parseFloat(s.rating)||0};
+ }
+}
+async function loadXtSeries(force){
+ if(xtSerBusy||!acct)return;const c=xtCreds();if(!c)return;
+ if(Object.values(catalog).some(x=>x.type==='series'&&!x.xt&&!x.local))return; // the M3U has series: nothing to add
+ const key=c[0]+'|'+c[1];
+ if(!force&&!xtSer){const sv=await PL.get('xtser');if(sv&&sv.key===key&&Date.now()-sv.at<12*36e5){xtSer=sv;addXtSeries();refreshVodSoon();return}}
+ xtSerBusy=true;
+ try{const r=await xtCall('list');if(r&&Array.isArray(r.data.list)){xtSer={key,at:Date.now(),base:r.base,u:r.u,p:r.p,cats:r.data.cats||[],list:r.data.list.map(s=>({series_id:s.series_id,name:s.name,cover:s.cover,category_id:s.category_id,releaseDate:s.releaseDate||s.release_date||'',plot:s.plot,rating:s.rating}))};PL.set('xtser',xtSer);addXtSeries();refreshVodSoon()}}
+ finally{xtSerBusy=false}
+}
+function refreshVodSoon(){if(['series','home','search'].includes(curScreen))refresh()}
+/* the seasons and episodes of one show, when it is opened */
+async function xtEpisodes(x){
+ if(!x.xt||x.episodes.length||x.xtBusy)return;x.xtBusy=1;
+ try{
+  const r=await xtCall('info',x.xt);const d=r&&r.data;if(!d)return;
+  const c=xtCreds()||[r.base,r.u,r.p],base=r.base||c[0],u=r.u||c[1],p=r.p||c[2];
+  const eps=d.episodes&&typeof d.episodes==='object'?d.episodes:{},info=d.info||{},lst=[],sea={};
+  Object.keys(eps).sort((a,b)=>a-b).forEach(sk=>(eps[sk]||[]).forEach((e,i)=>{
+   if(!e||e.id==null)return;const sn=+(e.season||sk)||1,en=+e.episode_num||i+1,ext=String(e.container_extension||'mp4').replace(/[^a-z0-9]/gi,'')||'mp4',ei=e.info||{};
+   const ep={id:'xe-'+e.id,type:'episode',n:lst.length+1,s:sn,e:en,parent:x.id,label:(e.title||'').trim(),url:`${base}/series/${encodeURIComponent(u)}/${encodeURIComponent(p)}/${e.id}.${ext}`};
+   lst.push(ep);catalog[ep.id]=ep;
+   (sea[sn]=sea[sn]||[]).push({n:en,name:String(e.title||'').replace(/^.*?S\d+\s*E\d+\s*[-–:]?\s*/i,'').trim(),still:/^https?:/i.test(ei.movie_image||'')?ei.movie_image:'',runtime:ei.duration_secs?Math.round(ei.duration_secs/60):0,overview:ei.plot||''});
+  }));
+  x.episodes=lst;
+  if(!x.de&&info.plot){x.de=x.da=info.plot}
+  if(!x.poster&&/^https?:/i.test(info.cover||''))x.poster=info.cover;
+  x.sea=x.sea||{};Object.keys(sea).forEach(sn=>{if(!(x.sea[sn+S.lang]||[]).length)x.sea[sn+S.lang]=sea[sn]});
+ }finally{x.xtBusy=0}
+ if(cur===x&&curScreen==='details')renderDetails();
+}
 
 /* ================= Navigation ================= */
 const TABS=['home'];
@@ -1456,6 +1518,8 @@ function refresh(){
 }
 
 /* ================= Cards ================= */
+/* a logo the WebView could not load (the host refuses it): the app downloads it from the phone, once */
+function lgErr(im){if(!im.dataset.nf&&typeof NF==='function'&&NF()&&/^https?:/i.test(im.src)){im.dataset.nf=1;im.src=location.origin+location.pathname.replace(/[^/]*$/,'')+'__nf?u='+encodeURIComponent(im.src);return}im.remove()}
 /* how sharp a channel is, read from its name (4K / FHD / HD) */
 const qual=n=>/\b(4k|uhd|2160)/i.test(n)?['uhd','4K']:/\b(fhd|1080|full ?hd)/i.test(n)?['fhd','FHD']:/\b(hd|720)\b/i.test(n)?['hd','HD']:/\bsd\b/i.test(n)?['sd','SD']:null;
 const initials=n=>esc(String(n).replace(/[^\p{L}\p{N} ]/gu,'').split(/\s+/).filter(Boolean).map(w=>w[0]).join('').slice(0,3).toUpperCase()||'TV');
@@ -1471,9 +1535,9 @@ function poster(x,sub){
  const isNew=newIds.has(x.id);
  return `<button class="vc pc" onclick="openItem('${x.id}')"><div class="ps" style="${pal(x)}${x.poster?`;background-image:url('${esc(x.poster)}')`:''}">${m.rating?`<span class="rt"><i>★</i>${m.rating}</span>`:x.year?`<span class="rt">${x.year}</span>`:''}${isNew?'<span class="nw">NEW</span>':''}${x.poster?'':`<span class="pt">${esc(title(x))}</span>`}${p?`<span class="pg"><i style="width:${p*100}%"></i></span>`:''}</div><b>${esc(title(x))}</b><small>${esc(sub||'')}</small></button>`;
 }
-const logo=x=>`<div class="chl">${initials(x.name)}${x.logo?`<img src="${esc(x.logo)}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`;
+const logo=x=>`<div class="chl">${initials(x.name)}${x.logo?`<img src="${esc(x.logo)}" alt="" loading="lazy" onerror="lgErr(this)">`:''}</div>`;
 const chTile=x=>`<button class="ch" onclick="openItem('${x.id}')">${logo(x)}<div class="cap">${esc(x.name)}</div></button>`;
-const lgBox=x=>`<span class="lg" style="${chCol(x)}">${initials(x.name)}${x.logo?`<img src="${esc(x.logo)}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>`;
+const lgBox=x=>`<span class="lg" style="${chCol(x)}">${initials(x.name)}${x.logo?`<img src="${esc(x.logo)}" alt="" loading="lazy" onerror="lgErr(this)">`:''}</span>`;
 function row(x,curId){
  if(x.type==='live'){
   const q=qual(x.name),e=epgNow(x);
@@ -1691,8 +1755,10 @@ function renderLive(onlyList){
   catOpts.live=groups.map(g=>[g,g,cnt[g]]);
   const top=groups.slice(0,8);if(groups.includes(liveState.cat)&&!top.includes(liveState.cat))top.unshift(liveState.cat);
   const chip=(k,l,n,i)=>`<button class="pill ${k===liveState.cat?'on':''}" data-k="${esc(k)}" onclick="setLiveCat(this.dataset.k)">${i||''}${esc(l)}${n!=null?` <small>${n.toLocaleString()}</small>`:''}</button>`;
-  $('livePills').innerHTML=chip('fav',t('favourites'),null,`<span style="color:${liveState.cat==='fav'?'inherit':'#ff7a9a'}">${ic('heart')}</span>`)+chip('all',t('all'),live.length)+chip('recent',t('recentCh'))+top.map(g=>chip(g,g,cnt[g])).join('')+
-   (groups.length>top.length?`<button class="pill catbtn" onclick="openCats('live',this)">${ic('grid')}<span>${t('categories')}</span><small>${groups.length}</small></button>`:'');
+  const curName=liveState.cat==='all'?t('all'):liveState.cat==='fav'?t('favourites'):liveState.cat==='recent'?t('recentCh'):liveState.cat;
+  catOpts.live=[['all',t('all'),live.length],['fav',t('favourites'),favs.filter(id=>catalog[id]&&catalog[id].type==='live').length],['recent',t('recentCh'),0],...catOpts.live];
+  $('livePills').innerHTML=`<button class="pill catdd" onclick="openCats('live',this)">${ic('grid')}<span>${esc(curName)}</span><i class="ddc">${ic('chev')}</i></button>`+chip('fav',t('favourites'),null,`<span style="color:${liveState.cat==='fav'?'inherit':'#ff7a9a'}">${ic('heart')}</span>`)+chip('all',t('all'),live.length)+chip('recent',t('recentCh'))+top.map(g=>chip(g,g,cnt[g])).join('')+
+''; 
   $('liveCats').innerHTML=liveCats(liveState.cat,'setLiveCat');
  }
  const list=liveFiltered(),cn=liveState.cat==='all'?t('all'):liveState.cat==='fav'?t('favourites'):liveState.cat==='recent'?t('recentCh'):liveState.cat;
@@ -1714,7 +1780,7 @@ function paintPrev(){
  const q=qual(x.name),e=epgNow(x),p=PAL[hash(x.name)%PAL.length];
  const prg=(k,a,cls)=>`<div class="prg ${cls||''}"><span class="tm">${hmOf(a.start)} – ${hmOf(a.stop)}</span><div class="tx"><b>${k?`<span class="epill">${k}</span>`:''}${esc(a.title)}</b>${cls==='now'&&a.desc?`<small>${esc(a.desc)}</small>`:''}${cls==='now'?`<div class="bar2"><i style="width:${e.pc}%"></i></div>`:''}</div></div>`;
  el.innerHTML=`<div class="lpv" style="--c1:${p[0]};--c2:${p[1]}"><div class="tp"><span class="lvb"><i></i>${t('liveBadge')}</span>${q?`<span class="chp">${q[1]}</span>`:''}<span class="chp" style="margin-inline-start:auto">${chNo(x)}</span></div>
-  <div class="big">${initials(x.name)}${x.logo?`<img src="${esc(x.logo)}" alt="" onerror="this.remove()">`:''}</div>
+  <div class="big">${initials(x.name)}${x.logo?`<img src="${esc(x.logo)}" alt="" onerror="lgErr(this)">`:''}</div>
   <div class="bt"><div><b>${esc(x.name)}</b><small>${e?esc(e.a.title)+' · '+hmOf(e.a.start)+' – '+hmOf(e.a.stop):esc(x.group)}</small></div><button class="ok" onclick="openItem('${x.id}')"><kbd>OK</kbd>${t('okFull')}</button></div></div>
   <div class="lepg"><div class="t">${ic('cal')}${esc(new Date().toLocaleDateString(S.lang==='ar'?'ar':'en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}))}<span class="tg2">${t('tvGuide')}</span></div>
   ${e?prg(t('epgNowS'),e.a,'now')+(e.b?prg(t('epgNextS'),e.b):'')+(e.c?prg('',e.c):''):`<div class="none">${canEpg(x)?t('loading'):t('noGuide')}</div>`}</div>`;
@@ -1742,7 +1808,8 @@ function renderVod(ty,onlyGrid){
   catOpts[ty]=genres.map(g=>[g,gname(g),cnt[g]]);
   const top=genres.slice(0,8);if(genres.includes(st.cat)&&!top.includes(st.cat))top.unshift(st.cat);
   const chip=(k,l,n)=>`<button class="pill ${k===st.cat?'on':''}" data-k="${esc(k)}" onclick="setVodCat('${ty}',this.dataset.k)">${esc(l)}${n?` <small>${n.toLocaleString()}</small>`:''}</button>`;
-  $(pre+'Pills').innerHTML=chip('all',t('all'))+top.map(g=>chip(g,gname(g),cnt[g])).join('')+(genres.length>top.length?`<button class="pill catbtn" onclick="openCats('${ty}',this)">${ic('grid')}<span>${t('categories')}</span><small>${genres.length}</small></button>`:'');
+  catOpts[ty]=[['all',t('all'),all.length],...catOpts[ty]];
+  $(pre+'Pills').innerHTML=`<button class="pill catdd" onclick="openCats('${ty}',this)">${ic('grid')}<span>${esc(st.cat==='all'?t('all'):gname(st.cat))}</span><i class="ddc">${ic('chev')}</i></button>`+chip('all',t('all'))+top.map(g=>chip(g,gname(g),cnt[g])).join('');
  }
  let list=st.cat==='all'?all:all.filter(x=>x.genre===st.cat);
  if(st.cat==='all'&&!list.some(x=>x.pl))list=[...list].sort((a,b)=>(b.year||0)-(a.year||0));
@@ -1755,11 +1822,11 @@ function renderVod(ty,onlyGrid){
  // the front of the page: a featured title, what you were watching, and what is new
  const pk=picks.map(id=>catalog[id]).filter(x=>x&&x.type===ty&&visible(x));
  const f=pk[0]||list.find(x=>x.poster)||list[0];
- const tgt=f&&(f.type==='series'?(f.episodes.find(e=>prog[e.id])||f.episodes[0]):f);
+ const tgt=f&&(f.type==='series'?(f.episodes.find(e=>prog[e.id])||f.episodes[0]):f);const fpl=tgt?`openPlayer(catalog['${tgt.id}'])`:`openItem('${f&&f.id}')`;
  const cont=hist.map(id=>catalog[id]).filter(x=>x&&x.type===ty&&visible(x)&&(ty==='movie'?progOf(x.id)>0:x.episodes.some(e=>prog[e.id]))).slice(0,12);
  const nw=list.filter(x=>newIds.has(x.id)).slice(0,20),rec=nw.length?nw:list.slice(0,20);
  const fm=f&&f.tm||{},bg=fm.backdrop||(f&&f.poster)||'';
- $(pre+'Grid').innerHTML=(f?`<button class="ftr ${ty==='series'?'v':''}" style="${pal(f)}${bg?`;background-image:url('${esc(bg)}')`:''}" onclick="openItem('${f.id}')"><span class="fi"><small>★ ${t('featured')}</small><b>${esc(title(f))}</b><span>${esc([f.year||fm.year,gname(f.genre),fm.runtime?fm.runtime+' '+t('mShort'):''].filter(Boolean).join(' · '))}</span></span><span class="fp" onclick="event.stopPropagation();openPlayer(catalog['${tgt.id}'])">${ic('play',1)}${t('play')}</span></button>`:'')+
+ $(pre+'Grid').innerHTML=(f?`<button class="ftr ${ty==='series'?'v':''}" style="${pal(f)}${bg?`;background-image:url('${esc(bg)}')`:''}" onclick="openItem('${f.id}')"><span class="fi"><small>★ ${t('featured')}</small><b>${esc(title(f))}</b><span>${esc([f.year||fm.year,gname(f.genre),fm.runtime?fm.runtime+' '+t('mShort'):''].filter(Boolean).join(' · '))}</span></span><span class="fp" onclick="event.stopPropagation();${fpl}">${ic('play',1)}${t('play')}</span></button>`:'')+
   (cont.length?`<div class="vsec">${t('cont')}<a onclick="favMode='recent';favTab='${ty}';go('favs')">${t('seeAll')}</a></div><div class="vrow">${cont.map(x=>poster(x)).join('')}</div>`:'')+
   (rec.length>3?`<div class="vsec">${t(nw.length?'newWeek':'recentAdd')}</div><div class="vrow">${rec.map(x=>poster(x)).join('')}</div>`:'')+
   `<div class="vsec">${t(ty==='movie'?'allMovies':'allSeries')}</div>`+grid;
@@ -1783,18 +1850,18 @@ function openCats(kind,btn){
  const cats=catOpts[kind]||[],cur=kind==='live'?liveState.cat:vod[kind].cat;
  const bg=document.createElement('div');bg.className='catpop-bg';bg.id='catBg';bg.onclick=closeCats;
  const p=document.createElement('div');p.className='catpop';p.id='catPop';p.setAttribute('role','listbox');
- p.innerHTML=(cats.length>10?`<input class="field cq" id="catQ" placeholder="${esc(t('findCat'))}" oninput="filterCats()" autocomplete="off">`:'')+
+ p.innerHTML=(cats.length>6?`<input class="field cq" id="catQ" placeholder="${esc(t('findCat'))}" oninput="filterCats()" autocomplete="off">`:'')+
   `<div class="cl" id="catGrid">${cats.map(([k,l,n])=>`<button role="option" class="${k===cur?'on':''}" data-k="${esc(k)}" data-n="${esc(String(l).toLowerCase())}" onclick="pickCat('${kind}',this.dataset.k)"><span>${esc(l)}</span>${n?`<small>${n.toLocaleString()}</small>`:''}</button>`).join('')}<div class="none hidden" id="catNone">${esc(t('noResults'))}</div></div>`;
  document.body.append(bg,p);
  // place it under the button (or above it when there is no room), about a quarter of the screen tall
  const r=(btn||document.querySelector('.catbtn')).getBoundingClientRect(),vh=innerHeight,vw=innerWidth;
- const listH=Math.round(Math.min(Math.max(vh*.28,220),380)),total=listH+(cats.length>10?46:0);
+ const listH=Math.round(Math.min(Math.max(vh*.55,260),560)),total=listH+(cats.length>6?46:0);
  const w=p.offsetWidth,rtl=document.dir==='rtl';
  let x=rtl?r.right-w:r.left;x=Math.max(12,Math.min(x,vw-w-12));
  const below=vh-r.bottom-12>=total||r.top<vh/2;
  p.style.left=x+'px';
  if(below)p.style.top=(r.bottom+8)+'px';else{p.classList.add('up');p.style.bottom=(vh-r.top+8)+'px'}
- const l=$('catGrid');l.style.maxHeight=Math.min(listH,(below?vh-r.bottom-20:r.top-20)-(cats.length>10?46:0))+'px';
+ const l=$('catGrid');l.style.maxHeight=Math.min(listH,(below?vh-r.bottom-20:r.top-20)-(cats.length>6?46:0))+'px';
  const on=l.querySelector('.on');if(on)l.scrollTop=on.offsetTop-l.clientHeight/2+on.offsetHeight/2;
 }
 function pickCat(kind,k){closeCats();setCat(kind,k)}
@@ -1836,20 +1903,21 @@ function epSection(x){
 function shareItem(){const x=cur;if(!x)return;const d={title:title(x),text:title(x)+' · '+appName()};if(navigator.share)navigator.share(d).catch(()=>{});else{(navigator.clipboard?navigator.clipboard.writeText(d.text):Promise.reject()).then(()=>toast(t('copied'))).catch(()=>{})}}
 function renderDetails(){
  const x=cur;if(!x)return;tmdbFill(x);
+ if(x.xt&&!x.episodes.length)xtEpisodes(x);
  const ser=x.type==='series',target=ser?(x.episodes.find(e=>prog[e.id])||x.episodes[0]):x;
- const resume=prog[target.id],m=x.tm||{},bg=m.backdrop||x.poster||'',q=qual(x.en||'');
+ const resume=target&&prog[target.id],m=x.tm||{},bg=m.backdrop||x.poster||'',q=qual(x.en||'');
  const rt=m.runtime?(m.runtime>=60?Math.floor(m.runtime/60)+t('hShort')+' '+(m.runtime%60)+t('mShort'):m.runtime+t('mShort')):x.dur||'';
  const story=x.de?(S.lang==='ar'?x.da:x.de):m.overview||'';
  const genres=(m.genres||[]).length?m.genres.slice(0,2).join(' · '):x.genre?gname(x.genre):'';
- const pl=ser?t(resume?'contEp':'playEp',{s:target.s||1,e:target.e||target.n}):resume?t('resume')+' '+fmt(resume.t):t('play');
+ const pl=ser&&!target?t('loading'):ser?t(resume?'contEp':'playEp',{s:target.s||1,e:target.e||target.n}):resume?t('resume')+' '+fmt(resume.t):t('play');
  const person=p=>`<div class="pp">${p.photo?`<img src="${esc(p.photo)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'${esc((p.name||'?').trim()[0]||'?')}'}))">`:`<i>${esc((p.name||'?').trim()[0]||'?')}</i>`}<b>${esc(p.name)}</b>${p.role?`<small>${esc(p.role)}</small>`:''}</div>`;
  const col=ser?'--dc1:#b9a2ff;--dc2:#8f7cf5;--don:#120f22':'--dc1:#f2c14e;--dc2:#ffdf8a;--don:#1b1407';
  $('detBody').innerHTML=`<div class="dh" style="${pal(x)}${bg?`;background-image:url('${esc(bg)}')`:''}"><div class="dtop"><button class="ib" onclick="back()" aria-label="Back"><span class="flip">${ic('back')}</span></button><span class="sp"></span><button class="ib ${isFav(x.id)?'on':''}" onclick="toggleFav('${x.id}')" aria-label="Favourite">${ic('heart',isFav(x.id))}</button><button class="ib" onclick="shareItem()" aria-label="${esc(t('share'))}">${ic('share')}</button></div></div>
  <div class="dt" style="${col}"><h2>${esc(m.title&&S.lang==='ar'?m.title:title(x))}</h2>
  <div class="dmeta2">${[m.rating?`<span class="st">★ ${m.rating}</span>`:'',x.year||m.year?`<span>${esc(x.year||m.year)}</span>`:'',rt?`<span>${esc(rt)}</span>`:'',genres?`<span>${esc(genres)}</span>`:'',m.seasons?`<span>${esc(t('seasons',{n:m.seasons}))}</span>`:'',q?`<span class="tg">${q[1]}</span>`:''].filter(Boolean).join('')}</div>
- <div class="dbtns"><button class="btn pri" onclick="openPlayer(catalog['${target.id}'])">${ic('play',1)}${esc(pl)}</button><button class="btn sq ${isFav(x.id)?'on':''}" onclick="toggleFav('${x.id}')" aria-label="${esc(t(isFav(x.id)?'inList':'watchlist'))}">${ic(isFav(x.id)?'check':'plus')}</button>${m.trailer?`<button class="btn sq" onclick="openTrailer('${esc(m.trailer)}')" aria-label="${esc(t('trailer'))}">${ic('movie')}</button>`:''}</div>
+ <div class="dbtns"><button class="btn pri" ${target?`onclick="openPlayer(catalog['${target.id}'])"`:'disabled'}>${ic('play',1)}${esc(pl)}</button><button class="btn sq ${isFav(x.id)?'on':''}" onclick="toggleFav('${x.id}')" aria-label="${esc(t(isFav(x.id)?'inList':'watchlist'))}">${ic(isFav(x.id)?'check':'plus')}</button>${m.trailer?`<button class="btn sq" onclick="openTrailer('${esc(m.trailer)}')" aria-label="${esc(t('trailer'))}">${ic('movie')}</button>`:''}</div>
  ${story?`<p class="ddesc">${esc(story)}</p>`:x.tm===undefined&&x.pl&&(CFG&&CFG.tmdb||x.type==='movie')?`<div class="skel" style="margin:12px 0 0"><i></i><i></i><i style="width:60%"></i></div>`:''}
- ${ser?epSection(x):''}</div>
+ ${ser?(x.episodes.length?epSection(x):`<div class="skel" style="margin:16px 0"><i></i><i></i><i style="width:60%"></i></div>`):''}</div>
  ${(m.director||[]).length?`<div class="vsec">${t(ser?'creator':'director')}</div><div class="people">${m.director.map(person).join('')}</div>`:''}
  ${(m.cast||[]).length?`<div class="vsec">${t('cast')}</div><div class="people">${m.cast.map(person).join('')}</div>`:''}<div style="height:28px"></div>`;
 }
@@ -1958,7 +2026,7 @@ if(!NATIVE)try{video.autoPictureInPicture=true}catch{} // browsers that can: kee
 let hls=null,mts=null,pItem=null,pPool=[],hideT=null,lastSave=0,errored=false,pTry=[],pTryI=0,pTimer=null,pSeq=0;
 function poolFor(x){
  if(x.ext)return [x];
- if(x.type==='live'){const v=live.filter(visible);return [...v.filter(c=>c.group===x.group),...v.filter(c=>c.group!==x.group)]} // its group first, then every other channel
+ if(x.type==='live'){const v=live.filter(visible),g=v.filter(c=>c.group===x.group);return g.length?g:v} // only the channels of its own category
  if(x.type==='episode')return catalog[x.parent].episodes;
  return byType('movie');
 }
@@ -1982,7 +2050,7 @@ function renderPlayerInfo(){
  const q=lv&&qual(x.name);
  $('pSub').textContent=lv?[chNo(x),x.group,q&&q[1]].filter(Boolean).join(' · '):ser?`S${x.s||1} · E${x.e||x.n}${x.label?' · '+x.label.replace(par?title(par):'','').replace(/^[\s·:|-]+/,''):''}`:[x.year,x.genre&&gname(x.genre)].filter(Boolean).join(' · ');
  $('pLogo').style.cssText=lv?chCol(x):pal(par||x)+((par||x).poster?`;background:center/cover url('${esc((par||x).poster)}')`:'');
- $('pLogo').innerHTML=lv?initials(x.name)+(x.logo?`<img src="${esc(x.logo)}" alt="" onerror="this.remove()">`:''):'';
+ $('pLogo').innerHTML=lv?initials(x.name)+(x.logo?`<img src="${esc(x.logo)}" alt="" onerror="lgErr(this)">`:''):'';
  $('pMeta').textContent=lv?x.group:ser?t('season',{n:x.s||1}):[x.year,x.genre&&gname(x.genre),x.dur].filter(Boolean).join(' · ');
  {const dsc=lv?x.desc:ser?'':x.de;$('pDesc').textContent=dsc||'';$('pDesc').classList.toggle('hidden',!dsc)}
  const fid=favId(x);$('pFav').classList.toggle('on',isFav(fid));$('pFav').innerHTML=ic('heart',isFav(fid));
@@ -2047,7 +2115,12 @@ const pageHttps=()=>location.protocol==='https:'&&!inApp;
 function streamTries(url){
  const out=[],m=url.match(/^(https?:\/\/[^?#]+?)\.ts(\?[^#]*)?$/i);
  const xtLive=m&&/\/\d+$/.test(m[1]);
- if(NATIVE)return xtLive?[url,m[1]+'.m3u8'+(m[2]||'')]:[url]; // the app plays .ts itself; HLS is the second try
+ if(NATIVE){ // the app plays .ts itself; the other format of the same Xtream channel is the second try
+  if(xtLive)return [url,m[1]+'.m3u8'+(m[2]||'')];
+  const h=url.match(/^(https?:\/\/[^?#]+?\/\d+)\.m3u8(\?[^#]*)?$/i);if(h)return [url,h[1]+'.ts'+(h[2]||'')];
+  if(/^https?:\/\/[^?#]+\/\d+$/i.test(url))return [url,url+'.ts',url+'.m3u8'];
+  return [url];
+ }
  if(xtLive)out.push(m[1]+'.m3u8'+(m[2]||''));
  out.push(url);
  // A secure (https) page may not load http video: try the https address of the same server.
@@ -2080,7 +2153,7 @@ function playEmbed(em){
  pbox.insertBefore(f,pctl);
 }
 function play(url){
- stopVideo();stopEmbed();
+ stopVideo();stopEmbed();pbox.classList.remove('isplay');
  {const em=embedOf(url,pItem&&pItem.web);if(em){pSeq++;return playEmbed(em)}}errored=false;tracks=[];$('pTracks').classList.add('hidden');$('psub').innerHTML='';msg(t('loading'));showCtl();
  const seq=++pSeq;
  // a .m3u link (not HLS) is a small list: play the first stream in it. The app does this itself.
@@ -2101,7 +2174,7 @@ async function tryStream(seq){
  clearTimeout(pTimer);if(hls){hls.destroy();hls=null}if(mts){try{mts.destroy()}catch{}mts=null}
  video.removeAttribute('src');
  // give up on this way if nothing plays in 20 s
- pTimer=setTimeout(()=>{if(seq===pSeq&&video.readyState<2)nextTry(seq)},20000);
+ pTimer=setTimeout(()=>{if(seq===pSeq&&video.readyState<2)nextTry(seq)},NATIVE&&pTryI<pTry.length-1?12000:20000);
  const isHls=/\.m3u8?(\?|$)/i.test(url),isTs=/\.ts(\?|$)/i.test(url);
  const nativeHls=video.canPlayType('application/vnd.apple.mpegurl');
  const go=()=>video.play().catch(e=>{if(seq===pSeq&&!errored&&e&&e.name==='NotAllowedError')msg(t('tapPlay'))});
@@ -2121,7 +2194,7 @@ async function tryStream(seq){
 }
 function nextTry(seq){if(seq!==pSeq)return;pTryI++;if(pTryI<pTry.length){msg(t('loading'));tryStream(seq)}else fail()}
 function fail(){
- clearTimeout(pTimer);errored=true;
+ clearTimeout(pTimer);errored=true;pbox.classList.remove('isplay');
   msg(t('streamErr'),'',1);showCtl();
 }
 function retry(){if(pItem)play(pItem.url)}
@@ -2246,7 +2319,7 @@ function toggleMute(){video.muted=!video.muted;$('pMute').innerHTML=ic(video.mut
 function playNext(){if(pPool.length<2)return;const i=pPool.findIndex(p=>p.id===pItem.id);openPlayer(pPool[(i+1)%pPool.length])}
 function showCtl(){pctl.classList.remove('off');clearTimeout(hideT);hideT=setTimeout(()=>{if(!video.paused&&!errored)pctl.classList.add('off')},3500)}
 pbox.addEventListener('click',e=>{if(e.target.closest('button,input'))return showCtl();if(pctl.classList.contains('off'))showCtl();else if(!video.paused)pctl.classList.add('off')});
-video.addEventListener('playing',()=>{clearTimeout(pTimer);msg('');showCtl()});
+video.addEventListener('playing',()=>{clearTimeout(pTimer);msg('');showCtl();pbox.classList.add('isplay')});
 video.addEventListener('waiting',()=>msg(t('buffering')));
 video.addEventListener('canplay',()=>{if(!errored&&!video.paused&&$('pmsg').innerText.trim()===t('buffering'))msg('')});
 video.addEventListener('timeupdate',()=>{if(!errored&&!video.paused&&video.readyState>=3&&pbox.classList.contains('msg')&&/^(Buffering|Loading|جارٍ)/.test($('pmsg').innerText.trim()))msg('')});
