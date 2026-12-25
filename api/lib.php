@@ -253,7 +253,7 @@ function app_config(?array $device, ?array $code): array {
     'renew' => $c['renew_on'] === '1' && $c['renew_link'] !== '' ? ['days' => (int)$c['renew_days'], 'link' => $c['renew_link']] : null,
     'update' => $c['apk_ver'] !== '' && is_file(apk_path()) ? ['ver' => $c['apk_ver'], 'notes' => $c['apk_notes'], 'force' => $c['apk_force'] === '1'] : null,
     'tmdb' => $c['tmdb_key'] !== '', 'onesignal_app_id' => $c['onesignal_app_id'],
-    'local_channels' => array_values(array_map(function ($x) { $x['logo'] = img_proxy((string)($x['logo'] ?? '')); return $x; }, array_filter($c['local_channels'], function ($x) { return (!empty($x['url']) || !empty($x['episodes'])) && empty($x['off']); }))),
+    'local_channels' => array_values(array_map(function ($x) { $x['logo'] = img_proxy((string)($x['logo'] ?? ''), true); return $x; }, array_filter($c['local_channels'], function ($x) { return (!empty($x['url']) || !empty($x['episodes'])) && empty($x['off']); }))),
     'ads' => $showAds && $nets ? [
       'networks' => $nets, 'house' => array_values(array_map(function ($h) { $h['img0'] = (string)$h['img']; $h['img'] = img_proxy($h['img0'], true); return $h; }, array_filter($a['house'], function ($h) { return !empty($h['img']) && empty($h['off']); }))),
       'banner' => (int)$a['banner'], 'interstitial' => (int)$a['interstitial'], 'placements' => $a['placements'],
@@ -342,6 +342,7 @@ function img_proxy(string $u, bool $always = false): string {
   // $always: also https pictures (your own ads), so a site that refuses hotlinking cannot break them
   if (!preg_match('#^https?://#i', $u) || (!$always && (!request_https() || !preg_match('#^http://#i', $u)))) return $u;
   if (empty($_SERVER['HTTP_HOST'])) return $u;
+  if ($always && preg_match('#\.svg(\?|$)#i', $u)) return img_proxy($u, false); // drawings (svg) aren't relayed: kept as before
   $base = (request_https() ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? '') . rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/api/x.php')), '/') . '/img.php';
   return $base . '?u=' . rawurlencode($u) . '&s=' . img_sig($u);
 }
