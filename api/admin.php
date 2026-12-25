@@ -352,6 +352,8 @@ case 'settings_save':
       if (in_array($k, ['allow_device_activation', 'show_demo', 'show_own', 'show_code', 'local_in_demo', 'local_in_code', 'vpn_check', 'vpn_all', 'renew_on', 'apk_force'], true)) $v = $v === '1' ? '1' : '0';
       if (in_array($k, ['trial_days', 'act_limit', 'online_window'], true)) $v = (string)max(1, min(100000, (int)$v));
       if ($k === 'privacy_mode') $v = $v === 'url' ? 'url' : 'text';
+      if ($k === 'season_theme' && !in_array($v, ['none', 'ramadan', 'sports'], true)) $v = 'none';
+      if (in_array($k, ['season_from', 'season_to'], true) && $v !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) fail('bad_date');
       setting_set($k, $v);
     }
     $changed[] = $k;
