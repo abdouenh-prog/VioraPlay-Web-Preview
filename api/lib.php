@@ -89,12 +89,14 @@ function defaults(): array {
     'tmdb_key' => '', 'onesignal_app_id' => '', 'onesignal_key' => '', 'fcm_sa' => '',
     'ads' => [
       'enabled' => 0, 'audience' => 'all', 'banner' => 1, 'interstitial' => 1,
-      'order' => ['admob', 'unity', 'applovin', 'facebook', 'house'],
+      'order' => ['web', 'unity', 'admob', 'applovin', 'facebook', 'house'],
       'networks' => [
         'admob' => ['on' => 0, 'app_id' => '', 'banner' => '', 'interstitial' => '', 'rewarded' => ''],
         'unity' => ['on' => 0, 'app_id' => '', 'banner' => '', 'interstitial' => '', 'rewarded' => ''],
         'applovin' => ['on' => 0, 'app_id' => '', 'banner' => '', 'interstitial' => '', 'rewarded' => ''],
         'facebook' => ['on' => 0, 'app_id' => '', 'banner' => '', 'interstitial' => '', 'rewarded' => ''],
+        // web ad networks (Adsterra, Monetag, PropellerAds…): their code, shown in the browser and in the app
+        'web' => ['on' => 0, 'banner_code' => '', 'full_code' => '', 'link' => ''],
         'house' => ['on' => 1],
       ],
       'house' => [],
@@ -280,6 +282,11 @@ function app_config(?array $device, ?array $code): array {
   foreach ($a['order'] as $n) {
     $x = $a['networks'][$n] ?? null;
     if (!$x || empty($x['on'])) continue;
+    if ($n === 'web') {
+      if (trim($x['banner_code'] . $x['full_code'] . $x['link']) === '') continue;
+      $nets[] = ['net' => 'web', 'banner_code' => (string)$x['banner_code'], 'full_code' => (string)$x['full_code'], 'link' => (string)$x['link']];
+      continue;
+    }
     $nets[] = $n === 'house' ? ['net' => 'house'] : ['net' => $n, 'app_id' => $x['app_id'], 'banner' => $x['banner'], 'interstitial' => $x['interstitial'], 'rewarded' => $x['rewarded']];
   }
   // audience 'all': everyone except devices on an ad-free code; 'demo': only people using the free demo (not activated).

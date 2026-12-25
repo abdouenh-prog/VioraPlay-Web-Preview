@@ -159,6 +159,7 @@ public class MainActivity extends Activity {
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
+        s.setSupportMultipleWindows(true); // a tapped ad (or link) that opens a new window: handled in onCreateWindow
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
@@ -169,7 +170,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.5");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.6");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
@@ -214,11 +215,7 @@ public class MainActivity extends Activity {
                         && (host.equals(h.getHost()) || host.endsWith("." + h.getHost()));
                 if (ours) return false;
                 // WhatsApp, Telegram, YouTube, phone, e-mail and other sites open in their own apps.
-                try {
-                    Intent i = url.startsWith("intent:") ? Intent.parseUri(url, Intent.URI_INTENT_SCHEME) : new Intent(Intent.ACTION_VIEW, u);
-                    i.addCategory(Intent.CATEGORY_BROWSABLE);
-                    startActivity(i);
-                } catch (Exception e) { /* no app can open it */ }
+                openOutside(url);
                 return true;
             }
 
@@ -271,6 +268,20 @@ public class MainActivity extends Activity {
         });
 
         web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onCreateWindow(WebView view, boolean dialog, boolean userGesture, android.os.Message msg) {
+                // Only after a tap: the address of the new window opens in the phone's browser, never inside the app.
+                if (!userGesture) return false;
+                final WebView tmp = new WebView(MainActivity.this);
+                tmp.setWebViewClient(new WebViewClient() {
+                    @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { openOutside(url); v.destroy(); return true; }
+                    @Override public boolean shouldOverrideUrlLoading(WebView v, android.webkit.WebResourceRequest r) { return shouldOverrideUrlLoading(v, r.getUrl().toString()); }
+                });
+                ((WebView.WebViewTransport) msg.obj).setWebView(tmp);
+                msg.sendToTarget();
+                return true;
+            }
+
             @Override
             public void onShowCustomView(View v, CustomViewCallback cb) {
                 if (fullView != null) { cb.onCustomViewHidden(); return; }
@@ -376,6 +387,15 @@ public class MainActivity extends Activity {
     }
 
     private int playSeq;
+
+    /** Opens an address outside the app: its own app (WhatsApp, YouTube…) or the browser. */
+    void openOutside(String url) {
+        try {
+            Intent i = url.startsWith("intent:") ? Intent.parseUri(url, Intent.URI_INTENT_SCHEME) : new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            i.addCategory(Intent.CATEGORY_BROWSABLE);
+            startActivity(i);
+        } catch (Exception e) { /* no app can open it */ }
+    }
 
     private android.webkit.WebResourceResponse nativeFetch(String target) {
         java.util.HashMap<String, String> h = new java.util.HashMap<>();
@@ -657,7 +677,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
         @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
-        @JavascriptInterface public String version() { return "2.5"; }
+        @JavascriptInterface public String version() { return "2.6"; }
         @JavascriptInterface public boolean nf() { return true; }
     }
 

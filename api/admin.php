@@ -264,6 +264,11 @@ case 'settings_save':
       foreach (['first_delay' => [0, 3600], 'interval' => [0, 1440], 'max_count' => [0, 100], 'period' => [1, 1440], 'duration' => [3, 120], 'skip_after' => [0, 120]] as $n => [$lo, $hi]) $ads[$n] = max($lo, min($hi, (int)$ads[$n]));
       foreach (['hours_from', 'hours_to'] as $n) $ads[$n] = preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string)$ads[$n]) ? $ads[$n] : '';
       $ads['audience'] = $ads['audience'] === 'demo' ? 'demo' : 'all';
+      foreach ($ads['networks'] as $n => $x) $ads['networks'][$n] = array_intersect_key($x, $def['ads']['networks'][$n]); // only known fields
+      $w = &$ads['networks']['web'];
+      foreach (['banner_code', 'full_code'] as $n) $w[$n] = mb_substr((string)$w[$n], 0, 20000);
+      $w['link'] = preg_match('#^https?://#i', (string)$w['link']) ? mb_substr((string)$w['link'], 0, 1000) : '';
+      unset($w);
       setting_set('ads', json_encode($ads, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     } elseif ($k === 'trial') {
       if (!is_array($v)) continue;

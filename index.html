@@ -375,6 +375,8 @@ html.natban .mini.withnav{bottom:calc(142px + env(safe-area-inset-bottom))}
 .adbox .img{display:block;width:100%;aspect-ratio:4/5;max-height:62vh;object-fit:cover;background:var(--panel2)}
 .adbox .row{display:flex;align-items:center;gap:10px;padding:12px 14px}
 .adbox .row b{flex:1}
+.adfr{display:block;width:100%;border:0;background:transparent}.adfr.ban{height:60px}.adfr.full{height:270px;background:var(--panel2)}
+.adban.web{padding:4px;justify-content:center;background:var(--panel)}
 .adtop{position:fixed;top:calc(14px + env(safe-area-inset-top));inset-inline-end:14px;display:flex;gap:8px;align-items:center;z-index:61}
 .adtop span{min-height:38px;display:flex;align-items:center;padding:0 12px;border-radius:999px;background:#000a;border:1px solid #fff3;font-weight:700;font-size:13px}
 .adtop button{min-height:38px;padding:0 14px;border-radius:999px;border:0;background:#fff;color:#000;font-weight:800}
@@ -2542,6 +2544,7 @@ function togglePush(){
    Order comes from the panel. AdMob / Unity / AppLovin / Meta need the Android or iOS build:
    that build injects window.VioraAds = {showInterstitial(json)->bool, showBanner(json)->bool, hideBanner()}
    and calls window.onVioraAdClosed() when a full-screen ad is closed. The web app shows the house ads. */
+addEventListener('message',e=>{const d=e.data;if(!d||d.vpAd!==1)return;document.querySelectorAll('iframe.adfr').forEach(f=>{if(f.contentWindow===e.source&&d.h>20)f.style.height=Math.min(d.h,f.classList.contains('ban')?120:420)+'px'})});
 const Ads={
  t0:Date.now(),openT:null,banT:null,closeCb:null,tick:null,banFail:{},
  /* the app's banner (AdMob / Unity) could not load: use the next network or your own ads */
@@ -2550,6 +2553,19 @@ const Ads={
  banVis(){if(this.native()&&VioraAds.bannerVisible)try{VioraAds.bannerVisible(curScreen!=='player'&&!document.documentElement.classList.contains('nfs'))}catch{}},
  cfg(){return CFG&&CFG.ads},
  native(){return !!(window.VioraAds&&typeof VioraAds.showInterstitial==='function')},
+ web(){const a=this.cfg();return a&&a.networks.find(n=>n.net==='web')||null},
+ /* a web network's code runs in a closed frame: it cannot read the app's data, and a tap opens a new tab */
+ frame(code,cls){const doc=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank"><style>html,body{margin:0;background:transparent;overflow:hidden}body{display:flex;justify-content:center;align-items:center;min-height:100vh}</style></head><body>${code}<script>(function(){function s(){var b=document.body,h=0;for(var i=0;i<b.children.length;i++){var r=b.children[i].getBoundingClientRect();h=Math.max(h,r.bottom)}parent.postMessage({vpAd:1,h:Math.ceil(h)},'*')}addEventListener('load',s);setInterval(s,1000)})()<\/script></body></html>`;
+  return `<iframe class="${cls}" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms" referrerpolicy="no-referrer-when-downgrade" scrolling="no" srcdoc="${esc(doc)}"></iframe>`},
+ showWeb(){
+  const a=this.cfg(),w=this.web();let left=Math.max(3,a.duration||15),skip=Math.min(left,Math.max(0,a.skip_after||0));
+  const el=$('adFull');el.classList.remove('hidden');
+  el.innerHTML=`<div class="adtop"><span id="adLeft"></span><button id="adSkip" onclick="Ads.close()"></button></div>
+   <div class="adbox">${w.full_code?this.frame(w.full_code,'adfr full'):''}<div class="row"><span class="adtag">${t('ad')}</span><b></b>${w.link?`<button class="btn gold" style="min-height:40px" onclick="openLink('${esc(w.link).replace(/'/g,'%27')}')">${ic('ext')}${t('open')}</button>`:''}</div></div>`;
+  const draw=()=>{$('adLeft').textContent=`${t('ad')} · ${left}`;const b=$('adSkip');b.disabled=skip>0;b.textContent=skip>0?t('skipIn',{n:skip}):t('skip');b.style.opacity=skip>0?.6:1};
+  draw();clearInterval(this.tick);
+  this.tick=setInterval(()=>{left--;skip=Math.max(0,skip-1);if(left<=0)return this.close();draw()},1000);
+ },
  house(){const a=this.cfg();return a&&a.networks.some(n=>n.net==='house')?(a.house||[]):[]},
  inHours(){
   const a=this.cfg();if(!a.hours_from||!a.hours_to)return true;
@@ -2558,7 +2574,7 @@ const Ads={
  },
  canShow(){
   const a=this.cfg();if(!a||!a.interstitial||!this.inHours())return false;
-  if(!this.native()&&!this.house().length)return false;
+  if(!this.native()&&!this.house().length&&!this.web())return false;
   const now=Date.now();if(now-this.t0<(a.first_delay||0)*1000)return false;
   const log=store.get('adlog',[]).filter(x=>now-x<(a.period||60)*60000);
   if(log.length>=(a.max_count||1))return false;
@@ -2570,7 +2586,8 @@ const Ads={
   this.closeCb=done||null;
   for(const n of a.networks){
    if(n.net==='house'){if(this.house().length){seen();return this.showHouse()}continue}
-   if(this.native()&&n.interstitial){try{if(VioraAds.showInterstitial(JSON.stringify(n))){seen();return}}catch{}}
+   if(n.net==='web'){if(n.full_code||n.link){seen();return this.showWeb()}continue}
+   if(n.net!=='web'&&this.native()&&n.interstitial){try{if(VioraAds.showInterstitial(JSON.stringify(n))){seen();return}}catch{}}
   }
   this.close();
  },
@@ -2591,11 +2608,12 @@ const Ads={
   const off=()=>{el.classList.add('off');$('app').classList.remove('hasban')};
   clearInterval(this.banT);
   if(!a||!a.banner||!this.inHours()){off();if(this.native()&&VioraAds.hideBanner)try{VioraAds.hideBanner()}catch{}return}
-  if(this.native()&&VioraAds.hideBanner&&!a.networks.some(n=>n.net!=='house'&&n.banner&&!this.banFail[n.net]))try{VioraAds.hideBanner()}catch{}
+  if(this.native()&&VioraAds.hideBanner&&!a.networks.some(n=>n.net!=='house'&&n.net!=='web'&&n.banner&&!this.banFail[n.net]))try{VioraAds.hideBanner()}catch{}
   for(const n of a.networks){
-   if(n.net!=='house'&&this.native()&&n.banner&&VioraAds.showBanner&&!this.banFail[n.net]){try{if(VioraAds.showBanner(JSON.stringify(n))){off();return this.banVis()}}catch{}}
+   if(n.net!=='house'&&n.net!=='web'&&this.native()&&n.banner&&VioraAds.showBanner&&!this.banFail[n.net]){try{if(VioraAds.showBanner(JSON.stringify(n))){off();return this.banVis()}}catch{}}
+   if(n.net==='web'&&n.banner_code){el.onclick=null;el.classList.add('web');el.innerHTML=this.frame(n.banner_code,'adfr ban');el.classList.remove('off');$('app').classList.add('hasban');return}
    if(n.net==='house'&&this.house().length){
-    const h=this.house();let i=Math.floor(Math.random()*h.length);
+    el.classList.remove('web');const h=this.house();let i=Math.floor(Math.random()*h.length);
     const draw=()=>{const x=h[i++%h.length];el.innerHTML=`<img src="${esc(x.img)}" alt="" onerror="this.style.visibility='hidden'"><b>${esc(x.title||'')}</b><span class="adtag">${t('ad')}</span>`;el.onclick=()=>x.link&&openLink(x.link)};
     draw();el.classList.remove('off');$('app').classList.add('hasban');if(h.length>1)this.banT=setInterval(draw,30000);return;
    }
@@ -2605,7 +2623,7 @@ const Ads={
  start(){
   const a=this.cfg();clearTimeout(this.openT);this.banFail={};
   // the app's networks start and load an ad in advance, so it is ready when it is time to show one
-  if(a&&this.native()&&VioraAds.preload)a.networks.forEach(n=>{if(n.net!=='house')try{VioraAds.preload(JSON.stringify(n))}catch{}});
+  if(a&&this.native()&&VioraAds.preload)a.networks.forEach(n=>{if(n.net!=='house'&&n.net!=='web')try{VioraAds.preload(JSON.stringify(n))}catch{}});
   this.banner();
   if(!a||!a.placements||!+a.placements.open)return;
   const wait=Math.max(0,this.t0+(a.first_delay||0)*1000-Date.now())+400;
