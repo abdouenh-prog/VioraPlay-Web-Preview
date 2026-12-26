@@ -82,21 +82,17 @@ function defaults(): array {
   return [
     'app_name' => 'VioraPlay', 'app_version' => '3.0', 'support' => '', 'purchase_url' => '', 'announcement' => '',
     'privacy_mode' => 'text', 'privacy_text' => '', 'privacy_url' => '', 'about_text' => '', 'contact_text' => '',
-    'default_url' => '', 'allow_device_activation' => '1', 'show_demo' => '1', 'show_own' => '0', 'show_code' => '1', 'stream_relay' => '1', 'season_theme' => 'none', 'season_from' => '', 'season_to' => '', 'local_in_demo' => '1', 'local_in_code' => '1', 'trial_days' => '1',
+    'default_url' => '', 'allow_device_activation' => '1', 'show_demo' => '0', 'show_own' => '0', 'show_code' => '1', 'stream_relay' => '1', 'season_theme' => 'none', 'season_from' => '', 'season_to' => '', 'local_in_demo' => '1', 'local_in_code' => '1', 'trial_days' => '1',
     'renew_on' => '0', 'renew_days' => '5', 'renew_link' => '',
     'vpn_check' => VPN_CHECK ? '1' : '0', 'vpn_all' => '0', 'act_limit' => (string)ACTIVATE_LIMIT, 'ip_block' => '', 'online_window' => '300',
     'apk_ver' => '', 'apk_notes' => '', 'apk_force' => '0',
-    'tmdb_key' => '', 'onesignal_app_id' => '', 'onesignal_key' => '', 'fcm_sa' => '',
+    'tmdb_key' => '', 'fcm_sa' => '',
     'ads' => [
       'enabled' => 0, 'audience' => 'all', 'banner' => 1, 'interstitial' => 1,
-      'order' => ['web', 'unity', 'admob', 'applovin', 'facebook', 'house'],
+      'order' => ['admob', 'unity', 'house'],
       'networks' => [
         'admob' => ['on' => 0, 'app_id' => '', 'banner' => '', 'interstitial' => '', 'rewarded' => ''],
         'unity' => ['on' => 0, 'app_id' => '', 'banner' => '', 'interstitial' => '', 'rewarded' => ''],
-        'applovin' => ['on' => 0, 'app_id' => '', 'banner' => '', 'interstitial' => '', 'rewarded' => ''],
-        'facebook' => ['on' => 0, 'app_id' => '', 'banner' => '', 'interstitial' => '', 'rewarded' => ''],
-        // web ad networks (Adsterra, Monetag, PropellerAds…): their code, shown in the browser and in the app
-        'web' => ['on' => 0, 'banner_code' => '', 'full_code' => '', 'link' => ''],
         'house' => ['on' => 1],
       ],
       'house' => [],
@@ -119,6 +115,7 @@ function cfg(): array {
     if (in_array($r['k'], JSON_SETTINGS, true)) { $j = json_decode((string)$r['v'], true); if (is_array($j)) $c[$r['k']] = $r['k'] === 'ads' ? array_replace_recursive($c['ads'], $j) : (in_array($r['k'], ['slider', 'trial'], true) ? array_replace($c[$r['k']], $j) : $j); }
     else $c[$r['k']] = (string)$r['v'];
   }
+  $c['ads']['networks'] = array_intersect_key($c['ads']['networks'], defaults()['ads']['networks']); // networks that were removed stay out
   if (isset($c['ads']['order']) && is_array($c['ads']['order'])) $c['ads']['order'] = array_values(array_unique(array_merge(array_intersect($c['ads']['order'], array_keys($c['ads']['networks'])), array_keys($c['ads']['networks']))));
   return $c;
 }
@@ -282,11 +279,6 @@ function app_config(?array $device, ?array $code): array {
   foreach ($a['order'] as $n) {
     $x = $a['networks'][$n] ?? null;
     if (!$x || empty($x['on'])) continue;
-    if ($n === 'web') {
-      if (trim($x['banner_code'] . $x['full_code'] . $x['link']) === '') continue;
-      $nets[] = ['net' => 'web', 'banner_code' => (string)$x['banner_code'], 'full_code' => (string)$x['full_code'], 'link' => (string)$x['link']];
-      continue;
-    }
     $nets[] = $n === 'house' ? ['net' => 'house'] : ['net' => $n, 'app_id' => $x['app_id'], 'banner' => $x['banner'], 'interstitial' => $x['interstitial'], 'rewarded' => $x['rewarded']];
   }
   // audience 'all': everyone except devices on an ad-free code; 'demo': only people using the free demo (not activated).
@@ -301,13 +293,13 @@ function app_config(?array $device, ?array $code): array {
     'privacy' => $c['privacy_mode'] === 'url' ? ['url' => $c['privacy_url']] : ['text' => $c['privacy_text']],
     'about' => $c['about_text'], 'contact' => $c['contact_text'],
     // the occasion theme (Ramadan, match day) and the dates it shows between
-    'season' => in_array($c['season_theme'], ['ramadan', 'sports'], true) ? ['theme' => $c['season_theme'], 'from' => $c['season_from'] !== '' ? (int)strtotime($c['season_from'] . ' 00:00:00') : 0, 'to' => $c['season_to'] !== '' ? (int)strtotime($c['season_to'] . ' 00:00:00') : 0] : null,
+    'season' => in_array($c['season_theme'], ['ramadan', 'newyear'], true) ? ['theme' => $c['season_theme'], 'from' => $c['season_from'] !== '' ? (int)strtotime($c['season_from'] . ' 00:00:00') : 0, 'to' => $c['season_to'] !== '' ? (int)strtotime($c['season_to'] . ' 00:00:00') : 0] : null,
     'show_demo' => $c['show_demo'] === '1', 'show_own' => $c['show_own'] === '1', 'show_code' => $c['show_code'] !== '0', 'relay' => $c['stream_relay'] === '1',
     // who sees your local content: the free demo, activated customers (code / trial / device). Never someone's own link.
     'local_for' => ['demo' => $c['local_in_demo'] !== '0', 'code' => $c['local_in_code'] !== '0'], 'allow_device_activation' => $c['allow_device_activation'] === '1',
     'renew' => $c['renew_on'] === '1' && $c['renew_link'] !== '' ? ['days' => (int)$c['renew_days'], 'link' => $c['renew_link']] : null,
     'update' => $c['apk_ver'] !== '' && is_file(apk_path()) ? ['ver' => $c['apk_ver'], 'notes' => $c['apk_notes'], 'force' => $c['apk_force'] === '1'] : null,
-    'tmdb' => $c['tmdb_key'] !== '', 'onesignal_app_id' => $c['onesignal_app_id'],
+    'tmdb' => $c['tmdb_key'] !== '',
     'local_channels' => array_values(array_map(function ($x) { $x['logo'] = img_proxy((string)($x['logo'] ?? ''), true); return $x; }, array_filter($c['local_channels'], function ($x) { return (!empty($x['url']) || !empty($x['episodes'])) && empty($x['off']); }))),
     'ads' => $showAds && $nets ? [
       'networks' => $nets, 'house' => array_values(array_map(function ($h) { $h['img0'] = (string)$h['img']; $h['img'] = img_proxy($h['img0'], true); return $h; }, array_filter($a['house'], function ($h) { return !empty($h['img']) && empty($h['off']); }))),

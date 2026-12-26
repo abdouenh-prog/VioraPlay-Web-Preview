@@ -226,8 +226,8 @@ case 'device_delete':
 case 'settings':
   if ($reseller) fail('forbidden', 403);
   $c = cfg();
-  if ($guest) { foreach (['tmdb_key', 'onesignal_key', 'fcm_sa', 'default_url', 'ip_block'] as $k) $c[$k] = mask($c[$k]); $c['trial']['pool'] = array_map('mask', (array)$c['trial']['pool']); }
-  elseif ($role !== 'super') { foreach (['tmdb_key', 'onesignal_key', 'fcm_sa'] as $k) $c[$k] = mask($c[$k]); }
+  if ($guest) { foreach (['tmdb_key', 'fcm_sa', 'default_url', 'ip_block'] as $k) $c[$k] = mask($c[$k]); $c['trial']['pool'] = array_map('mask', (array)$c['trial']['pool']); }
+  elseif ($role !== 'super') { foreach (['tmdb_key', 'fcm_sa'] as $k) $c[$k] = mask($c[$k]); }
   if ($role !== 'super') $c['trial']['api_key'] = mask($c['trial']['api_key']);
   if ($role === 'super' && $c['fcm_sa'] !== '') { $sa = json_decode($c['fcm_sa'], true); $c['fcm_sa'] = '•••• ' . ($sa['client_email'] ?? 'saved'); }
   $apk = is_file(apk_path()) ? ['size' => filesize(apk_path()), 'at' => (int)setting('apk_at', '0'), 'dl' => (int)setting('apk_dl', '0')] : null;
@@ -235,7 +235,7 @@ case 'settings':
   $vers = [];
   foreach (q("SELECT platform, COUNT(*) AS n FROM devices WHERE platform LIKE 'app %' AND last_seen>? GROUP BY platform", [time() - 30 * 86400])->fetchAll() as $r) $vers[substr($r['platform'], 4)] = (int)$r['n'];
   uksort($vers, function ($a, $b) { return version_compare($b, $a); });
-  json_out(['ok' => true, 'settings' => $c, 'onesignal' => cfg()['onesignal_app_id'] !== '' && cfg()['onesignal_key'] !== '', 'fcm' => fcm_ready(), 'apk' => $apk, 'app_versions' => $vers,
+  json_out(['ok' => true, 'settings' => $c, 'onesignal' => fcm_ready(), 'fcm' => fcm_ready(), 'apk' => $apk, 'app_versions' => $vers,
     'backups' => $role === 'super' ? backup_list() : [], 'backup_at' => (int)setting('backup_at', '0')]);
 
 case 'settings_save':
@@ -245,7 +245,7 @@ case 'settings_save':
   $def = defaults(); $changed = [];
   foreach ($in as $k => $v) {
     if (!array_key_exists($k, $def)) continue;
-    if (in_array($k, ['tmdb_key', 'onesignal_key', 'onesignal_app_id', 'fcm_sa'], true)) { if ($role !== 'super') continue; if (strpos((string)$v, '••••') !== false) continue; }
+    if (in_array($k, ['tmdb_key', 'fcm_sa'], true)) { if ($role !== 'super') continue; if (strpos((string)$v, '••••') !== false) continue; }
     if ($k === 'fcm_sa' && trim((string)$v) !== '') {
       $sa = json_decode((string)$v, true);
       if (!is_array($sa) || ($sa['type'] ?? '') !== 'service_account' || empty($sa['private_key']) || empty($sa['client_email']) || empty($sa['project_id'])) fail('bad_fcm');
@@ -256,6 +256,7 @@ case 'settings_save':
     if ($k === 'ads') {
       if (!is_array($v)) continue;
       $ads = array_replace_recursive($def['ads'], $v);
+      $ads['networks'] = array_intersect_key($ads['networks'], $def['ads']['networks']);
       $ads['order'] = array_values(array_intersect((array)($v['order'] ?? $def['ads']['order']), array_keys($def['ads']['networks'])));
       $ads['house'] = array_values(array_slice(array_map(function ($h) {
         return ['title' => mb_substr((string)($h['title'] ?? ''), 0, 80), 'img' => preg_match('#^https?://#i', (string)($h['img'] ?? '')) ? mb_substr((string)$h['img'], 0, 1000) : '',
@@ -265,10 +266,7 @@ case 'settings_save':
       foreach (['hours_from', 'hours_to'] as $n) $ads[$n] = preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string)$ads[$n]) ? $ads[$n] : '';
       $ads['audience'] = $ads['audience'] === 'demo' ? 'demo' : 'all';
       foreach ($ads['networks'] as $n => $x) $ads['networks'][$n] = array_intersect_key($x, $def['ads']['networks'][$n]); // only known fields
-      $w = &$ads['networks']['web'];
-      foreach (['banner_code', 'full_code'] as $n) $w[$n] = mb_substr((string)$w[$n], 0, 20000);
-      $w['link'] = preg_match('#^https?://#i', (string)$w['link']) ? mb_substr((string)$w['link'], 0, 1000) : '';
-      unset($w);
+
       setting_set('ads', json_encode($ads, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     } elseif ($k === 'trial') {
       if (!is_array($v)) continue;
@@ -357,7 +355,7 @@ case 'settings_save':
       if (in_array($k, ['allow_device_activation', 'show_demo', 'show_own', 'show_code', 'stream_relay', 'local_in_demo', 'local_in_code', 'vpn_check', 'vpn_all', 'renew_on', 'apk_force'], true)) $v = $v === '1' ? '1' : '0';
       if (in_array($k, ['trial_days', 'act_limit', 'online_window'], true)) $v = (string)max(1, min(100000, (int)$v));
       if ($k === 'privacy_mode') $v = $v === 'url' ? 'url' : 'text';
-      if ($k === 'season_theme' && !in_array($v, ['none', 'ramadan', 'sports'], true)) $v = 'none';
+      if ($k === 'season_theme' && !in_array($v, ['none', 'ramadan', 'newyear'], true)) $v = 'none';
       if (in_array($k, ['season_from', 'season_to'], true) && $v !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) fail('bad_date');
       setting_set($k, $v);
     }
@@ -421,7 +419,7 @@ case 'password': // kept for older panels
 /* ---------- notifications ---------- */
 case 'notifications':
   if ($reseller) fail('forbidden', 403);
-  json_out(['ok' => true, 'items' => ints(q('SELECT * FROM notifications ORDER BY id DESC LIMIT 200')->fetchAll()), 'onesignal' => (cfg()['onesignal_app_id'] !== '' && cfg()['onesignal_key'] !== '') || fcm_ready()]);
+  json_out(['ok' => true, 'items' => ints(q('SELECT * FROM notifications ORDER BY id DESC LIMIT 200')->fetchAll()), 'onesignal' => fcm_ready()]);
 
 case 'notify_send':
   need('notify');
@@ -436,20 +434,6 @@ case 'notify_send':
   q('INSERT INTO notifications(title,body,image,link,target,target_id,admin,at,expires_at) VALUES(?,?,?,?,?,?,?,?,?)', [$title, $body, $img ?: null, $link ?: null, $target, $tid, $admin, time(), $days ? time() + $days * 86400 : null]);
   $nid = (int)db()->lastInsertId();
   $pushed = null;
-  if (!empty($b['push']) && cfg()['onesignal_app_id'] !== '' && cfg()['onesignal_key'] !== '') {
-    $msg = ['app_id' => cfg()['onesignal_app_id'], 'headings' => ['en' => $title], 'contents' => ['en' => $body !== '' ? $body : $title], 'target_channel' => 'push'];
-    if ($img) { $msg['chrome_web_image'] = $img; $msg['big_picture'] = $img; }
-    if ($link) $msg['url'] = $link;
-    if ($target === 'all') $msg['included_segments'] = ['All'];
-    else $msg['filters'] = [['field' => 'tag', 'key' => $target === 'device' ? 'device_id' : 'code_id', 'relation' => '=', 'value' => $tid]];
-    $key = cfg()['onesignal_key'];
-    $ch = curl_init('https://api.onesignal.com/notifications');
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_TIMEOUT => 10, CURLOPT_POSTFIELDS => json_encode($msg),
-      CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: ' . (strpos($key, 'os_v2_') === 0 ? 'Key ' : 'Basic ') . $key]]);
-    $res = json_decode((string)curl_exec($ch), true); $code = curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
-    $pushed = $code >= 200 && $code < 300 && empty($res['errors']);
-    if ($pushed) q('UPDATE notifications SET pushed=1 WHERE id=?', [$nid]);
-  }
   // Android app (Firebase): everyone through the "all" topic, or the phones of one device / code
   if (!empty($b['push']) && fcm_ready()) {
     if ($target === 'all') $okp = fcm_send(['topic' => 'all'], $title, $body, $img, $link);

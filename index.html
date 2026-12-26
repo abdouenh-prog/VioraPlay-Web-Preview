@@ -36,8 +36,7 @@
 :root[data-th=gold]{--bg:#0a0a0c;--panel:#151519;--panel2:#1d1d23;--line:#2a2a32;--ink:#f4f4f6;--muted:#9a9aa6;--acc:#f5c542;--acc2:#e0981c;--on:#151515;--glow:rgba(245,197,66,.16)}
 :root[data-th=netflix]{--bg:#0b0b0b;--panel:#151519;--panel2:#1d1d23;--line:#2a2a32;--muted:#9a9aa6;--acc:#e50914;--acc2:#a10710;--on:#fff;--glow:rgba(229,9,20,.18)}
 :root[data-th=ramadan]{--bg:#06110d;--panel:#0f1c17;--panel2:#15261f;--line:#21372d;--acc:#e3bd62;--acc2:#1f9a63;--on:#10140f;--glow:rgba(31,154,99,.2)}
-:root[data-th=sports]{--bg:#061019;--panel:#0d1a26;--panel2:#132333;--line:#1e3346;--acc:#3ddc84;--acc2:#1b8bff;--on:#061019;--glow:rgba(27,139,255,.2)}
-:root[data-th=halloween]{--bg:#0d0911;--panel:#17111d;--panel2:#201828;--line:#30243a;--acc:#ff8a1f;--acc2:#8b3dff;--on:#140c05;--glow:rgba(139,61,255,.2)}
+:root[data-th=ocean]{--bg:#061019;--panel:#0d1a26;--panel2:#132333;--line:#1e3346;--acc:#4cc3ff;--acc2:#2f7bff;--on:#04121c;--glow:rgba(47,123,255,.2)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg);touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 [dir=rtl] body{font-family:Cairo,Outfit,-apple-system,"Segoe UI",sans-serif}
@@ -386,7 +385,7 @@ html.natban .mini.withnav{bottom:calc(142px + env(safe-area-inset-bottom))}
 #pSub{display:none!important}.pbox.live:not(.isplay) .livebadge{display:none}
 /* ===== VioraPlay 4 design: start screens, 3-card home, inside screens (from the approved mockups) ===== */
 :root[data-th=ramadan]{--bg:#150c30;--panel:#1d1340;--panel2:#271a52;--line:#382a66;--ink:#f3eefc;--muted:#a99fc6;--acc:#f2c14e;--acc2:#ffdf8a;--on:#2a1650;--glow:rgba(140,90,220,.38)}
-:root[data-th=sports]{--bg:#071630;--panel:#0c1f3e;--panel2:#12294c;--line:#1e3a62;--ink:#eef4ff;--muted:#97abc9;--acc:#5fdc8f;--acc2:#c6f25b;--on:#06170d;--glow:rgba(120,180,255,.28)}
+:root[data-th=newyear]{--bg:#0b0f2a;--panel:#141a3d;--panel2:#1b2350;--line:#2c3570;--ink:#f3f4ff;--muted:#a6acd2;--acc:#f5c542;--acc2:#ffe08a;--on:#1a1200;--glow:rgba(245,197,66,.26)}
 .app{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .app.hasban,html.natban .app{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .adban{bottom:calc(12px + env(safe-area-inset-bottom))}
@@ -477,7 +476,7 @@ html.sbg body{background:none}
 .hclk,.wonly,#hBadge:empty{display:none}
 .hclk{color:#d9e4e1;font-size:17px;font-weight:500;margin-inline-start:20px;gap:12px;align-items:center}.hclk b{font-weight:700;color:var(--ink);font-size:20px}
 .sbadge{display:inline-flex;align-items:center;gap:8px;padding:8px 15px;border-radius:999px;font-weight:700;font-size:14.5px;white-space:nowrap}.sbadge svg{width:18px;height:18px}
-.sbadge.ramadan{background:linear-gradient(90deg,#f2c14e,#ffdf8a);color:#2a1650}.sbadge.sports{background:linear-gradient(90deg,#5fdc8f,#c6f25b);color:#06170d}
+.sbadge.ramadan{background:linear-gradient(90deg,#f2c14e,#ffdf8a);color:#2a1650}.sbadge.newyear{background:linear-gradient(90deg,#f5c542,#ff7ab6);color:#1a1200}
 .greet{padding:12px 20px 2px;font-size:15px;color:#cfdcd9}.greet b{display:block;font-size:24px;color:var(--ink);font-weight:700;margin-top:2px;line-height:1.2}
 .greet .sbadge{margin-bottom:8px;padding:6px 12px;font-size:13px}
 .hgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px 16px 0}
@@ -788,7 +787,7 @@ html.nfs .pbox,.pbox:fullscreen{container-type:inline-size}
 <div id="app" class="app hidden">
  <!-- Home -->
  <main id="home">
-  <div class="hhd"><div class="brand"><img src="icon.svg" alt=""><span class="bname">Viora<span>Play</span></span></div><div class="hclk" id="hClk"></div><div id="hBadge"></div><span class="sp"></span>
+  <div class="hhd"><div class="brand"><img src="icon.svg" alt=""><span class="bname">Viora<span>Play</span></span></div><div id="hBadge"></div><span class="sp"></span>
    <button class="ib wonly" onclick="go('search')" aria-label="Search" data-ic="search"></button><button class="ib" id="bellBtn" onclick="openInbox()" aria-label="Notifications"></button><button class="ib" onclick="go('settings')" aria-label="Settings" data-ic="gear"></button></div>
   <div id="homeBody"></div>
  </main>
@@ -922,8 +921,8 @@ actTitle:'Enter your activation code to start watching',activate:'Activate',conn
  ldConnect:'Connecting to the server…',ldDown:'Downloading your channels…',ldWait:'Big lists can take up to a minute — please wait',ldMb:'{n} MB received',ldParse:'Preparing channels, movies and series…',ldReady:'Almost ready',ldCount:'{n} items found',mixedErr:'This stream uses an http link, which browsers block on a secure (https) site. It plays in the VioraPlay app, or ask your provider for https links.',fmtErr:'This video is in {f} format, which this browser may not play. Try another browser or the app.',loading:'Loading…',buffering:'Buffering…',streamErr:'Stream unavailable',streamErrD:'Tap Retry or choose another channel.',tapPlay:'Tap play to start',
  emptyFav:'Nothing saved yet. Tap the heart on any channel or title.',channels:'Channels',
  account:'Account',active:'Active',expires:'Expires {d}',code:'Code',signOut:'Sign out',tapAgain:'Tap again to sign out',
- prefs:'Settings',language:'Language',player:'Video player',pHls:'Advanced player (HLS)',pNative:'Native player',theme:'App theme',
- th_original:'Original',th_gold:'Gold',th_netflix:'Cinema',th_ramadan:'Ramadan',th_sports:'Sports',th_halloween:'Halloween',
+ prefs:'Settings',language:'Language',player:'Video player',pHls:'Advanced player (HLS)',pNative:'Native player',theme:'Colour',
+ th_original:'Original',th_gold:'Gold',th_netflix:'Cinema',th_ocean:'Blue',
  autoNext:'Auto play next',autoNextD:'Start the next episode or movie automatically',
  parental:'Parental control',parentalOn:'Enable parental control',parentalD:'Lock adult categories and hide them with a PIN.',
  setPin:'Choose a 4-digit PIN',enterPin:'Enter your PIN',wrongPin:'Wrong PIN',pinShort:'The PIN must be 4 digits',save:'Save',cancel:'Cancel',
@@ -963,8 +962,8 @@ actTitle:'أدخل كود التفعيل لبدء المشاهدة',activate:'ت
  ldConnect:'جارٍ الاتصال بالسيرفر…',ldDown:'جارٍ تحميل قنواتك…',ldWait:'القوائم الكبيرة قد تأخذ حتى دقيقة — يرجى الانتظار',ldMb:'تم استلام {n} ميغابايت',ldParse:'جارٍ تجهيز القنوات والأفلام والمسلسلات…',ldReady:'جاهز تقريباً',ldCount:'تم العثور على {n} عنصر',mixedErr:'هذا البث برابط http، والمتصفحات تمنعه داخل موقع آمن (https). يعمل في تطبيق VioraPlay، أو اطلب من المزوّد روابط https.',fmtErr:'هذا الفيديو بصيغة {f} وقد لا يشغّلها هذا المتصفح. جرّب متصفحاً آخر أو التطبيق.',loading:'جارٍ التحميل…',buffering:'جارٍ التخزين المؤقت…',streamErr:'البث غير متاح',streamErrD:'اضغط إعادة المحاولة أو اختر قناة أخرى.',tapPlay:'اضغط تشغيل للبدء',
  emptyFav:'لا شيء محفوظ بعد. اضغط على القلب في أي قناة أو عنوان.',channels:'القنوات',
  account:'الحساب',active:'نشط',expires:'ينتهي في {d}',code:'الكود',signOut:'تسجيل الخروج',tapAgain:'اضغط مرة أخرى للخروج',
- prefs:'الإعدادات',language:'اللغة',player:'مشغل الفيديو',pHls:'المشغل المتقدم (HLS)',pNative:'المشغل الأصلي',theme:'مظهر التطبيق',
- th_original:'الأصلي',th_gold:'ذهبي',th_netflix:'سينما',th_ramadan:'رمضان',th_sports:'رياضة',th_halloween:'هالوين',
+ prefs:'الإعدادات',language:'اللغة',player:'مشغل الفيديو',pHls:'المشغل المتقدم (HLS)',pNative:'المشغل الأصلي',theme:'اللون',
+ th_original:'الأصلي',th_gold:'ذهبي',th_netflix:'سينما',th_ocean:'أزرق',
  autoNext:'تشغيل التالي تلقائياً',autoNextD:'بدء الحلقة أو الفيلم التالي تلقائياً',
  parental:'الرقابة الأبوية',parentalOn:'تفعيل الرقابة الأبوية',parentalD:'قفل أقسام البالغين وإخفاؤها برمز PIN.',
  setPin:'اختر رمز PIN من 4 أرقام',enterPin:'أدخل رمز PIN',wrongPin:'رمز PIN غير صحيح',pinShort:'يجب أن يتكون الرمز من 4 أرقام',save:'حفظ',cancel:'إلغاء',
@@ -1025,10 +1024,10 @@ function applyLang(){
 }
 function setLang(l){if(S.lang===l)return;S.lang=l;saveS();applyLang();if(!$('app').classList.contains('hidden'))refresh()}
 function toggleLang(){setLang(S.lang==='ar'?'en':'ar')}
-/* the season the panel turned on (Ramadan, match day…) shows while its dates last, unless the viewer picked a colour */
+/* the season the panel turned on (Ramadan, New Year) shows while its dates last; the viewer can only pick a colour */
 function seasonOn(){const z=CFG&&CFG.season;if(!z||!z.theme||z.theme==='none')return '';const n=Date.now()/1000;if(z.from&&n<z.from)return '';if(z.to&&n>z.to+86400)return '';return z.theme}
-const themeNow=()=>S.theme&&S.theme!=='original'?S.theme:(seasonOn()||'original');
-function applyTheme(){document.documentElement.dataset.th=themeNow()}
+const themeNow=()=>seasonOn()||(['gold','netflix','ocean'].includes(S.theme)?S.theme:'original'); // a season from the panel wins over the viewer's colour
+function applyTheme(){const th=themeNow();document.documentElement.dataset.th=th;seasonBg(th)}
 
 /* ================= Catalogue ================= */
 const V={
@@ -1272,7 +1271,7 @@ function revoked(err){
  showActErr(t('err_'+err)||t('err_signed_out'),0,err==='trial_ended'||err==='device_expired'||err==='code_expired');
 }
 function showActErr(msg,demoBtn,contact){
- if(!CFG||CFG.show_demo!==true)demoBtn=0;
+ demoBtn=0;
  const e=$('actErr');e.classList.remove('hidden');
  const c=CFG||{},cb=contact?[c.renew?`<button class="btn gold wide" onclick="openLink(CFG.renew.link)">${ic('refresh')}${t('renewBtn')}</button>`:'',c.purchase_url?`<button class="btn gold wide" onclick="openLink(CFG.purchase_url)">${ic('cart')}${t('buy')}</button>`:'',c.support?`<button class="btn wide" onclick="openLink(CFG.support)">${ic('headset')}${t('support')}</button>`:''].join(''):'';
  e.innerHTML=`<div>${esc(msg)}</div>${demoBtn?`<button class="btn wide" onclick="startDemo()">${t('tryDemo')}</button>`:''}${cb}`;
@@ -1604,18 +1603,21 @@ const HART={
  sMov:()=>`<svg viewBox="0 0 200 160"><path d="M70 30h60v26a30 30 0 0 1-60 0z" fill="#f2c14e"/><path d="M70 38H52a14 14 0 0 0 18 22M130 38h18a14 14 0 0 1-18 22" fill="none" stroke="#f2c14e" stroke-width="7"/><rect x="92" y="84" width="16" height="22" fill="#e0a92e"/><rect x="70" y="104" width="60" height="16" rx="5" fill="#f2c14e"/><rect x="60" y="120" width="80" height="18" rx="6" fill="#3a2a0a"/><path d="M100 42l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#fff6d6"/></svg>`,
  sSer:()=>`<svg viewBox="0 0 200 160"><rect x="26" y="40" width="148" height="100" rx="12" fill="#2f9e5b"/><g fill="none" stroke="#e9fff1" stroke-width="3.5" opacity=".85"><rect x="34" y="48" width="132" height="84" rx="4"/><path d="M100 48v84"/><circle cx="100" cy="90" r="16"/><rect x="34" y="72" width="20" height="36"/><rect x="146" y="72" width="20" height="36"/></g><circle cx="70" cy="70" r="7" fill="#ff6b6b"/><circle cx="128" cy="104" r="7" fill="#7cc4ff"/><path d="M77 72q30 6 44 28" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="5 6"/><rect x="60" y="14" width="80" height="22" rx="11" fill="#0d2a44"/><text x="100" y="29.5" font-size="11.5" font-weight="800" fill="#7fe3a8" text-anchor="middle" font-family="Outfit,sans-serif">2 – 1</text></svg>`
 };
+const nyBurst=(x,y,r,c,o=1)=>`<g opacity="${o}" stroke="${c}" stroke-width="${Math.max(1.5,r/12)}" stroke-linecap="round">${Array.from({length:12},(_,i)=>{const a=i*Math.PI/6,x1=x+Math.cos(a)*r*.35,y1=y+Math.sin(a)*r*.35,x2=x+Math.cos(a)*r,y2=y+Math.sin(a)*r;return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}"/><circle cx="${(x+Math.cos(a)*r*1.18).toFixed(1)}" cy="${(y+Math.sin(a)*r*1.18).toFixed(1)}" r="${Math.max(1.4,r/14)}" fill="${c}" stroke="none"/>`}).join('')}</g>`;
+const nyArt=svg=>svg.replace(/<\/svg>$/,nyBurst(34,30,20,'#ff7ab6',.9)+nyBurst(172,26,16,'#7ad7ff',.9)+hStar(160,64,6)+hStar(26,78,4,.8)+'</svg>');
 const HTH={
  original:{bg:['linear-gradient(160deg,#1a3b2e,#0b1d1a 70%)','linear-gradient(160deg,#3b3216,#171409 70%)','linear-gradient(160deg,#2c2447,#110f1f 70%)'],rf:['#c6f25b','#f2c14e','#b9a2ff'],art:[()=>HART.tv('#c6f25b','#5fdc8f'),()=>HART.clap('#f2c14e','#ff9f43'),()=>HART.ser('#b9a2ff','#7c6cf0')]},
  ramadan:{bg:['linear-gradient(170deg,rgba(80,50,140,.75),rgba(25,12,55,.88) 70%)','linear-gradient(170deg,rgba(90,50,120,.75),rgba(28,12,50,.88) 70%)','linear-gradient(170deg,rgba(60,45,130,.75),rgba(20,12,52,.88) 70%)'],rf:['#ff6b6b','#5fdc8f','#f2a93b'],art:[HART.rLive,HART.rMov,HART.rSer],
   badge:['ramadan','ramadanK','#2a1650']},
- sports:{bg:['linear-gradient(170deg,rgba(20,60,120,.78),rgba(6,20,45,.9) 70%)','linear-gradient(170deg,rgba(18,70,90,.78),rgba(6,24,40,.9) 70%)','linear-gradient(170deg,rgba(20,80,60,.78),rgba(6,28,22,.9) 70%)'],rf:['#ff6b6b','#5fdc8f','#f2a93b'],art:[HART.sLive,HART.sMov,HART.sSer],
-  badge:['sports','matchDay','#06170d']}
+ newyear:{bg:['linear-gradient(170deg,rgba(40,40,110,.8),rgba(10,12,40,.92) 70%)','linear-gradient(170deg,rgba(80,40,100,.8),rgba(18,10,40,.92) 70%)','linear-gradient(170deg,rgba(30,60,110,.8),rgba(8,16,40,.92) 70%)'],rf:['#f5c542','#ff7ab6','#7ad7ff'],
+  art:[()=>nyArt(HART.tv('#f5c542','#ffe08a')),()=>nyArt(HART.clap('#ff7ab6','#f5c542')),()=>nyArt(HART.ser('#7ad7ff','#b9a2ff'))],
+  badge:['newyear','newYear','#1a1200']}
 };
 /* the page behind the cards: night sky for Ramadan, a lit stadium for match day */
 function seasonBg(th){
  let b=document.getElementById('seasonBg');
- document.documentElement.classList.toggle('sbg',th==='ramadan'||th==='sports');
- if(th!=='ramadan'&&th!=='sports'){if(b)b.remove();return}
+ document.documentElement.classList.toggle('sbg',th==='ramadan'||th==='newyear');
+ if(th!=='ramadan'&&th!=='newyear'){if(b)b.remove();return}
  if(b&&b.dataset.th===th)return;
  if(!b){b=document.createElement('div');b.id='seasonBg';b.setAttribute('aria-hidden','true');document.body.prepend(b)}
  b.dataset.th=th;b.style.cssText='position:fixed;inset:0;z-index:-1;pointer-events:none';
@@ -1623,6 +1625,12 @@ function seasonBg(th){
  const sky=(w,h,c)=>{let p='';const base=h,dome=(x,r,y0)=>`M${x-r} ${y0}a${r} ${r*1.05} 0 0 1 ${2*r} 0z`,mn=(x,ww,hh)=>`M${x-ww/2} ${base}V${base-hh}h${ww}V${base}zM${x-ww/2-3} ${base-hh}h${ww+6}v-6h-${ww+6}zM${x} ${base-hh-6}l${ww/2} -${ww*1.6}h-${ww}z`;
   [[.08,.18,60],[.3,.26,90],[.55,.2,70],[.82,.24,84]].forEach(([fx,fw,hh])=>{const x=fx*w,ww=fw*w;p+=`M${x-ww/2} ${base}V${base-hh}h${ww}V${base}z`+dome(x,ww*.32,base-hh)});
   [[.18,14,170],[.42,12,140],[.68,14,185],[.94,12,130]].forEach(([fx,ww,hh])=>p+=mn(fx*w,ww,hh));return `<path d="${p}" fill="${c}"/>`};
+ if(th==='newyear'){ // a night sky with fireworks over the city
+  const fw=[[180,150,90,'#f5c542'],[470,90,70,'#ff7ab6'],[760,170,100,'#7ad7ff'],[1060,110,80,'#f5c542'],[320,300,46,'#b9a2ff'],[930,300,54,'#ff7ab6'],[1210,250,40,'#7ad7ff']].map(([x,y,r,c])=>`<circle cx="${x}" cy="${y}" r="${r*1.3}" fill="${c}" opacity=".07"/>`+nyBurst(x,y,r,c,.75)).join('');
+  let city='';for(let x=0;x<1280;x+=64){const h=60+((x*37)%110);city+=`<rect x="${x}" y="${720-h}" width="56" height="${h}"/>`}
+  b.innerHTML=`<div style="position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 0%,#2b2a6e 0%,transparent 60%),linear-gradient(180deg,#0e1238 0%,#151a4a 55%,#0a0c26 100%)"></div><svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">${stars}${fw}<g fill="#070a20" opacity=".9">${city}</g></svg>`;
+  return;
+ }
  b.innerHTML=th==='ramadan'?`<div style="position:absolute;inset:0;background:radial-gradient(70% 60% at 70% 0%,#5a3a8f 0%,transparent 60%),linear-gradient(180deg,#1d1240 0%,#2b1856 55%,#120a26 100%)"></div><svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">${stars}<circle cx="1205" cy="40" r="46" fill="#ffe2a0" opacity=".1"/><path d="M1222 4a40 40 0 1 0 0 72 32 32 0 1 1 0-72z" fill="#ffd77a" opacity=".5"/><g opacity=".55">${sky(1280,720,'#140a2c')}</g></svg>`
  :`<div style="position:absolute;inset:0;background:radial-gradient(60% 50% at 20% 0%,rgba(140,200,255,.35),transparent 60%),radial-gradient(60% 50% at 85% 0%,rgba(140,200,255,.3),transparent 60%),linear-gradient(180deg,#0a1a3d 0%,#0b2a4a 55%,#0b3a2a 100%)"></div><svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f4ff" stop-opacity=".35"/><stop offset="1" stop-color="#e9f4ff" stop-opacity="0"/></linearGradient></defs><path d="M60 -40 -120 720h520z" fill="url(#beam)"/><path d="M1220 -40 880 720h520z" fill="url(#beam)"/><g fill="none" stroke="#7fe3a8" stroke-opacity=".22" stroke-width="3"><ellipse cx="640" cy="760" rx="520" ry="150"/><ellipse cx="640" cy="760" rx="140" ry="44"/><path d="M640 610v160"/></g>${Array.from({length:30},(_,i)=>`<circle cx="${(i*197)%1280}" cy="${60+(i*89)%260}" r="${1+(i%3)}" fill="#fff" opacity=".25"/>`).join('')}</svg>`;
 }
@@ -1632,7 +1640,7 @@ function updAgo(k){
  return m<1?t('updNow'):m<60?t('updMin',{n:m}):m<1440?t('updH',{n:Math.floor(m/60)}):t('updD',{n:Math.floor(m/1440)});
 }
 function greetWord(){const h=new Date().getHours();return t(h<5?'gNight':h<12?'gMorn':h<18?'gAft':'gEve')}
-function homeBadge(){const th=HTH[themeNow()];return th&&th.badge?`<span class="sbadge ${th.badge[0]}">${ic(th.badge[0]==='ramadan'?'moon':'ball')}${t(th.badge[1])}</span>`:''}
+function homeBadge(){const th=HTH[themeNow()];return th&&th.badge?`<span class="sbadge ${th.badge[0]}">${ic(th.badge[0]==='ramadan'?'moon':'star')}${t(th.badge[1])}</span>`:''}
 function paintClock(){
  const d=new Date(),L=S.lang==='ar'?'ar':'en-GB',hm=d.toLocaleTimeString(L,{hour:'2-digit',minute:'2-digit'});
  if($('hClk'))$('hClk').innerHTML=`<b>${hm}</b>${esc(d.toLocaleDateString(L,{weekday:'short',day:'numeric',month:'short',year:'numeric'}))}`;
@@ -1657,7 +1665,7 @@ function renderHome(){
  ${(CFG&&CFG.announcement||acct&&acct.announcement)?`<div class="ann">${ic('megaphone')}<span>${esc(CFG&&CFG.announcement||acct.announcement)}</span></div>`:''}
  ${renewCard(dl,hl)}
  ${slides.length&&!isWide()?`<div class="htop-sl">${sliderHtml(slides)}</div>`:''}
- <div class="greet">${homeBadge()?`<div>${homeBadge()}</div>`:esc(greetWord())}<b>${t('watchQ')}</b></div>
+ ${homeBadge()?`<div class="greet"><div>${homeBadge()}</div></div>`:''}
  <div class="hwrap"><div class="hgrid">${card(0,'live',t('liveTv'),t('hCh',{n:nL.toLocaleString()}),1)}${card(1,'movies',t('movies'),t('hMv',{n:nM.toLocaleString()}))}${card(2,'series',t('series'),t('hSe',{n:nS.toLocaleString()}))}</div>
  <div class="hrail">${quick.map(qb).join('')}</div></div>
  <div class="qrow">${quick.map(qb).join('')}</div>
@@ -1701,7 +1709,7 @@ function sliderHtml(list){
  return `<div class="slider" id="slider" role="region" aria-roledescription="carousel"><div class="sprog" id="sprog"></div><div class="strack" id="strack">${list.map((s,k)=>{
   const x=s.id?catalog[s.id]:null,img=s.img||(x&&x.poster)||'',ttl=s.title||(x?title(x):''),tid=x?x.id:s.go&&s.go.id;
   const meta=x?[x.year,esc(gname(x.genre)),x.dur].filter(Boolean).join(' · '):'';
-  const btn=tid?`<button class="btn gold" onclick="event.stopPropagation();slOpen(${k},1)">${ic('play',1)}${t(prog[tid]?'resume':'play')}</button><button class="btn" onclick="event.stopPropagation();toggleFav('${tid}')">${ic(isFav(tid)?'check':'plus')}${t(isFav(tid)?'inList':'watchlist')}</button>`
+  const btn=tid?`<button class="btn gold" onclick="event.stopPropagation();slOpen(${k},1)">${ic('play',1)}${t(prog[tid]?'resume':'play')}</button><button class="btn" onclick="event.stopPropagation();toggleFav('${tid}')">${ic('heart',isFav(tid))}${t('favourites')}</button>`
    :s.go&&s.go.stream?`<button class="btn gold" onclick="event.stopPropagation();slOpen(${k},1)">${ic('play',1)}${t('play')}</button>`
    :s.go&&s.go.link?`<button class="btn gold" onclick="event.stopPropagation();slOpen(${k})">${ic('ext')}${t('open')}</button>`:'';
   const pm=!s.img&&!!img; // a playlist poster is portrait: show it whole beside the text, over a blurred copy
@@ -1793,7 +1801,7 @@ function renderLive(onlyList){
   const chip=(k,l,n,i)=>`<button class="pill ${k===liveState.cat?'on':''}" data-k="${esc(k)}" onclick="setLiveCat(this.dataset.k)">${i||''}${esc(l)}${n!=null?` <small>${n.toLocaleString()}</small>`:''}</button>`;
   const curName=liveState.cat==='all'?t('all'):liveState.cat==='fav'?t('favourites'):liveState.cat==='recent'?t('recentCh'):liveState.cat;
   catOpts.live=[['all',t('all'),live.length],['fav',t('favourites'),favs.filter(id=>catalog[id]&&catalog[id].type==='live').length],['recent',t('recentCh'),0],...catOpts.live];
-  $('livePills').innerHTML=`<button class="pill catdd" onclick="openCats('live',this)">${ic('grid')}<span>${esc(curName)}</span><i class="ddc">${ic('chev')}</i></button>`+chip('fav',t('favourites'),null,`<span style="color:${liveState.cat==='fav'?'inherit':'#ff7a9a'}">${ic('heart')}</span>`)+chip('all',t('all'),live.length)+chip('recent',t('recentCh'))+top.map(g=>chip(g,g,cnt[g])).join('')+
+  $('livePills').innerHTML=`<button class="pill catdd" onclick="openCats('live',this)">${ic('grid')}<span>${esc(curName)}</span><i class="ddc">${ic('chev')}</i></button>`+
 ''; 
   $('liveCats').innerHTML=liveCats(liveState.cat,'setLiveCat');
  }
@@ -1845,7 +1853,7 @@ function renderVod(ty,onlyGrid){
   const top=genres.slice(0,8);if(genres.includes(st.cat)&&!top.includes(st.cat))top.unshift(st.cat);
   const chip=(k,l,n)=>`<button class="pill ${k===st.cat?'on':''}" data-k="${esc(k)}" onclick="setVodCat('${ty}',this.dataset.k)">${esc(l)}${n?` <small>${n.toLocaleString()}</small>`:''}</button>`;
   catOpts[ty]=[['all',t('all'),all.length],...catOpts[ty]];
-  $(pre+'Pills').innerHTML=`<button class="pill catdd" onclick="openCats('${ty}',this)">${ic('grid')}<span>${esc(st.cat==='all'?t('all'):gname(st.cat))}</span><i class="ddc">${ic('chev')}</i></button>`+chip('all',t('all'))+top.map(g=>chip(g,gname(g),cnt[g])).join('');
+  $(pre+'Pills').innerHTML=`<button class="pill catdd" onclick="openCats('${ty}',this)">${ic('grid')}<span>${esc(st.cat==='all'?t('all'):gname(st.cat))}</span><i class="ddc">${ic('chev')}</i></button>`;
  }
  let list=st.cat==='all'?all:all.filter(x=>x.genre===st.cat);
  if(st.cat==='all'&&!list.some(x=>x.pl))list=[...list].sort((a,b)=>(b.year||0)-(a.year||0));
@@ -1862,7 +1870,7 @@ function renderVod(ty,onlyGrid){
  const cont=hist.map(id=>catalog[id]).filter(x=>x&&x.type===ty&&visible(x)&&(ty==='movie'?progOf(x.id)>0:x.episodes.some(e=>prog[e.id]))).slice(0,12);
  const nw=list.filter(x=>newIds.has(x.id)).slice(0,20),rec=nw.length?nw:list.slice(0,20);
  const fm=f&&f.tm||{},bg=fm.backdrop||(f&&f.poster)||'';
- $(pre+'Grid').innerHTML=(f?`<button class="ftr ${ty==='series'?'v':''}" style="${pal(f)}${bg?`;background-image:url('${esc(bg)}')`:''}" onclick="openItem('${f.id}')"><span class="fi"><small>★ ${t('featured')}</small><b>${esc(title(f))}</b><span>${esc([f.year||fm.year,gname(f.genre),fm.runtime?fm.runtime+' '+t('mShort'):''].filter(Boolean).join(' · '))}</span></span><span class="fp" onclick="event.stopPropagation();${fpl}">${ic('play',1)}${t('play')}</span></button>`:'')+
+ $(pre+'Grid').innerHTML=(false?`<button class="ftr ${ty==='series'?'v':''}" style="${pal(f)}${bg?`;background-image:url('${esc(bg)}')`:''}" onclick="openItem('${f.id}')"><span class="fi"><small>★ ${t('featured')}</small><b>${esc(title(f))}</b><span>${esc([f.year||fm.year,gname(f.genre),fm.runtime?fm.runtime+' '+t('mShort'):''].filter(Boolean).join(' · '))}</span></span><span class="fp" onclick="event.stopPropagation();${fpl}">${ic('play',1)}${t('play')}</span></button>`:'')+
   (cont.length?`<div class="vsec">${t('cont')}<a onclick="favMode='recent';favTab='${ty}';go('favs')">${t('seeAll')}</a></div><div class="vrow">${cont.map(x=>poster(x)).join('')}</div>`:'')+
   (rec.length>3?`<div class="vsec">${t(nw.length?'newWeek':'recentAdd')}</div><div class="vrow">${rec.map(x=>poster(x)).join('')}</div>`:'')+
   `<div class="vsec">${t(ty==='movie'?'allMovies':'allSeries')}</div>`+grid;
@@ -1948,10 +1956,10 @@ function renderDetails(){
  const pl=ser&&!target?t('loading'):ser?t(resume?'contEp':'playEp',{s:target.s||1,e:target.e||target.n}):resume?t('resume')+' '+fmt(resume.t):t('play');
  const person=p=>`<div class="pp">${p.photo?`<img src="${esc(p.photo)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'${esc((p.name||'?').trim()[0]||'?')}'}))">`:`<i>${esc((p.name||'?').trim()[0]||'?')}</i>`}<b>${esc(p.name)}</b>${p.role?`<small>${esc(p.role)}</small>`:''}</div>`;
  const col=ser?'--dc1:#b9a2ff;--dc2:#8f7cf5;--don:#120f22':'--dc1:#f2c14e;--dc2:#ffdf8a;--don:#1b1407';
- $('detBody').innerHTML=`<div class="dh" style="${pal(x)}${bg?`;background-image:url('${esc(bg)}')`:''}"><div class="dtop"><button class="ib" onclick="back()" aria-label="Back"><span class="flip">${ic('back')}</span></button><span class="sp"></span><button class="ib ${isFav(x.id)?'on':''}" onclick="toggleFav('${x.id}')" aria-label="Favourite">${ic('heart',isFav(x.id))}</button><button class="ib" onclick="shareItem()" aria-label="${esc(t('share'))}">${ic('share')}</button></div></div>
+ $('detBody').innerHTML=`<div class="dh" style="${pal(x)}${bg?`;background-image:url('${esc(bg)}')`:''}"><div class="dtop"><button class="ib" onclick="back()" aria-label="Back"><span class="flip">${ic('back')}</span></button><span class="sp"></span><button class="ib ${isFav(x.id)?'on':''}" onclick="toggleFav('${x.id}')" aria-label="Favourite">${ic('heart',isFav(x.id))}</button></div></div>
  <div class="dt" style="${col}"><h2>${esc(m.title&&S.lang==='ar'?m.title:title(x))}</h2>
  <div class="dmeta2">${[m.rating?`<span class="st">★ ${m.rating}</span>`:'',x.year||m.year?`<span>${esc(x.year||m.year)}</span>`:'',rt?`<span>${esc(rt)}</span>`:'',genres?`<span>${esc(genres)}</span>`:'',m.seasons?`<span>${esc(t('seasons',{n:m.seasons}))}</span>`:'',q?`<span class="tg">${q[1]}</span>`:''].filter(Boolean).join('')}</div>
- <div class="dbtns"><button class="btn pri" ${target?`onclick="openPlayer(catalog['${target.id}'])"`:'disabled'}>${ic('play',1)}${esc(pl)}</button><button class="btn sq ${isFav(x.id)?'on':''}" onclick="toggleFav('${x.id}')" aria-label="${esc(t(isFav(x.id)?'inList':'watchlist'))}">${ic(isFav(x.id)?'check':'plus')}</button>${m.trailer?`<button class="btn sq" onclick="openTrailer('${esc(m.trailer)}')" aria-label="${esc(t('trailer'))}">${ic('movie')}</button>`:''}</div>
+ <div class="dbtns"><button class="btn pri" ${target?`onclick="openPlayer(catalog['${target.id}'])"`:'disabled'}>${ic('play',1)}${esc(pl)}</button>${m.trailer?`<button class="btn sq" onclick="openTrailer('${esc(m.trailer)}')" aria-label="${esc(t('trailer'))}">${ic('movie')}</button>`:''}</div>
  ${story?`<p class="ddesc">${esc(story)}</p>`:x.tm===undefined&&x.pl&&(CFG&&CFG.tmdb||x.type==='movie')?`<div class="skel" style="margin:12px 0 0"><i></i><i></i><i style="width:60%"></i></div>`:''}
  ${ser?(x.episodes.length?epSection(x):`<div class="skel" style="margin:16px 0"><i></i><i></i><i style="width:60%"></i></div>`):''}</div>
  ${(m.director||[]).length?`<div class="vsec">${t(ser?'creator':'director')}</div><div class="people">${m.director.map(person).join('')}</div>`:''}
@@ -1959,7 +1967,7 @@ function renderDetails(){
 }
 
 /* ================= Settings ================= */
-const THEMES=[['original','#c6f25b','#5fdc8f'],['gold','#f5c542','#e0981c'],['netflix','#e50914','#4a0004'],['ramadan','#e3bd62','#8f6fe0'],['sports','#5fdc8f','#1b8bff'],['halloween','#ff8a1f','#8b3dff']];
+const THEMES=[['original','#c6f25b','#5fdc8f'],['gold','#f5c542','#e0981c'],['netflix','#e50914','#4a0004'],['ocean','#4cc3ff','#2f7bff']]; // colours only: themes come from the panel
 function renderSettings(){
  const exp=acct&&acct.expires_at?new Date(acct.expires_at*1000).toLocaleDateString(S.lang==='ar'?'ar':'en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
  const dl=daysLeft(),code=store.get('code','');
@@ -1971,15 +1979,13 @@ function renderSettings(){
  <div class="prof"><span class="av">${ic('user')}</span><div class="tx"><b>${name}</b><small>${acct&&acct.demo?esc(t(acct.own?'ownName':'demoMode')):exp?esc(t('activeEnds',{d:exp})):esc(t('activeUnl'))}</small></div>${dl!=null&&!(acct&&acct.demo)?`<div class="dy"><b>${dl}</b><small>${t('daysLeftS')}</small></div>`:''}</div>
  <div class="sgl">${t('general')}</div><div class="sgrp">
   ${it('chooseLang()','globe','#7cc4ff',t('language'),S.lang==='ar'?'العربية':'English')}
-  <div class="sit"><span class="si" style="background:color-mix(in srgb,#ffd77a 18%,transparent);color:#ffd77a">${ic('palette')}</span><span class="sl">${t('theme')}<small>${esc(t('th_'+themeNow())||'')}</small></span><span class="swt">${THEMES.map(([k,a,b])=>`<i class="${themeNow()===k?'on':''}" style="--a:${a};--b:${b}" title="${esc(t('th_'+k))}" onclick="S.theme='${k}';saveS();applyTheme();renderSettings()"></i>`).join('')}</span></div>
-  ${CFG&&CFG.onesignal_app_id&&'Notification' in window?tg('togglePush()','bell','#ff9f6b',t('push'),S.push&&Notification.permission==='granted'):''}</div>
+  <div class="sit"><span class="si" style="background:color-mix(in srgb,#ffd77a 18%,transparent);color:#ffd77a">${ic('palette')}</span><span class="sl">${t('theme')}<small>${esc(seasonOn()?t(seasonOn()==='ramadan'?'ramadanK':'newYear'):t('th_'+themeNow())||'')}</small></span><span class="swt">${THEMES.map(([k,a,b])=>`<i class="${(['gold','netflix','ocean'].includes(S.theme)?S.theme:'original')===k?'on':''}" style="--a:${a};--b:${b}" title="${esc(t('th_'+k))}" onclick="S.theme='${k}';saveS();applyTheme();renderSettings()"></i>`).join('')}</span></div>
+</div>
  <div class="sgl">${t('playerG')}</div><div class="sgrp">
-  ${it('choosePlayer()','tv','#c6f25b',t('player'),t({auto:'pAuto',hls:'pHls',native:'pNative'}[S.player]||'pAuto'))}
   ${tg("S.autoNext=!S.autoNext;saveS();renderSettings()",'next','#b9a2ff',t('autoNext'),S.autoNext)}
   ${acct&&!acct.demo?tg("S.epg=S.epg===false;saveS();renderSettings()",'cal','#7cc4ff',t('epgSet'),S.epg!==false):''}</div>
  <div class="sgl">${t('contentG')}</div><div class="sgrp">
   ${tg('toggleParental()','lock','#ff7a9a',t('parentalOn'),S.parental)}
-  ${it('updateChannels()','refresh','#f2c14e',t('refresh'),ago,t('nChannels',{n:live.length.toLocaleString()})+' · '+byType('movie').length.toLocaleString()+' · '+byType('series').length.toLocaleString())}
   ${acct&&acct.own?it("toast(acct.own.replace(/(password=)[^&]*/i,'$1••••'))",'link','#c6f25b',t('myLink'),(()=>{try{return new URL(acct.own).hostname}catch{return ''}})()):''}
   ${it("hist=[];prog={};store.set('history',[]);store.set('prog',{});toast(t('histCleared'));renderSettings()",'trash','#8ea4a7',t('clearHist'),'')}</div>
  <div class="sgl">${t('aboutG')}</div><div class="sgrp">
@@ -2227,13 +2233,13 @@ async function tryStream(seq){
  const isHls=/\.m3u8?(\?|$)/i.test(orig),isTs=/\.ts(\?|$)/i.test(orig);
  const nativeHls=video.canPlayType('application/vnd.apple.mpegurl');
  const go=()=>video.play().catch(e=>{if(seq===pSeq&&!errored&&e&&e.name==='NotAllowedError')msg(t('tapPlay'))});
- if(!NATIVE&&isHls&&window.Hls&&Hls.isSupported()&&(S.player==='hls'||!nativeHls)){
+ if(!NATIVE&&isHls&&window.Hls&&Hls.isSupported()&&!nativeHls){
   hls=new Hls({enableWorker:true,lowLatencyMode:false,manifestLoadingMaxRetry:1,levelLoadingMaxRetry:2});hls.loadSource(url);hls.attachMedia(video);
   hls.on(Hls.Events.MANIFEST_PARSED,go);
   hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal&&seq===pSeq)nextTry(seq,me)});
   return;
  }
- if(!NATIVE&&isTs&&!video.canPlayType('video/mp2t')&&S.player!=='native'&&await needMpegts()&&seq===pSeq&&mpegts.isSupported()){
+ if(!NATIVE&&isTs&&!video.canPlayType('video/mp2t')&&await needMpegts()&&seq===pSeq&&mpegts.isSupported()){
   mts=mpegts.createPlayer({type:'mpegts',isLive:pItem&&pItem.type==='live',url},{enableWorker:true,liveBufferLatencyChasing:true,lazyLoad:false});
   mts.attachMediaElement(video);mts.load();go();
   mts.on(mpegts.Events.ERROR,()=>{if(seq===pSeq)nextTry(seq,me)});
@@ -2290,7 +2296,7 @@ pbox.addEventListener('touchend',e=>{
 
 /* Mini player (like YouTube): the video goes to a small window at the bottom and keeps playing */
 let mini=false;
-const canMini=()=>!!(pItem&&video.getAttribute('src')&&(!NATIVE||window.VioraNative.mini));
+const canMini=()=>false; // the small floating player is off: back closes the player
 function miniPos(){$('mini').classList.remove('withnav');if(mini)requestAnimationFrame(placeVideo)}
 let miniAnim=0,miniCovered=false;
 /* the picture glides from the player down to the mini bar instead of jumping there */
@@ -2471,7 +2477,7 @@ function paintBrand(){
 function paintLogin(){
  const c=CFG||{};
  $('byDevBtn').classList.toggle('hidden',c.allow_device_activation===false);
- const code=c.show_code!==false,own=c.show_own===true,demo=c.show_demo===true&&!(c.trial&&c.trial.ready&&store.get('trialUsed',0));
+ const code=c.show_code!==false,own=c.show_own===true,demo=false; // no demo: a code or the customer's own link
  $('codeWrap').classList.toggle('hidden',!code);$('ownBtn').classList.toggle('hidden',!own);
  $('orSep').classList.toggle('hidden',!(own||demo||c.purchase_url));
  $('actH').textContent=t('actH');
@@ -2536,26 +2542,8 @@ async function sendFeedback(){
  if(r.j&&r.j.ok){closeSheet();toast(t('sentThanks'))}else{$('fbSend').disabled=false;toast(r.down?t('serverDown'):t('err_'+(r.j&&r.j.error)))}
 }
 
-/* ================= Web push (OneSignal, optional) ================= */
-function oneSignal(fn){
- if(!window.OneSignalDeferred){window.OneSignalDeferred=[];const sc=document.createElement('script');sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';sc.defer=true;document.head.appendChild(sc);
-  OneSignalDeferred.push(async OS=>{await OS.init({appId:CFG.onesignal_app_id,serviceWorkerPath:'push/OneSignalSDKWorker.js',serviceWorkerParam:{scope:new URL('push/',location.href).pathname}})})}
- OneSignalDeferred.push(fn);
-}
-function togglePush(){
- if(S.push&&Notification.permission==='granted'){S.push=false;saveS();oneSignal(OS=>OS.User.PushSubscription.optOut());renderSettings();return}
- if(Notification.permission==='denied'){toast(t('pushNo'));return}
- oneSignal(async OS=>{
-  await OS.Notifications.requestPermission();
-  if(Notification.permission!=='granted'){toast(t('pushNo'));return}
-  await OS.User.PushSubscription.optIn();
-  OS.User.addTags({device_id:deviceId(),code_id:String(acct&&acct.code_id||'')});
-  S.push=true;saveS();toast(t('pushOn'));if(curScreen==='settings')renderSettings();
- });
-}
-
 /* ================= Ads =================
-   Order comes from the panel. AdMob / Unity / AppLovin / Meta need the Android or iOS build:
+   Order comes from the panel. AdMob / Unity need the Android build:
    that build injects window.VioraAds = {showInterstitial(json)->bool, showBanner(json)->bool, hideBanner()}
    and calls window.onVioraAdClosed() when a full-screen ad is closed. The web app shows the house ads. */
 addEventListener('message',e=>{const d=e.data;if(!d||d.vpAd!==1)return;document.querySelectorAll('iframe.adfr').forEach(f=>{if(f.contentWindow===e.source&&d.h>20)f.style.height=Math.min(d.h,f.classList.contains('ban')?120:420)+'px'})});
