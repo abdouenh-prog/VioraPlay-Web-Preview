@@ -851,7 +851,7 @@ html.nfs .pbox,.pbox:fullscreen{container-type:inline-size}
    <div id="psub" class="psub"></div>
    <div id="pctl" class="pctl">
     <div class="ptop"><button class="pg" onclick="back()" aria-label="Back"><span class="flip" data-ic="back"></span></button><button class="pg ptxt zaponly" onclick="openChList()"><span data-ic="list"></span><span data-i="channels">Channels</span></button><span class="sp"></span>
-     <div class="pgrp"><button class="pb" id="pFav" onclick="toggleFav(favId(pItem))" aria-label="Favourite" data-ic="heart"></button><button class="pb hidden" id="pTracks" onclick="openTracks()" aria-label="Audio and subtitles" data-ic="cc"></button><button class="pb" id="pAsp" onclick="cycleAspect()" aria-label="Aspect ratio" data-ic="aspect"></button><button class="pb" onclick="openPInfo()" aria-label="Info" data-ic="info"></button><button class="pb" onclick="pip()" aria-label="Picture in picture" data-ic="pip"></button><button class="pb webonly" onclick="fullscreen()" aria-label="Fullscreen" data-ic="full"></button><span class="pclk" id="pClk"></span></div></div>
+     <div class="pgrp"><button class="pb hidden" id="pFav" onclick="toggleFav(favId(pItem))" aria-label="Favourite" data-ic="heart"></button><button class="pb hidden" id="pTracks" onclick="openTracks()" aria-label="Audio and subtitles" data-ic="cc"></button><button class="pb hidden" id="pAsp" onclick="cycleAspect()" aria-label="Aspect ratio" data-ic="aspect"></button><button class="pb" onclick="pip()" aria-label="Picture in picture" data-ic="pip"></button><span class="pclk hidden" id="pClk"></span></div></div>
     <div class="pmid"><div class="pnb zaponly"><button class="pzc" onclick="zap(-1)" aria-label="Previous"><span class="flip" data-ic="back"></span></button><b data-i="prevCh">Previous</b><small id="pPrevN"></small></div><button class="pb vodonly" onclick="skip(-10)" aria-label="Back 10 seconds" data-icf="rw"></button><button class="pb big" id="pPlay" onclick="togglePlay()" aria-label="Play or pause" data-icf="play"></button><button class="pb vodonly" onclick="skip(10)" aria-label="Forward 10 seconds" data-icf="ff"></button><div class="pnb zaponly"><button class="pzc" onclick="zap(1)" aria-label="Next"><span class="flip" data-ic="chev"></span></button><b data-i="nextCh">Next</b><small id="pNextN"></small></div></div>
     <div class="pbot">
      <div class="pinf2"><span class="plogo" id="pLogo"></span><div class="pix"><div class="pl1"><span class="livebadge"><i></i><span data-i="liveBadge">LIVE</span></span><span id="pSub"></span></div><div class="pt" id="pTitle"></div><div class="pnow" id="pNow"></div></div><div class="pnx" id="pNx"></div></div>
@@ -2110,7 +2110,7 @@ function renderPlayerInfo(){
  const fid=favId(x);$('pFav').classList.toggle('on',isFav(fid));$('pFav').innerHTML=ic('heart',isFav(fid));
  const pi=pPool.findIndex(p=>p.id===x.id),nb=d=>pPool.length>1&&pi>=0?pPool[(pi+d+pPool.length)%pPool.length]:null;
  $('pPrevN').textContent=nb(-1)?nb(-1).name||title(nb(-1)):'';$('pNextN').textContent=nb(1)?nb(1).name||title(nb(1)):'';
- if($('pAsp'))$('pAsp').classList.toggle('hidden',NATIVE);
+
  paintPEpg();epgGet(x).then(()=>{if(pItem===x)paintPEpg()});
  if(lv&&isWide())$('pCats').innerHTML=liveCats(x.group,'pCatPick');
  // the whole list in its own order (a page of 200 around the current one), so nothing moves or vanishes
@@ -2177,6 +2177,11 @@ function streamTries(url){
  }
  if(xtLive)out.push(m[1]+'.m3u8'+(m[2]||''));
  out.push(url);
+ // Xtream films and episodes are often .mkv/.avi, which browsers rarely play; many panels also serve the
+ // same file as .mp4 or as HLS (.m3u8). A live channel with no ending: try HLS and TS.
+ const vod=url.match(/^(https?:\/\/[^?#]+\/(?:movie|series)\/[^?#]+\/\d+)\.([a-z0-9]{2,4})(\?[^#]*)?$/i);
+ if(vod){const q=vod[3]||'';if(vod[2].toLowerCase()!=='mp4')out.push(vod[1]+'.mp4'+q);out.push(vod[1]+'.m3u8'+q)}
+ if(/^https?:\/\/[^?#]+\/\d+$/i.test(url))out.push(url+'.m3u8',url+'.ts');
  // A secure (https) page may not load http video, and most IPTV servers send no CORS headers:
  // such streams pass through the site (api/stream.php). Last, the https address of the same server.
  const res=[],relay=!!(CFG&&CFG.relay)&&!inApp,blocked=u=>pageHttps()&&/^http:/i.test(u);
@@ -2263,7 +2268,8 @@ function nextTry(seq,me){if(seq!==pSeq||(me!=null&&me!==pTryI))return; // me: th
  pTryI++;if(pTryI<pTry.length){msg(t('loading'));tryStream(seq)}else fail()}
 function fail(){
  clearTimeout(pTimer);errored=true;pbox.classList.remove('isplay');
-  msg(t('streamErr'),'',1);showCtl();
+  const u=pItem&&pItem.url||'',f=(u.match(/\.(mkv|avi|wmv|flv|mov|3gp|divx)(\?|#|$)/i)||[])[1];
+  msg(t('streamErr'),f&&!NATIVE?t('fmtErr',{f:f.toUpperCase()}):'',1);showCtl();
 }
 function retry(){if(pItem)play(pItem.url)}
 /* "Not working" report: goes to the control panel, grouped per channel/film */

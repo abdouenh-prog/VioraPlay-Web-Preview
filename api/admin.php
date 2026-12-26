@@ -179,7 +179,7 @@ case 'cust_codes':
   foreach ($rows as &$r) { $r['host'] = (string)parse_url((string)($r['source'] === 'xtream' ? $r['xt_server'] : $r['m3u_url']), PHP_URL_HOST) . (($p = parse_url((string)($r['source'] === 'xtream' ? $r['xt_server'] : $r['m3u_url']), PHP_URL_PORT)) ? ':' . $p : ''); unset($r['m3u_url'], $r['xt_server']); if ($guest) $r['code'] = mask($r['code']); }
   unset($r);
   $c = function ($w, $p = []) { return (int)q("SELECT COUNT(*) FROM codes c WHERE c.origin='customer' AND $w", $p)->fetchColumn(); };
-  json_out(['ok' => true, 'items' => $rows, 'stats' => ['total' => $c('1'), 'week' => (int)q("SELECT COUNT(DISTINCT c.id) FROM codes c JOIN devices d ON d.code_id=c.id WHERE c.origin='customer' AND d.last_seen>?", [$now - 7 * 86400])->fetchColumn(),
+  json_out(['ok' => true, 'items' => $rows, 'stats' => ['total' => $c('1'), 'active' => $c("c.status='active'"),
     'today' => $c('c.created_at>=?', [$day]), 'blocked' => $c("c.status='blocked'"), 'pending' => $c("c.status='pending'")]]);
 
 case 'cust_status':

@@ -57,7 +57,7 @@ switch ($action) {
 case 'create':
   if (empty($b['agree'])) fail('agree');
   $pin = preg_replace('/\D/', '', (string)($b['pin'] ?? ''));
-  if ($pin !== '' && !preg_match('/^\d{4}$/', $pin)) fail('bad_pin'); // optional: only needed to come back and change the link
+  if (!preg_match('/^\d{4}$/', $pin)) fail('bad_pin');
   $name = $s('name', 60);
   [$src, $m3u, $xs, $xu, $xp] = $playlist();
   $per = max(1, (int)$c['cust_per_day']);
