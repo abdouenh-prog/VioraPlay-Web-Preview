@@ -11,7 +11,7 @@ header('X-Frame-Options: DENY');
 
 $a = $_GET['a'] ?? '';
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
-$b = $post ? body() : [];
+$b = $post && $a !== 'apk_upload' ? body() : [];
 if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
 if ($post && !in_array($a, ['login', 'setup'], true) && !hash_equals($_SESSION['csrf'], $_SERVER['HTTP_X_CSRF'] ?? '')) fail('csrf', 403);
 
@@ -579,6 +579,27 @@ case 'report_delete':
 /* ---------- the Android app file ---------- */
 
 /* ---------- backups (super only) ---------- */
+/* ---------- the Android app file for the download page ---------- */
+case 'apk_upload':
+  need('settings');
+  $ver = trim((string)($_GET['ver'] ?? ''));
+  if (!preg_match('/^\d{1,3}(\.\d{1,3}){0,3}$/', $ver)) fail('bad_ver');
+  $dir = dirname(apk_path()); if (!is_dir($dir)) @mkdir($dir, 0770, true);
+  $tmp = $dir . '/upload.tmp';
+  $in = fopen('php://input', 'rb'); $out = fopen($tmp, 'wb'); $n = 0;
+  while (!feof($in)) { $chunk = (string)fread($in, 1 << 16); $n += strlen($chunk); if ($n > 200 * 1048576) { fclose($out); @unlink($tmp); fail('too_big'); } fwrite($out, $chunk); }
+  fclose($in); fclose($out);
+  $head = (string)file_get_contents($tmp, false, null, 0, 4);
+  $tail = (string)file_get_contents($tmp, false, null, max(0, $n - 300000));
+  if ($n < 10000 || $head !== "PK\x03\x04" || strpos($tail, 'AndroidManifest.xml') === false) { @unlink($tmp); fail('bad_apk'); }
+  rename($tmp, apk_path());
+  setting_set('apk_ver', $ver); setting_set('apk_at', (string)time()); setting_set('apk_dl', '0');
+  $log('apk_upload', $ver);
+  json_out(['ok' => true, 'size' => $n]);
+
+case 'apk_delete':
+  need('settings'); @unlink(apk_path()); setting_set('apk_ver', ''); $log('apk_delete'); json_out(['ok' => true]);
+
 case 'backup_now':
   need('security'); $f = backup_now('manual'); if (!$f) fail('backup_failed', 500);
   setting_set('backup_at', (string)time()); $log('backup', $f); json_out(['ok' => true, 'name' => $f, 'items' => backup_list()]);

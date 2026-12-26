@@ -83,7 +83,7 @@ function defaults(): array {
   return [
     'app_name' => 'VioraPlayer', 'app_version' => '3.0', 'support' => '', 'purchase_url' => '', 'announcement' => '',
     'privacy_mode' => 'text', 'privacy_text' => '', 'privacy_url' => '', 'about_text' => '', 'contact_text' => '',
-    'default_url' => '', 'allow_device_activation' => '1', 'show_demo' => '0', 'show_own' => '0', 'show_xtream' => '0', 'cust_on' => '0', 'cust_login' => '1', 'cust_paid' => '0', 'cust_devices' => '2', 'cust_per_browser' => '1', 'cust_url' => '', 'cust_per_day' => '3', 'show_code' => '1', 'stream_relay' => '1', 'season_theme' => 'none', 'season_from' => '', 'season_to' => '', 'trial_days' => '1',
+    'default_url' => '', 'allow_device_activation' => '1', 'show_demo' => '0', 'show_own' => '0', 'show_xtream' => '0', 'cust_on' => '0', 'cust_login' => '1', 'cust_paid' => '0', 'cust_devices' => '2', 'cust_per_browser' => '1', 'cust_url' => '', 'apk_ver' => '', 'cust_per_day' => '3', 'show_code' => '1', 'stream_relay' => '1', 'season_theme' => 'none', 'season_from' => '', 'season_to' => '', 'trial_days' => '1',
     'renew_on' => '0', 'renew_days' => '5', 'renew_link' => '',
     'vpn_check' => VPN_CHECK ? '1' : '0', 'vpn_all' => '0', 'act_limit' => (string)ACTIVATE_LIMIT, 'ip_block' => '', 'online_window' => '300',
     'tmdb_key' => '', 'fcm_sa' => '',

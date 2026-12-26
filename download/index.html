@@ -35,6 +35,8 @@ h1{font-size:clamp(34px,5vw,54px);line-height:1.05;margin:0 0 16px;font-weight:8
 .lead{color:var(--mu);font-size:18px;margin:0 0 26px;max-width:520px}
 .dl{display:inline-flex;align-items:center;gap:12px;min-height:60px;padding:0 28px;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--acc2));color:var(--on);font-weight:800;font-size:19px;text-decoration:none;box-shadow:0 14px 44px rgba(95,220,143,.28)}
 .dl:hover{filter:brightness(1.06)}
+.dl.off{opacity:.55;pointer-events:none;box-shadow:none}
+.meta[hidden]{display:none}
 .dl:focus-visible,.lseg button:focus-visible,.cp:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .dl svg{width:24px;height:24px}
 .meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;color:var(--mu);font-size:14px}
@@ -88,8 +90,8 @@ footer p{margin:4px 0}
  <div>
   <h1 data-t="h1">Your playlists, on every screen</h1>
   <p class="lead" data-t="lead">Live TV, movies and series from your own IPTV subscription, in one fast player for Android phones, Android TV and TV boxes.</p>
-  <a class="dl" id="dl" href="VioraPlayer.apk" download="VioraPlayer.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span data-t="dl">Download for Android</span></a>
-  <div class="meta"><span><span data-t="ver">Version</span> <b id="ver"></b></span><span><span data-t="size">Size</span> <b id="sz"></b></span><span><b>Android 5.0+</b></span></div>
+  <a class="dl" id="dl" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span data-t="dl">Download for Android</span></a>
+  <div class="meta" id="meta" hidden><span><span data-t="ver">Version</span> <b id="ver"></b></span><span><span data-t="size">Size</span> <b id="sz"></b></span><span><b>Android 5.0+</b></span></div>
  </div>
  <div class="shots"><img class="tv" src="tv.webp" width="1280" height="720" alt="VioraPlayer on a TV"><img class="ph" src="phone.webp" width="390" height="844" alt="VioraPlayer on a phone"></div>
 </div></div>
@@ -133,11 +135,11 @@ footer p{margin:4px 0}
 <script src="../lib/qrcode.js"></script>
 <script>
 {
-// The app's version and size: change VER when a new APK is put in this folder.
+// The app comes from the panel (Settings → Android app). VioraPlayer.apk in this folder is used only when the panel has none.
 const VER='2.9';
 const I={tv:'<rect x="3" y="5" width="18" height="12" rx="3"/><path d="M8 21h8M12 17v4"/>',ph:'<rect x="7" y="2.5" width="10" height="19" rx="3"/><path d="M11 18.5h2"/>',box:'<rect x="3" y="9" width="18" height="7" rx="2"/><path d="M7 12.5h.01M10 12.5h.01M15 12.5h3"/>',fire:'<path d="M12 3c3 3.5 5 6 5 9a5 5 0 0 1-10 0c0-1.6.7-3 1.8-4.2.2 1.7 1 2.7 2.2 3.2C11 8.7 11.3 5.8 12 3z"/>'};
 const T={
- en:{h1:'Your playlists, on every screen',lead:'Live TV, movies and series from your own IPTV subscription, in one fast player for Android phones, Android TV and TV boxes.',dl:'Download for Android',ver:'Version',size:'Size',
+ en:{h1:'Your playlists, on every screen',lead:'Live TV, movies and series from your own IPTV subscription, in one fast player for Android phones, Android TV and TV boxes.',dl:'Download for Android',soon:'Coming soon',ver:'Version',size:'Size',
   devT:'One app for all your devices',devP:'The same app adapts to a phone screen and to a TV with a remote control.',
   dev:[['ph','Android phone','Phones and tablets'],['tv','Android TV','Smart TVs with Google TV'],['box','TV box','Android boxes and sticks'],['fire','Fire TV','Amazon Fire TV Stick']],
   insT:'Install in three steps',insP:'The app is not in the Play Store, so Android asks you to allow it once.',
@@ -145,7 +147,7 @@ const T={
   tvT:'On a TV or TV box',tvl:['Install the free <b>Downloader</b> app from your TV’s store.','Open it and type this address:','The app downloads; choose <b>Install</b>, then <b>Open</b>.'],copy:'Copy',copied:'Copied',scan:'Scan to open this page',
   moreT:'Already have the app?',webT:'Watch in the browser',webP:'Open VioraPlayer on a computer, no install needed.',myT:'Use your own playlist',myP:'Add your M3U or Xtream on your phone and get a short code for your TV.',
   disc:'VioraPlayer is a media player. It does not sell or include any channels: you add your own playlist from your own provider.'},
- ar:{h1:'قوائمك على كل الشاشات',lead:'بث مباشر وأفلام ومسلسلات من اشتراك IPTV الخاص بك، في مشغل واحد سريع للهواتف وتلفزيونات أندرويد وأجهزة TV Box.',dl:'تحميل لأندرويد',ver:'النسخة',size:'الحجم',
+ ar:{h1:'قوائمك على كل الشاشات',lead:'بث مباشر وأفلام ومسلسلات من اشتراك IPTV الخاص بك، في مشغل واحد سريع للهواتف وتلفزيونات أندرويد وأجهزة TV Box.',dl:'تحميل لأندرويد',soon:'قريباً',ver:'النسخة',size:'الحجم',
   devT:'تطبيق واحد لكل أجهزتك',devP:'نفس التطبيق يتأقلم مع شاشة الهاتف ومع التلفاز بجهاز التحكم.',
   dev:[['ph','هاتف أندرويد','الهواتف والأجهزة اللوحية'],['tv','Android TV','التلفزيونات الذكية بنظام Google TV'],['box','TV Box','أجهزة وعصي أندرويد'],['fire','Fire TV','عصا Amazon Fire TV']],
   insT:'التثبيت في ثلاث خطوات',insP:'التطبيق ليس في متجر Play، لذلك يطلب منك أندرويد السماح به مرة واحدة.',
@@ -153,7 +155,7 @@ const T={
   tvT:'على التلفاز أو TV Box',tvl:['ثبّت تطبيق <b>Downloader</b> المجاني من متجر التلفاز.','افتحه واكتب هذا العنوان:','يُحمَّل التطبيق؛ اختر <b>تثبيت</b> ثم <b>فتح</b>.'],copy:'نسخ',copied:'تم النسخ',scan:'امسح لفتح هذه الصفحة',
   moreT:'عندك التطبيق؟',webT:'شاهد في المتصفح',webP:'افتح VioraPlayer على الكمبيوتر بدون تثبيت.',myT:'استعمل قائمتك الخاصة',myP:'أضف M3U أو Xtream من هاتفك وخذ كوداً قصيراً للتلفاز.',
   disc:'VioraPlayer مشغّل وسائط فقط. لا يبيع ولا يحتوي أي قنوات: أنت تضيف قائمتك الخاصة من مزوّدك.'},
- fr:{h1:'Vos playlists, sur tous vos écrans',lead:'TV en direct, films et séries de votre propre abonnement IPTV, dans un lecteur rapide pour téléphones Android, Android TV et box TV.',dl:'Télécharger pour Android',ver:'Version',size:'Taille',
+ fr:{h1:'Vos playlists, sur tous vos écrans',lead:'TV en direct, films et séries de votre propre abonnement IPTV, dans un lecteur rapide pour téléphones Android, Android TV et box TV.',dl:'Télécharger pour Android',soon:'Bientôt disponible',ver:'Version',size:'Taille',
   devT:'Une seule app pour tous vos appareils',devP:'La même app s’adapte à l’écran du téléphone et à la TV avec la télécommande.',
   dev:[['ph','Téléphone Android','Téléphones et tablettes'],['tv','Android TV','TV connectées Google TV'],['box','Box TV','Box et clés Android'],['fire','Fire TV','Clé Amazon Fire TV']],
   insT:'Installation en trois étapes',insP:'L’app n’est pas sur le Play Store : Android vous demande de l’autoriser une fois.',
@@ -177,11 +179,12 @@ function setLang(l){
  document.querySelectorAll('.lseg button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));
 }
 document.querySelectorAll('.lseg button').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.l)));
-$('ver').textContent=VER;
-$('dl').href='VioraPlayer.apk?v='+VER;
 $('url').textContent=short;
 $('yr').textContent=new Date().getFullYear();
-fetch('VioraPlayer.apk',{method:'HEAD',cache:'no-store'}).then(r=>{const n=+r.headers.get('content-length');if(n)$('sz').textContent=(n/1048576).toFixed(1)+' MB';else $('sz').parentNode.remove()}).catch(()=>$('sz').parentNode.remove());
+const show=(ver,size,href)=>{$('dl').href=href;$('ver').textContent=ver;if(size)$('sz').textContent=(size/1048576).toFixed(1)+' MB';else $('sz').parentNode.remove();$('meta').hidden=false};
+const none=()=>{const d=$('dl');d.removeAttribute('href');d.setAttribute('aria-disabled','true');d.classList.add('off');d.querySelector('span').dataset.t='soon';setLang(L)};
+const local=()=>fetch('VioraPlayer.apk',{method:'HEAD',cache:'no-store'}).then(r=>{if(!r.ok)throw 0;show(VER,+r.headers.get('content-length'),'VioraPlayer.apk?v='+VER)}).catch(none);
+fetch('../api/app.php?info=1',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.available)show(j.ver,j.size,'../api/app.php?v='+encodeURIComponent(j.ver));else local()}).catch(local);
 $('cp').addEventListener('click',()=>{navigator.clipboard.writeText(page).then(()=>{$('cp').textContent=T[L].copied;setTimeout(()=>$('cp').textContent=T[L].copy,1600)}).catch(()=>{})});
 try{const g=qrcode(0,'L');g.addData(page);g.make();$('qr').innerHTML=g.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){$('qr').parentNode.remove()}
 setLang(L);
