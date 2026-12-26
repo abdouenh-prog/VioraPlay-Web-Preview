@@ -500,7 +500,7 @@ case 'trial_test':
   if (!rate_ok('trialtest:' . $me['id'], 5, 3600)) fail('rate_limited', 429);
   $tc = cfg()['trial'];
   $before = $tc['mode'] === 'pool' ? null : panel_balance($tc);
-  [$url, $lineId, $err, $msg] = trial_line($tc, 'VioraPlay test', true);
+  [$url, $lineId, $err, $msg] = trial_line($tc, 'VioraPlayer test', true);
   $after = $url && $before !== null ? panel_balance($tc) : null;
   q('INSERT INTO trials(device_id,ip,phone,status,error,line_id,source,at) VALUES(?,?,?,?,?,?,?,?)',
     ['TEST', client_ip(), null, $url ? 'ok' : 'fail', $url ? null : trim($err . ' ' . $msg), $lineId, 'test', time()]);

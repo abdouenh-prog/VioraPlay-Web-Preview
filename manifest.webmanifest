@@ -1,6 +1,6 @@
 {
-  "name": "VioraPlay",
-  "short_name": "VioraPlay",
+  "name": "VioraPlayer",
+  "short_name": "VioraPlayer",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

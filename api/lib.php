@@ -62,7 +62,8 @@ function migrate(PDO $pdo): void {
   foreach ($want as $table => $cols) {
     $have = array_column($pdo->query("PRAGMA table_info($table)")->fetchAll(PDO::FETCH_ASSOC), 'name');
     foreach ($cols as $c => $def) if (!in_array($c, $have, true)) $pdo->exec("ALTER TABLE $table ADD COLUMN $c $def");
-  }
+  }  // the app was renamed: a name still at the old default follows it
+  $pdo->exec("UPDATE settings SET v='VioraPlayer' WHERE k='app_name' AND v='VioraPlay'");
 }
 
 /* Older PHP (<8.1) returns every SQLite value as a string: cast the numeric columns back. */
@@ -80,7 +81,7 @@ function setting_set(string $k, string $v): void { q('INSERT OR REPLACE INTO set
 const JSON_SETTINGS = ['ads', 'slider', 'trial'];
 function defaults(): array {
   return [
-    'app_name' => 'VioraPlay', 'app_version' => '3.0', 'support' => '', 'purchase_url' => '', 'announcement' => '',
+    'app_name' => 'VioraPlayer', 'app_version' => '3.0', 'support' => '', 'purchase_url' => '', 'announcement' => '',
     'privacy_mode' => 'text', 'privacy_text' => '', 'privacy_url' => '', 'about_text' => '', 'contact_text' => '',
     'default_url' => '', 'allow_device_activation' => '1', 'show_demo' => '0', 'show_own' => '0', 'show_xtream' => '0', 'cust_on' => '0', 'cust_login' => '1', 'cust_paid' => '0', 'cust_devices' => '2', 'cust_per_browser' => '1', 'cust_url' => '', 'cust_per_day' => '3', 'show_code' => '1', 'stream_relay' => '1', 'season_theme' => 'none', 'season_from' => '', 'season_to' => '', 'trial_days' => '1',
     'renew_on' => '0', 'renew_days' => '5', 'renew_link' => '',
@@ -407,7 +408,7 @@ function panel_call(array $t, array $params): array {
   if (($t['api_key'] ?? '') === '' || !preg_match('#^https://#i', (string)($t['api_url'] ?? ''))) return [null, '', 'API not set'];
   $q = array_filter($params + ['api_key' => (string)$t['api_key']], function ($v) { return $v !== '' && $v !== null; });
   $ch = curl_init($t['api_url'] . (strpos($t['api_url'], '?') === false ? '?' : '&') . http_build_query($q));
-  curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_FOLLOWLOCATION => true, CURLOPT_USERAGENT => 'VioraPlay/1.0']);
+  curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_FOLLOWLOCATION => true, CURLOPT_USERAGENT => 'VioraPlayer/1.0']);
   $raw = (string)curl_exec($ch);
   $cerr = curl_error($ch);
   curl_close($ch);

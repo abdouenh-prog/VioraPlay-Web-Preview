@@ -1,4 +1,4 @@
-# VioraPlay
+# VioraPlayer
 
 IPTV web app (installable on the phone home screen) with a real activation system and a control panel.
 

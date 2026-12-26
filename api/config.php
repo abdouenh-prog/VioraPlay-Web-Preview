@@ -1,5 +1,5 @@
 <?php
-// ===== VioraPlay server settings — edit before uploading =====
+// ===== VioraPlayer server settings — edit before uploading =====
 
 // A secret you type once to create the first admin account.
 // Setup stays locked while this is 'CHANGE-ME'.

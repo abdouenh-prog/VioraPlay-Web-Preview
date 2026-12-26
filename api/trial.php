@@ -42,7 +42,7 @@ if ((int)q("SELECT COUNT(*) FROM trials WHERE status='ok' AND source!='test' AND
 $guard = $t['mode'] !== 'pool' && !empty($t['guard']);
 $before = $guard ? panel_balance($t) : null;
 $guardMsg = null;
-[$url, $lineId, $err, $msg] = trial_line($t, 'VioraPlay trial ' . $devId);
+[$url, $lineId, $err, $msg] = trial_line($t, 'VioraPlayer trial ' . $devId);
 if ($url && $before !== null) {
   $after = panel_balance($t);
   if ($after !== null && $after < $before) {
