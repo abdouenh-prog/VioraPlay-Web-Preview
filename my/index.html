@@ -79,10 +79,10 @@ p.s{color:var(--mu);margin:0 0 22px;font-size:15px;line-height:1.5}
 const API=new URL('../api/',location.href).href;
 const T={en:{myCode:'My code',introT:'Use your own playlist on any TV',introP:'Add your M3U link or Xtream login here on your phone, and get a short code. Type the code in VioraPlay on your TV — no long links with the remote.',
  f1:'Add your playlist',f2:'Get your 6-digit code',f3:'Type it on your TV',m3u:'M3U link',xt:'Xtream login',name:'Name',namePh:'Home TV',link:'M3U link',server:'Server',user:'Username',pass:'Password',
- pin:'PIN to change it later',pinPh:'4 digits',agree:'I confirm this playlist is mine and I have the right to use it.',create:'Create my code',have:'Already have a code?',manage:'Manage it',
+ pin:'PIN (optional)',pinPh:'4 digits',pinD:'Only if you want to come back and change your link.',agree:'I confirm this playlist is mine and I have the right to use it.',create:'Create my code',have:'Already have a code?',manage:'Manage it',
  disc:'<b>VioraPlay is a media player.</b> It does not sell or include any channels. You add your own playlist, from your own provider.',
  ready:'Your code is ready',waiting:'Your code is waiting',waitP:'It will work as soon as the seller activates it.',copy:'Copy',share:'Share',copied:'Copied',
- s1:'Open VioraPlay on your TV or phone',s2:'Choose <b>Activate</b>',s3:'Type',keep:'Keep your PIN: you need it to change the link or delete the code.',
+ s1:'Open VioraPlay on your TV or phone',s2:'Choose <b>Activate</b>',s3:'Type',keep:'Keep your PIN: you need it to change the link or delete the code.',noPin:'You chose no PIN, so this code cannot be changed later. To use another link, make a new code.',
  code:'Your code',mTitle:'Manage my code',mP:'Type your code and your PIN.',open:'Open',back:'Back',
  playlist:'Playlist',devices:'Devices',created:'Created',lastUsed:'Last used',never:'Never',active:'Active',pending:'Waiting',blocked:'Blocked',
  change:'Change the link',save:'Save',signout:'Sign out devices',del:'Delete code',delSure:'Tap again to delete',signedOut:'All devices were signed out',deleted:'Code deleted',saved:'Saved',newCode:'Make another code',
@@ -92,10 +92,10 @@ const T={en:{myCode:'My code',introT:'Use your own playlist on any TV',introP:'A
  e_closed:'Making your own code is switched off for now.',e_ip_blocked:'Not allowed from this network.',e_net:'No connection. Check your internet and try again.',e_x:'Something went wrong. Please try again.'},
 ar:{myCode:'كودي',introT:'استعمل قائمتك الخاصة على أي تلفاز',introP:'أضف رابط M3U أو بيانات Xtream هنا من هاتفك، وخذ كوداً قصيراً. اكتب الكود في VioraPlay على التلفاز — بدون روابط طويلة بالريموت.',
  f1:'أضف قائمتك',f2:'خذ كوداً من 6 أرقام',f3:'اكتبه على التلفاز',m3u:'رابط M3U',xt:'دخول Xtream',name:'الاسم',namePh:'تلفاز البيت',link:'رابط M3U',server:'السيرفر',user:'اسم المستخدم',pass:'كلمة السر',
- pin:'رمز PIN لتعديله لاحقاً',pinPh:'4 أرقام',agree:'أؤكد أن هذه القائمة لي ولي الحق في استعمالها.',create:'أنشئ كودي',have:'عندك كود؟',manage:'إدارته',
+ pin:'رمز PIN (اختياري)',pinPh:'4 أرقام',pinD:'فقط إذا أردت الرجوع لتغيير رابطك لاحقاً.',agree:'أؤكد أن هذه القائمة لي ولي الحق في استعمالها.',create:'أنشئ كودي',have:'عندك كود؟',manage:'إدارته',
  disc:'<b>VioraPlay مشغّل وسائط فقط.</b> لا يبيع ولا يحتوي أي قنوات. أنت تضيف قائمتك الخاصة من مزوّدك.',
  ready:'كودك جاهز',waiting:'كودك في الانتظار',waitP:'سيشتغل بمجرد أن يفعّله البائع.',copy:'نسخ',share:'مشاركة',copied:'تم النسخ',
- s1:'افتح VioraPlay على التلفاز أو الهاتف',s2:'اختر <b>تفعيل</b>',s3:'اكتب',keep:'احتفظ برمز PIN: تحتاجه لتغيير الرابط أو حذف الكود.',
+ s1:'افتح VioraPlay على التلفاز أو الهاتف',s2:'اختر <b>تفعيل</b>',s3:'اكتب',keep:'احتفظ برمز PIN: تحتاجه لتغيير الرابط أو حذف الكود.',noPin:'لم تختر رمز PIN، لذلك لا يمكن تعديل هذا الكود لاحقاً. لاستعمال رابط آخر، أنشئ كوداً جديداً.',
  code:'كودك',mTitle:'إدارة كودي',mP:'اكتب الكود ورمز PIN.',open:'فتح',back:'رجوع',
  playlist:'القائمة',devices:'الأجهزة',created:'أُنشئ',lastUsed:'آخر استعمال',never:'أبداً',active:'مفعّل',pending:'في الانتظار',blocked:'محظور',
  change:'تغيير الرابط',save:'حفظ',signout:'إخراج الأجهزة',del:'حذف الكود',delSure:'اضغط مرة أخرى للحذف',signedOut:'تم إخراج كل الأجهزة',deleted:'تم حذف الكود',saved:'تم الحفظ',newCode:'إنشاء كود آخر',
@@ -130,7 +130,7 @@ function draw(){
  if(!info.on){m.innerHTML=`<div class="cd ctr"><div class="ok wait">!</div><h1 style="font-size:24px">${t('closedT')}</h1><p class="s" style="margin:0">${t('closedP')}</p></div>${disc()}`;return}
  if(screen==='create')m.innerHTML=`<div class="cd"><div class="tabs"><button type="button" class="${src==='m3u'?'on':''}" onclick="setSrc('m3u')">${t('m3u')}</button><button type="button" class="${src==='xtream'?'on':''}" onclick="setSrc('xtream')">${t('xt')}</button></div>
   <label class="l" for="nm">${t('name')}</label>${fld('nm',I.tag,t('namePh'),'text',v.nm||'','maxlength="60"')}${srcFields(v)}
-  <label class="l" for="pn">${t('pin')}</label>${fld('pn',I.key,t('pinPh'),'password',v.pn||'','inputmode="numeric" maxlength="4" class="pin"')}
+  <label class="l" for="pn">${t('pin')}</label>${fld('pn',I.key,t('pinPh'),'password',v.pn||'','inputmode="numeric" maxlength="4" class="pin"')}<small style="display:block;color:var(--mu);font-size:12.5px;margin-top:6px">${t('pinD')}</small>
   <label class="chk"><input type="checkbox" id="ag" ${v.ag?'checked':''}><span>${t('agree')}</span></label>
   <button class="btn" id="go" onclick="create()">✦ ${t('create')}</button><div class="err" id="err"></div></div>${disc()}
   <p class="s ctr" style="margin-top:18px">${t('have')} <button class="lnk" onclick="go('login')">${t('manage')}</button></p>`;
@@ -138,7 +138,7 @@ function draw(){
   <div class="code">${c.code.split('').map(d=>`<span>${d}</span>`).join('')}</div>${w?`<p class="s" style="margin:10px 0 0">${t('waitP')}</p>`:''}
   <div class="row"><button class="btn g" onclick="copyCode()">⧉ ${t('copy')}</button>${navigator.share?`<button class="btn g" onclick="shareCode()">⇪ ${t('share')}</button>`:''}</div></div>
   <div class="cd" style="margin-top:14px"><div class="st"><i>1</i><span>${t('s1')}</span></div><div class="st"><i>2</i><span>${t('s2')}</span></div><div class="st"><i>3</i><span>${t('s3')} <b style="color:var(--acc)">${c.code}</b></span></div></div>
-  <p class="s ctr" style="margin-top:16px">${t('keep')}</p><p class="ctr"><button class="lnk" onclick="cur=null;go('create')">${t('newCode')}</button></p>`}
+  <p class="s ctr" style="margin-top:16px">${t(c.has_pin?'keep':'noPin')}</p><p class="ctr"><button class="lnk" onclick="cur=null;go('create')">${t('newCode')}</button></p>`}
  else if(screen==='login')m.innerHTML=`<div class="cd"><h1 style="font-size:24px">${t('mTitle')}</h1><p class="s" style="margin-bottom:6px">${t('mP')}</p>
   <label class="l" for="cc">${t('code')}</label>${fld('cc',I.key,'000000','text',v.cc||'','inputmode="numeric" maxlength="6" class="pin"')}
   <label class="l" for="cp">PIN</label>${fld('cp',I.lock,t('pinPh'),'password',v.cp||'','inputmode="numeric" maxlength="4" class="pin"')}
@@ -162,7 +162,7 @@ const val=id=>($(id)?.value||'').trim();
 const plData=()=>src==='m3u'?{source:'m3u',m3u_url:val('mu')}:{source:'xtream',xt_server:val('xs'),xt_user:val('xu'),xt_pass:val('xp')};
 async function busy(fn){const b=$('go');if(b)b.disabled=true;try{await fn()}finally{if($('go'))$('go').disabled=false}}
 function create(){busy(async()=>{
- if(!/^\d{4}$/.test(val('pn')))return showErr(t('e_bad_pin'));if(!$('ag').checked)return showErr(t('e_agree'));
+ if(val('pn')&&!/^\d{4}$/.test(val('pn')))return showErr(t('e_bad_pin'));if(!$('ag').checked)return showErr(t('e_agree'));
  const j=await call({action:'create',name:val('nm'),pin:val('pn'),agree:1,...plData()});
  if(!j.ok)return showErr(errOf(j));cur=j;auth={code:j.code,pin:val('pn')};document.querySelectorAll('#main input').forEach(i=>i.value='');screen='done';draw();scrollTo(0,0)})}
 function login(){busy(async()=>{const j=await call({action:'view',code:val('cc'),pin:val('cp')});if(!j.ok)return showErr(errOf(j));auth={code:val('cc'),pin:val('cp')};cur=j;go('manage')})}
