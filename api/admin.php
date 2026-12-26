@@ -171,12 +171,12 @@ case 'code_save':
 case 'cust_codes':
   need('codes'); if ($reseller) fail('forbidden', 403);
   $like = '%' . ($_GET['q'] ?? '') . '%'; $now = time(); $day = strtotime('today');
-  $rows = ints(q("SELECT c.id,c.name,c.code,c.source,c.m3u_url,c.xt_server,c.max_devices,c.status,c.created_at,
+  $rows = ints(q("SELECT c.id,c.name,c.code,c.type,c.device_id,c.source,c.m3u_url,c.xt_server,c.max_devices,c.status,c.created_at,
       (SELECT COUNT(*) FROM devices d WHERE d.code_id=c.id AND d.status!='blocked') AS used,
       (SELECT MAX(d.last_seen) FROM devices d WHERE d.code_id=c.id) AS last_seen
-    FROM codes c WHERE c.origin='customer' AND (c.name LIKE ? OR c.code LIKE ? OR IFNULL(c.m3u_url,'') LIKE ? OR IFNULL(c.xt_server,'') LIKE ?) ORDER BY c.id DESC LIMIT 500", [$like, $like, $like, $like])->fetchAll());
+    FROM codes c WHERE c.origin='customer' AND (c.name LIKE ? OR c.code LIKE ? OR IFNULL(c.m3u_url,'') LIKE ? OR IFNULL(c.xt_server,'') LIKE ? OR IFNULL(c.device_id,'') LIKE ?) ORDER BY c.id DESC LIMIT 500", [$like, $like, $like, $like, $like])->fetchAll());
   // the customer's link stays private: only its server name is shown
-  foreach ($rows as &$r) { $r['host'] = (string)parse_url((string)($r['source'] === 'xtream' ? $r['xt_server'] : $r['m3u_url']), PHP_URL_HOST) . (($p = parse_url((string)($r['source'] === 'xtream' ? $r['xt_server'] : $r['m3u_url']), PHP_URL_PORT)) ? ':' . $p : ''); unset($r['m3u_url'], $r['xt_server']); if ($guest) $r['code'] = mask($r['code']); }
+  foreach ($rows as &$r) { $r['host'] = (string)parse_url((string)($r['source'] === 'xtream' ? $r['xt_server'] : $r['m3u_url']), PHP_URL_HOST) . (($p = parse_url((string)($r['source'] === 'xtream' ? $r['xt_server'] : $r['m3u_url']), PHP_URL_PORT)) ? ':' . $p : ''); unset($r['m3u_url'], $r['xt_server']); if ($guest) { $r['code'] = mask($r['code']); $r['device_id'] = mask((string)$r['device_id']); } }
   unset($r);
   $c = function ($w, $p = []) { return (int)q("SELECT COUNT(*) FROM codes c WHERE c.origin='customer' AND $w", $p)->fetchColumn(); };
   json_out(['ok' => true, 'items' => $rows, 'stats' => ['total' => $c('1'), 'active' => $c("c.status='active'"),
@@ -382,7 +382,7 @@ case 'settings_save':
       if ($k === 'apk_notes') $v = mb_substr($v, 0, 500);
       if (in_array($k, ['allow_device_activation', 'show_demo', 'show_own', 'show_xtream', 'cust_on', 'cust_login', 'cust_paid', 'show_code', 'stream_relay', 'vpn_check', 'vpn_all', 'renew_on'], true)) $v = $v === '1' ? '1' : '0';
       if (in_array($k, ['trial_days', 'act_limit', 'online_window'], true)) $v = (string)max(1, min(100000, (int)$v));
-      if (in_array($k, ['cust_devices', 'cust_per_day'], true)) $v = (string)max(1, min(20, (int)$v));
+      if (in_array($k, ['cust_devices', 'cust_per_day', 'cust_per_browser'], true)) $v = (string)max(1, min(20, (int)$v));
       if ($k === 'privacy_mode') $v = $v === 'url' ? 'url' : 'text';
       if ($k === 'season_theme' && !in_array($v, ['none', 'ramadan', 'newyear'], true)) $v = 'none';
       if (in_array($k, ['season_from', 'season_to'], true) && $v !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) fail('bad_date');

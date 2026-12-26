@@ -59,6 +59,10 @@ p.s{color:var(--mu);margin:0 0 22px;font-size:15px;line-height:1.5}
 .feat{display:flex;flex-direction:column;gap:12px;margin-top:10px}.feat div{display:flex;gap:12px;align-items:center;font-size:15.5px}
 .feat i{width:34px;height:34px;border-radius:11px;background:var(--p2);display:grid;place-items:center;font-style:normal;color:var(--acc);font-weight:800}
 .hide{display:none!important}
+.mrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px;margin-top:8px;border-radius:14px;border:1px solid var(--ln);background:var(--p2);color:var(--ink);font:inherit;cursor:pointer}
+.mrow:hover{border-color:var(--acc)}.mrow b{display:block;font-size:15px}.mrow small{display:block;color:var(--mu);font-size:12.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mi{width:38px;height:38px;border-radius:12px;background:var(--bg);display:grid;place-items:center;font-weight:800;color:var(--acc);flex:none}
+.code.dev{font-size:24px;font-weight:800;letter-spacing:3px;color:var(--acc);padding:14px;border:1px solid var(--acc);border-radius:14px;display:block}
 @media(min-width:900px){
  .w{max-width:1040px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start;padding-top:40px}
  .hd{grid-column:1/-1}.intro{padding-top:30px}.intro h1{font-size:46px}
@@ -89,7 +93,10 @@ const T={en:{myCode:'My code',introT:'Use your own playlist on any TV',introP:'A
  closedT:'Not available right now',closedP:'Making your own code is switched off for now. Please try again later.',
  e_bad_url:'Check the M3U link: it must start with http:// or https://',e_bad_host:'This server address cannot be reached from the internet.',e_bad_xtream:'Fill in the server, username and password.',
  e_bad_pin:'The PIN must be 4 digits.',e_agree:'Please confirm the playlist is yours.',e_rate_limited:'Too many tries. Please wait a little and try again.',e_wrong_pin:'Wrong code or PIN.',
- e_closed:'Making your own code is switched off for now.',e_ip_blocked:'Not allowed from this network.',e_net:'No connection. Check your internet and try again.',e_x:'Something went wrong. Please try again.'},
+ e_closed:'Making your own code is switched off for now.',e_limit:'You already have the most codes allowed. Manage your code below.',e_bad_device:'Check the Device ID: it looks like 1A2B-3C4D-5E6F.',e_device_taken:'This device is already activated, so it cannot be linked here. Use a code instead.',e_bad_browser:'Please reload the page and try again.',
+ modeCode:'Get a code',modeDev:'Link my TV',devId:'Device ID',devIdD:'It is shown at the bottom of the VioraPlay sign-in screen on your TV.',linkBtn:'Link my TV',
+ linked:'Your TV is linked',linkedP:'Open VioraPlay on this TV: it signs in by itself in a few seconds. Or choose <b>Activate by Device ID</b>.',linkedW:'It will work as soon as the seller activates it.',
+ mineT:'My codes',mineP:'Made on this browser. Tap one to manage it.',tv:'TV',another:'Make another',limitN:'You can have {n} on this browser.',other:'Have a code from another phone?',e_ip_blocked:'Not allowed from this network.',e_net:'No connection. Check your internet and try again.',e_x:'Something went wrong. Please try again.'},
 ar:{myCode:'كودي',introT:'استعمل قائمتك الخاصة على أي تلفاز',introP:'أضف رابط M3U أو بيانات Xtream هنا من هاتفك، وخذ كوداً قصيراً. اكتب الكود في VioraPlay على التلفاز — بدون روابط طويلة بالريموت.',
  f1:'أضف قائمتك',f2:'خذ كوداً من 6 أرقام',f3:'اكتبه على التلفاز',m3u:'رابط M3U',xt:'دخول Xtream',name:'الاسم',namePh:'تلفاز البيت',link:'رابط M3U',server:'السيرفر',user:'اسم المستخدم',pass:'كلمة السر',
  pin:'رمز PIN',pinPh:'اختر 4 أرقام',pinD:'تحتاجه للرجوع وتغيير رابطك لاحقاً.',agree:'أؤكد أن هذه القائمة لي ولي الحق في استعمالها.',create:'أنشئ كودي',have:'عندك كود؟',manage:'إدارته',
@@ -102,8 +109,13 @@ ar:{myCode:'كودي',introT:'استعمل قائمتك الخاصة على أي
  closedT:'غير متاح الآن',closedP:'إنشاء الكود الخاص متوقف حالياً. حاول لاحقاً.',
  e_bad_url:'تحقق من رابط M3U: يجب أن يبدأ بـ http:// أو https://',e_bad_host:'لا يمكن الوصول لهذا السيرفر من الإنترنت.',e_bad_xtream:'املأ السيرفر واسم المستخدم وكلمة السر.',
  e_bad_pin:'رمز PIN يجب أن يكون 4 أرقام.',e_agree:'أكّد أن القائمة لك.',e_rate_limited:'محاولات كثيرة. انتظر قليلاً ثم حاول.',e_wrong_pin:'الكود أو رمز PIN خطأ.',
- e_closed:'إنشاء الكود الخاص متوقف حالياً.',e_ip_blocked:'غير مسموح من هذه الشبكة.',e_net:'لا يوجد اتصال. تحقق من الإنترنت وحاول.',e_x:'حدث خطأ. حاول مرة أخرى.'}};
-let L=localStorage.getItem('my_lang')||(/^ar/i.test(navigator.language)?'ar':'en'),info=null,src='m3u',cur=null,auth=null,screen='create';
+ e_closed:'إنشاء الكود الخاص متوقف حالياً.',e_limit:'وصلت للحد الأقصى من الأكواد. أدِر كودك من الأسفل.',e_bad_device:'تحقق من معرّف الجهاز: شكله مثل 1A2B-3C4D-5E6F.',e_device_taken:'هذا الجهاز مفعّل بالفعل، لذلك لا يمكن ربطه من هنا. استعمل كوداً.',e_bad_browser:'أعد تحميل الصفحة وحاول مرة أخرى.',
+ modeCode:'احصل على كود',modeDev:'اربط تلفازي',devId:'معرّف الجهاز',devIdD:'يظهر أسفل شاشة الدخول في VioraPlay على تلفازك.',linkBtn:'اربط تلفازي',
+ linked:'تم ربط تلفازك',linkedP:'افتح VioraPlay على هذا التلفاز: يدخل وحده خلال ثوانٍ. أو اختر <b>التفعيل بمعرّف الجهاز</b>.',linkedW:'سيشتغل بمجرد أن يفعّله البائع.',
+ mineT:'أكوادي',mineP:'أُنشئت من هذا المتصفح. اضغط على واحد لإدارته.',tv:'تلفاز',another:'إنشاء آخر',limitN:'تستطيع امتلاك {n} في هذا المتصفح.',other:'عندك كود من هاتف آخر؟',e_ip_blocked:'غير مسموح من هذه الشبكة.',e_net:'لا يوجد اتصال. تحقق من الإنترنت وحاول.',e_x:'حدث خطأ. حاول مرة أخرى.'}};
+let L=localStorage.getItem('my_lang')||(/^ar/i.test(navigator.language)?'ar':'en'),info=null,src='m3u',cur=null,auth=null,screen='create',mode='code',mine=[];
+// this browser's own id: lets a refresh or a later visit open the codes made here (the server keeps only a hash)
+const BID=(()=>{let b=localStorage.getItem('my_bid');if(!/^[a-f0-9]{32}$/.test(b||'')){b=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('my_bid',b)}return b})();
 const $=id=>document.getElementById(id),t=k=>T[L][k]??T.en[k]??k;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const I={link:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>',
@@ -115,7 +127,7 @@ const I={link:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" strok
  sh:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5fdc8f" stroke-width="2" style="flex:none"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>'};
 function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
 async function call(data){
- try{const r=await fetch(API+'my.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});return await r.json()}catch{return {ok:false,error:'net'}}
+ try{const r=await fetch(API+'my.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bid:BID,...data})});return await r.json()}catch{return {ok:false,error:'net'}}
 }
 const errOf=j=>t('e_'+j.error)!=='e_'+j.error?t('e_'+j.error):t('e_x');
 function showErr(m){const e=$('err');if(e){e.textContent=m;e.style.display='block'}}
@@ -128,27 +140,38 @@ function draw(){
  const v=keep(),m=$('main');
  if(!info){return}
  if(!info.on){m.innerHTML=`<div class="cd ctr"><div class="ok wait">!</div><h1 style="font-size:24px">${t('closedT')}</h1><p class="s" style="margin:0">${t('closedP')}</p></div>${disc()}`;return}
- if(screen==='create')m.innerHTML=`<div class="cd"><div class="tabs"><button type="button" class="${src==='m3u'?'on':''}" onclick="setSrc('m3u')">${t('m3u')}</button><button type="button" class="${src==='xtream'?'on':''}" onclick="setSrc('xtream')">${t('xt')}</button></div>
+ const full=mine.length>=(info.per||1);
+ if(screen==='create'&&full&&mine.length){screen='mine'}
+ if(screen==='mine')m.innerHTML=`<div class="cd"><h1 style="font-size:24px">${t('mineT')}</h1><p class="s" style="margin-bottom:12px">${t('mineP')}</p>
+  ${mine.map((c,i)=>`<button class="mrow" onclick="openMine(${i})"><span class="mi">${c.kind==='device'?'📺':'#'}</span><span style="flex:1;min-width:0;text-align:start"><b>${esc(c.name||(c.kind==='device'?t('tv'):t(c.source==='xtream'?'xt':'m3u')))}</b><small>${c.kind==='device'?esc(c.device_id):c.code} · ${esc(c.host)}</small></span><span class="bdg ${c.status==='blocked'?'off':c.status==='pending'?'w':''}">${t(c.status)}</span></button>`).join('')}
+  ${full?`<p class="s ctr" style="margin:12px 0 0">${t('limitN').replace('{n}',info.per||1)}</p>`:`<button class="btn" onclick="go('create')">✦ ${t('another')}</button>`}</div>${disc()}
+  <p class="s ctr" style="margin-top:18px">${t('other')} <button class="lnk" onclick="go('login')">${t('manage')}</button></p>`;
+ else if(screen==='create')m.innerHTML=`<div class="cd"><div class="tabs mode"><button type="button" class="${mode==='code'?'on':''}" onclick="setMode('code')">${t('modeCode')}</button><button type="button" class="${mode==='device'?'on':''}" onclick="setMode('device')">📺 ${t('modeDev')}</button></div>
+  ${mode==='device'?`<label class="l" for="dv">${t('devId')}</label>${fld('dv',I.key,'1A2B-3C4D-5E6F','text',v.dv||'','maxlength="14" style="text-transform:uppercase;letter-spacing:2px;font-weight:700"')}<small style="display:block;color:var(--mu);font-size:12.5px;margin-top:6px">${t('devIdD')}</small>`:''}
+  <div class="tabs" style="margin-top:16px"><button type="button" class="${src==='m3u'?'on':''}" onclick="setSrc('m3u')">${t('m3u')}</button><button type="button" class="${src==='xtream'?'on':''}" onclick="setSrc('xtream')">${t('xt')}</button></div>
   <label class="l" for="nm">${t('name')}</label>${fld('nm',I.tag,t('namePh'),'text',v.nm||'','maxlength="60"')}${srcFields(v)}
   <label class="l" for="pn">${t('pin')}</label>${fld('pn',I.key,t('pinPh'),'password',v.pn||'','inputmode="numeric" maxlength="4" class="pin"')}<small style="display:block;color:var(--mu);font-size:12.5px;margin-top:6px">${t('pinD')}</small>
   <label class="chk"><input type="checkbox" id="ag" ${v.ag?'checked':''}><span>${t('agree')}</span></label>
-  <button class="btn" id="go" onclick="create()">✦ ${t('create')}</button><div class="err" id="err"></div></div>${disc()}
-  <p class="s ctr" style="margin-top:18px">${t('have')} <button class="lnk" onclick="go('login')">${t('manage')}</button></p>`;
+  <button class="btn" id="go" onclick="create()">${mode==='device'?'📺 '+t('linkBtn'):'✦ '+t('create')}</button><div class="err" id="err"></div></div>${disc()}
+  <p class="s ctr" style="margin-top:18px">${mine.length?`<button class="lnk" onclick="go('mine')">${t('mineT')} (${mine.length})</button>`:`${t('have')} <button class="lnk" onclick="go('login')">${t('manage')}</button>`}</p>`;
+ else if(screen==='done'&&cur.kind==='device'){const c=cur,w=c.status==='pending';m.innerHTML=`<div class="cd ctr"><div class="ok ${w?'wait':''}">${w?'…':'✓'}</div><h1 style="font-size:26px">${t('linked')}</h1><p class="s" style="margin-bottom:10px">${esc(c.name||t('tv'))} · ${esc(c.host)}</p>
+  <div class="code dev">${esc(c.device_id)}</div><p class="s" style="margin:12px 0 0">${t(w?'linkedW':'linkedP')}</p></div>
+  <p class="s ctr" style="margin-top:16px">${t('keep')}</p><p class="ctr"><button class="lnk" onclick="go('mine')">${t('mineT')}</button></p>`}
  else if(screen==='done'){const c=cur,w=c.status==='pending';m.innerHTML=`<div class="cd ctr"><div class="ok ${w?'wait':''}">${w?'…':'✓'}</div><h1 style="font-size:26px">${t(w?'waiting':'ready')}</h1><p class="s" style="margin-bottom:10px">${esc(c.name||t(c.source==='xtream'?'xt':'m3u'))} · ${esc(c.host)}</p>
   <div class="code">${c.code.split('').map(d=>`<span>${d}</span>`).join('')}</div>${w?`<p class="s" style="margin:10px 0 0">${t('waitP')}</p>`:''}
   <div class="row"><button class="btn g" onclick="copyCode()">⧉ ${t('copy')}</button>${navigator.share?`<button class="btn g" onclick="shareCode()">⇪ ${t('share')}</button>`:''}</div></div>
   <div class="cd" style="margin-top:14px"><div class="st"><i>1</i><span>${t('s1')}</span></div><div class="st"><i>2</i><span>${t('s2')}</span></div><div class="st"><i>3</i><span>${t('s3')} <b style="color:var(--acc)">${c.code}</b></span></div></div>
-  <p class="s ctr" style="margin-top:16px">${t(c.has_pin?'keep':'noPin')}</p><p class="ctr"><button class="lnk" onclick="cur=null;go('create')">${t('newCode')}</button></p>`}
+  <p class="s ctr" style="margin-top:16px">${t('keep')}</p><p class="ctr"><button class="lnk" onclick="go('mine')">${t('mineT')}</button></p>`}
  else if(screen==='login')m.innerHTML=`<div class="cd"><h1 style="font-size:24px">${t('mTitle')}</h1><p class="s" style="margin-bottom:6px">${t('mP')}</p>
   <label class="l" for="cc">${t('code')}</label>${fld('cc',I.key,'000000','text',v.cc||'','inputmode="numeric" maxlength="6" class="pin"')}
   <label class="l" for="cp">PIN</label>${fld('cp',I.lock,t('pinPh'),'password',v.cp||'','inputmode="numeric" maxlength="4" class="pin"')}
   <button class="btn" id="go" onclick="login()">${t('open')}</button><div class="err" id="err"></div></div>
-  <p class="ctr" style="margin-top:18px"><button class="lnk" onclick="go('create')">${t('back')}</button></p>`;
- else if(screen==='manage'){const c=cur,b=c.status==='blocked'?'off':c.status==='pending'?'w':'';m.innerHTML=`<div class="cd"><div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap"><b style="font-size:20px">${esc(c.name||'—')}</b><span class="bdg ${b}">${t(c.status)}</span><span style="margin-inline-start:auto;font-weight:800;color:var(--acc);letter-spacing:2px;font-size:18px">${c.code}</span></div>
-  <div class="kv"><span>${t('playlist')}</span><b>${c.source==='xtream'?'Xtream':'M3U'} · ${esc(c.host)}</b></div><div class="kv"><span>${t('devices')}</span><b>${c.used} / ${c.max}</b></div>
+  <p class="ctr" style="margin-top:18px"><button class="lnk" onclick="go(mine.length?'mine':'create')">${t('back')}</button></p>`;
+ else if(screen==='manage'){const c=cur,b=c.status==='blocked'?'off':c.status==='pending'?'w':'';m.innerHTML=`<div class="cd"><div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap"><b style="font-size:20px">${esc(c.name||'—')}</b><span class="bdg ${b}">${t(c.status)}</span><span style="margin-inline-start:auto;font-weight:800;color:var(--acc);letter-spacing:2px;font-size:18px">${c.kind==='device'?'📺':c.code}</span></div>
+  <div class="kv"><span>${t('playlist')}</span><b>${c.source==='xtream'?'Xtream':'M3U'} · ${esc(c.host)}</b></div>${c.kind==='device'?`<div class="kv"><span>${t('devId')}</span><b>${esc(c.device_id)}</b></div>`:`<div class="kv"><span>${t('devices')}</span><b>${c.used} / ${c.max}</b></div>`}
   <div class="kv"><span>${t('created')}</span><b>${fmt(c.created_at)}</b></div><div class="kv"><span>${t('lastUsed')}</span><b>${c.last_seen?fmt(c.last_seen,1):t('never')}</b></div>
-  <button class="btn" onclick="go('edit')">${I.link} ${t('change')}</button><div class="row"><button class="btn g" onclick="act('signout')">${t('signout')}</button><button class="btn r" onclick="del(this)">${t('del')}</button></div><div class="err" id="err"></div></div>${disc()}
-  <p class="ctr" style="margin-top:18px"><button class="lnk" onclick="auth=null;cur=null;go('create')">${t('back')}</button></p>`}
+  <button class="btn" onclick="go('edit')">${I.link} ${t('change')}</button><div class="row">${c.kind==='device'?'':`<button class="btn g" onclick="act('signout')">${t('signout')}</button>`}<button class="btn r" onclick="del(this)">${t('del')}</button></div><div class="err" id="err"></div></div>${disc()}
+  <p class="ctr" style="margin-top:18px"><button class="lnk" onclick="auth=null;cur=null;go(mine.length?'mine':'create')">${t('back')}</button></p>`}
  else if(screen==='edit')m.innerHTML=`<div class="cd"><h1 style="font-size:24px">${t('change')}</h1><div class="tabs" style="margin-top:14px"><button type="button" class="${src==='m3u'?'on':''}" onclick="setSrc('m3u')">${t('m3u')}</button><button type="button" class="${src==='xtream'?'on':''}" onclick="setSrc('xtream')">${t('xt')}</button></div>
   <label class="l" for="nm">${t('name')}</label>${fld('nm',I.tag,t('namePh'),'text',v.nm??cur.name,'maxlength="60"')}${srcFields(v)}
   <button class="btn" id="go" onclick="save()">${t('save')}</button><div class="err" id="err"></div></div><p class="ctr" style="margin-top:18px"><button class="lnk" onclick="go('manage')">${t('back')}</button></p>`;
@@ -157,22 +180,28 @@ function srcFields(v){return src==='m3u'?`<label class="l" for="mu">${t('link')}
  :`<label class="l" for="xs">${t('server')}</label>${fld('xs',I.srv,'http://server.com:8080','url',v.xs||'')}<label class="l" for="xu">${t('user')}</label>${fld('xu',I.user,'','text',v.xu||'')}<label class="l" for="xp">${t('pass')}</label>${fld('xp',I.lock,'','password',v.xp||'')}`}
 const fmt=(s,tm)=>new Date(s*1000).toLocaleString(L==='ar'?'ar':'en-GB',tm?{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'short',year:'numeric'});
 function setSrc(s){src=s;draw()}
+function setMode(x){mode=x;draw()}
+async function loadMine(){const j=await call({action:'mine'});mine=j.ok?j.items:[];if(j.ok&&j.per)info.per=j.per}
+function openMine(i){cur=mine[i];auth={code:cur.code};go('manage')}
 function go(s){screen=s;if(s==='edit')src=cur.source;draw();scrollTo(0,0)}
 const val=id=>($(id)?.value||'').trim();
 const plData=()=>src==='m3u'?{source:'m3u',m3u_url:val('mu')}:{source:'xtream',xt_server:val('xs'),xt_user:val('xu'),xt_pass:val('xp')};
 async function busy(fn){const b=$('go');if(b)b.disabled=true;try{await fn()}finally{if($('go'))$('go').disabled=false}}
 function create(){busy(async()=>{
+ const dv=mode==='device'?val('dv').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^(.{4})(.{4})(.{4})$/,'$1-$2-$3'):'';
+ if(mode==='device'&&!/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(dv))return showErr(t('e_bad_device'));
  if(!/^\d{4}$/.test(val('pn')))return showErr(t('e_bad_pin'));if(!$('ag').checked)return showErr(t('e_agree'));
- const j=await call({action:'create',name:val('nm'),pin:val('pn'),agree:1,...plData()});
- if(!j.ok)return showErr(errOf(j));cur=j;auth={code:j.code,pin:val('pn')};document.querySelectorAll('#main input').forEach(i=>i.value='');screen='done';draw();scrollTo(0,0)})}
+ const j=await call({action:mode==='device'?'link':'create',device_id:dv,name:val('nm'),pin:val('pn'),agree:1,...plData()});
+ if(!j.ok){if(j.error==='limit'){await loadMine();toast(t('e_limit'));return go('mine')}return showErr(errOf(j))}
+ cur=j;auth={code:j.code};await loadMine();document.querySelectorAll('#main input').forEach(i=>i.value='');screen='done';draw();scrollTo(0,0)})}
 function login(){busy(async()=>{const j=await call({action:'view',code:val('cc'),pin:val('cp')});if(!j.ok)return showErr(errOf(j));auth={code:val('cc'),pin:val('cp')};cur=j;go('manage')})}
-function save(){busy(async()=>{const j=await call({action:'update',...auth,name:val('nm'),...plData()});if(!j.ok)return showErr(errOf(j));cur=j;toast(t('saved'));go('manage')})}
+function save(){busy(async()=>{const j=await call({action:'update',...auth,name:val('nm'),...plData()});if(!j.ok)return showErr(errOf(j));cur=j;loadMine();toast(t('saved'));go('manage')})}
 async function act(a){const j=await call({action:a,...auth});if(!j.ok)return showErr(errOf(j));cur=j;toast(t('signedOut'));draw()}
 async function del(b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent=t('delSure');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=t('del')}},4000);return}
- const j=await call({action:'delete',...auth});if(!j.ok)return showErr(errOf(j));auth=null;cur=null;toast(t('deleted'));go('create')}
+ const j=await call({action:'delete',...auth});if(!j.ok)return showErr(errOf(j));auth=null;cur=null;toast(t('deleted'));await loadMine();go(mine.length?'mine':'create')}
 function copyCode(){(navigator.clipboard?navigator.clipboard.writeText(cur.code):Promise.reject()).then(()=>toast(t('copied'))).catch(()=>toast(cur.code))}
 function shareCode(){navigator.share({text:`VioraPlay · ${t('code')}: ${cur.code}`}).catch(()=>{})}
-(async()=>{setLang(L);const j=await call({action:'info'});info=j.ok?j:{on:false};draw()})();
+(async()=>{setLang(L);const j=await call({action:'info'});info=j.ok?j:{on:false};if(info.on){await loadMine();if(mine.length)screen='mine'}draw()})();
 </script>
 </body>
 </html>

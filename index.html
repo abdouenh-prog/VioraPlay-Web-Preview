@@ -906,7 +906,7 @@ function paintIcons(root=document){root.querySelectorAll('[data-ic]').forEach(e=
 const T={
 en:{deviceId:'Device ID',copied:'Copied',byDevice:'Activate by Device ID',serverDown:'The activation server cannot be reached.',tryDemo:'Try the demo instead',demoMode:'Demo mode',
  unlimitedSub:'Unlimited subscription',never:'Unlimited',plan:'Plan',noMovies:'No movies in your subscription.',noSeries:'No series in your subscription.',pAuto:'Automatic',
- err_invalid_code:'Invalid activation code',err_code_blocked:'This code has been blocked',code_paused:'Codes made on the customer page are paused right now. Please try again later.',code_pending:'This code is waiting: it works as soon as the seller activates it.',custCardT:'No code? Use your own playlist',custCardP:'Scan or open {u} on your phone, add your M3U or Xtream, and get a code.',err_code_expired:'This code has expired',err_wrong_device:'This code belongs to another device',
+ err_invalid_code:'Invalid activation code',err_code_blocked:'This code has been blocked',code_paused:'Codes made on the customer page are paused right now. Please try again later.',code_pending:'This code is waiting: it works as soon as the seller activates it.',custCardT:'No code? Use your own playlist',custCardP:'Scan or open {u} on your phone, add your M3U or Xtream, and get a code — or link this TV with its Device ID.',err_code_expired:'This code has expired',err_wrong_device:'This code belongs to another device',
  err_max_devices:'This code has reached its device limit',err_device_blocked:'This device has been blocked',err_device_expired:'Your subscription has expired',
  err_device_unknown:'This device is not registered yet. Send your Device ID to your provider.',err_vpn_blocked:'Turn off your VPN or proxy to continue',
  err_rate_limited:'Too many attempts — try again in 15 minutes',err_no_playlist:'No channel list is assigned to your account yet',err_signed_out:'You were signed out',
@@ -947,7 +947,7 @@ actTitle:'Enter your activation code to start watching',activate:'Activate',conn
  push:'Push notifications',pushD:'Get messages even when the app is closed',pushOn:'Push notifications are on',pushNo:'Notifications are blocked in your browser settings',rating:'Rating'},
 ar:{deviceId:'معرّف الجهاز',copied:'تم النسخ',byDevice:'التفعيل بمعرّف الجهاز',serverDown:'تعذر الوصول إلى خادم التفعيل.',tryDemo:'جرّب النسخة التجريبية',demoMode:'الوضع التجريبي',
  unlimitedSub:'اشتراك غير محدود',never:'غير محدود',plan:'الباقة',noMovies:'لا توجد أفلام في اشتراكك.',noSeries:'لا توجد مسلسلات في اشتراكك.',pAuto:'تلقائي',
- err_invalid_code:'كود التفعيل غير صحيح',err_code_blocked:'تم حظر هذا الكود',code_paused:'أكواد صفحة الزبون متوقفة حالياً. حاول لاحقاً.',code_pending:'هذا الكود في الانتظار: يشتغل بمجرد أن يفعّله البائع.',custCardT:'ليس عندك كود؟ استعمل قائمتك الخاصة',custCardP:'امسح أو افتح {u} في هاتفك، أضف رابط M3U أو Xtream، وخذ كوداً.',err_code_expired:'انتهت صلاحية هذا الكود',err_wrong_device:'هذا الكود مخصص لجهاز آخر',
+ err_invalid_code:'كود التفعيل غير صحيح',err_code_blocked:'تم حظر هذا الكود',code_paused:'أكواد صفحة الزبون متوقفة حالياً. حاول لاحقاً.',code_pending:'هذا الكود في الانتظار: يشتغل بمجرد أن يفعّله البائع.',custCardT:'ليس عندك كود؟ استعمل قائمتك الخاصة',custCardP:'امسح أو افتح {u} في هاتفك، أضف رابط M3U أو Xtream، وخذ كوداً — أو اربط هذا التلفاز بمعرّف جهازه.',err_code_expired:'انتهت صلاحية هذا الكود',err_wrong_device:'هذا الكود مخصص لجهاز آخر',
  err_max_devices:'وصل هذا الكود إلى الحد الأقصى للأجهزة',err_device_blocked:'تم حظر هذا الجهاز',err_device_expired:'انتهى اشتراكك',
  err_device_unknown:'هذا الجهاز غير مسجل بعد. أرسل معرّف جهازك إلى مزود الخدمة.',err_vpn_blocked:'أوقف VPN أو البروكسي للمتابعة',
  err_rate_limited:'محاولات كثيرة — حاول بعد 15 دقيقة',err_no_playlist:'لم تُخصص قائمة قنوات لحسابك بعد',err_signed_out:'تم تسجيل خروجك',
@@ -2513,8 +2513,20 @@ function paintLogin(){
 const custPage=()=>new URL('../my/',new URL(API,location.href)).href;
 let qrLib=null;
 function loadQr(){return qrLib||(qrLib=new Promise((ok,no)=>{const s=document.createElement('script');s.src='lib/qrcode.js';s.onload=()=>ok(window.qrcode);s.onerror=no;document.head.appendChild(s)}))}
+/* While the sign-in screen waits, ask now and then whether the customer linked this TV on the customer page:
+   then it signs in by its Device ID by itself. */
+let custPoll=null;
+function custWatch(on){
+ clearInterval(custPoll);custPoll=null;if(!on)return;
+ custPoll=setInterval(async()=>{
+  if($('login').classList.contains('hidden')){clearInterval(custPoll);custPoll=null;return}
+  if(document.hidden||!$('loadOv').classList.contains('hidden')||$('activateBtn').disabled||($('byDevBtn')&&$('byDevBtn').disabled))return;
+  const r=await callApi('my.php',{action:'poll',device_id:deviceId()});
+  if(r.j&&r.j.linked&&!$('login').classList.contains('hidden')){clearInterval(custPoll);custPoll=null;activate(true)}
+ },6000);
+}
 function paintCustCard(on){
- const el=$('custCard');if(!el)return;el.classList.toggle('hidden',!on);if(!on){el.innerHTML='';return}
+ const el=$('custCard');if(!el)return;el.classList.toggle('hidden',!on);custWatch(on);if(!on){el.innerHTML='';return}
  const u=custPage(),short=u.replace(/^https?:\/\//,'').replace(/\/$/,'');
  el.innerHTML=`<span class="qr" id="custQr"></span><span><b>${esc(t('custCardT'))}</b><small>${t('custCardP',{u:`<i>${esc(short)}</i>`})}</small></span>`;
  loadQr().then(q=>{const g=q(0,'M');g.addData(u);g.make();const b=$('custQr');if(b)b.innerHTML=g.createSvgTag({cellSize:4,margin:0,scalable:true})}).catch(()=>{const b=$('custQr');if(b)b.remove()});

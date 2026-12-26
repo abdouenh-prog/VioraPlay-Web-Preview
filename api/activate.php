@@ -42,7 +42,8 @@ try {
     }
   } elseif (!$device) {
     $pdo->rollBack(); fail('device_unknown');
-  } elseif (cfg()['allow_device_activation'] !== '1') {
+  } elseif (cfg()['allow_device_activation'] !== '1' && !q("SELECT 1 FROM codes WHERE id=? AND origin='customer' AND type='device'", [(int)$device['code_id']])->fetchColumn()) {
+    // a TV the customer linked on the customer page signs in by its Device ID even when that is off for other devices
     $pdo->rollBack(); fail('device_activation_off');
   }
 
