@@ -1196,7 +1196,7 @@ function loadLive(){
   live.push(c);catalog[c.id]=c;cnt[c.group]=(cnt[c.group]||0)+1;if(x.home)picks.push(c.id);
  }
  liveGroups=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
- addXtSeries();trackNew();setTimeout(()=>loadXtSeries(),400);
+ addXtSeries();trackNew();setTimeout(()=>loadXtSeries(),400);setTimeout(()=>loadVodDates(),1500);
 }
 function parseM3U(text){
  const lines=text.split(/\r?\n/).map(l=>l.trim());const out=[];let info=null;
@@ -1480,16 +1480,16 @@ function addXtSeries(){
  for(const s of xtSer.list||[]){
   if(!s||s.series_id==null)continue;const id='xs-'+s.series_id;
   const yr=String(s.releaseDate||s.release_date||s.year||'').slice(0,4);
-  catalog[id]=catalog[id]||{id,type:'series',en:String(s.name||'').trim()||'Series',genre:cm[s.category_id]||'Series',year:/^\d{4}$/.test(yr)?yr:'',poster:/^https?:/i.test(s.cover||'')?s.cover:'',url:'',episodes:[],pl:1,xt:+s.series_id,de:s.plot||'',da:s.plot||'',xr:parseFloat(s.rating)||0};
+  catalog[id]=catalog[id]||{id,type:'series',en:String(s.name||'').trim()||'Series',genre:cm[s.category_id]||'Series',year:/^\d{4}$/.test(yr)?yr:'',poster:/^https?:/i.test(s.cover||'')?s.cover:'',url:'',episodes:[],pl:1,xt:+s.series_id,at:(parseInt(s.last_modified||s.added)||0)*1000,de:s.plot||'',da:s.plot||'',xr:parseFloat(s.rating)||0};
  }
 }
 async function loadXtSeries(force){
  if(xtSerBusy||!acct)return;const c=xtCreds();if(!c)return;
  if(Object.values(catalog).some(x=>x.type==='series'&&!x.xt&&!x.local))return; // the M3U has series: nothing to add
  const key=c[0]+'|'+c[1];
- if(!force&&!xtSer){const sv=await PL.get('xtser');if(sv&&sv.key===key&&Date.now()-sv.at<12*36e5){xtSer=sv;addXtSeries();refreshVodSoon();return}}
+ if(!force&&!xtSer){const sv=await PL.get('xtser');if(sv&&sv.v===2&&sv.key===key&&Date.now()-sv.at<12*36e5){xtSer=sv;addXtSeries();trackNew();return}}
  xtSerBusy=true;
- try{const r=await xtCall('list');if(r&&Array.isArray(r.data.list)){xtSer={key,at:Date.now(),base:r.base,u:r.u,p:r.p,cats:r.data.cats||[],list:r.data.list.map(s=>({series_id:s.series_id,name:s.name,cover:s.cover,category_id:s.category_id,releaseDate:s.releaseDate||s.release_date||'',plot:s.plot,rating:s.rating}))};PL.set('xtser',xtSer);addXtSeries();refreshVodSoon()}}
+ try{const r=await xtCall('list');if(r&&Array.isArray(r.data.list)){xtSer={key,at:Date.now(),base:r.base,u:r.u,p:r.p,cats:r.data.cats||[],list:r.data.list.map(s=>({series_id:s.series_id,name:s.name,cover:s.cover,category_id:s.category_id,releaseDate:s.releaseDate||s.release_date||'',plot:s.plot,rating:s.rating,last_modified:s.last_modified}))};xtSer.v=2;PL.set('xtser',xtSer);addXtSeries();trackNew();refreshVodSoon()}}
  finally{xtSerBusy=false}
 }
 function refreshVodSoon(){if(['series','home','search'].includes(curScreen))refresh()}
@@ -1831,13 +1831,26 @@ function paintPrev(){
 addEventListener('resize',()=>{clearTimeout(window.rzT);window.rzT=setTimeout(()=>{if(['live','home','player'].includes(curScreen))refresh()},200)});
 /* "NEW": movies and series that were not in the list before the last update (kept 7 days) */
 let newIds=new Set();
-async function trackNew(){
- const ids=Object.values(catalog).filter(x=>(x.type==='movie'||x.type==='series')&&x.pl).map(x=>x.id);
- if(!ids.length){newIds=new Set();return}
- let m=await PL.get('seenIds');const first=!m;m=m||{};const now=Date.now(),keep={};
- for(const id of ids)keep[id]=id in m?m[id]:(first?0:now);
- PL.set('seenIds',keep);newIds=new Set(ids.filter(id=>keep[id]&&now-keep[id]<7*864e5));
+const NEW_MS=7*864e5;
+let vodAt=null; // stream_id -> date the provider added the movie (Xtream lines only)
+function trackNew(){
+ const now=Date.now(),ids=[];
+ for(const x of Object.values(catalog)){
+  if(x.type==='movie'&&!x.at&&vodAt){const m=String(x.url||'').match(/\/movie\/[^/]+\/[^/]+\/(\d+)\./);if(m&&vodAt[m[1]])x.at=vodAt[m[1]]}
+  if((x.type==='movie'||x.type==='series')&&x.at&&now-x.at<NEW_MS&&x.at<=now+864e5)ids.push(x.id);
+ }
+ newIds=new Set(ids);
  if(['movies','series'].includes(curScreen))refresh();
+}
+/* the movies' dates come from the provider's API (Xtream); kept 12 hours on the device, recent ones only */
+async function loadVodDates(force){
+ const c=xtCreds();if(!c||!acct)return;const key=c[0]+'|'+c[1];
+ const sv=await PL.get('vodAt');
+ if(!force&&sv&&sv.key===key&&Date.now()-sv.at<12*36e5){vodAt=sv.m;trackNew();return}
+ const r=await xtCall('vod').catch(()=>null);if(!r||!Array.isArray(r.data.list))return;
+ const m={},lim=Date.now()-30*864e5;
+ for(const x of r.data.list){const a=(parseInt(x&&x.added)||0)*1000;if(a>lim&&x.stream_id!=null)m[parseInt(x.stream_id)]=a}
+ vodAt=m;PL.set('vodAt',{key,at:Date.now(),m});trackNew();
 }
 function vodSearch(ty){const pre=ty==='movie'?'movie':'series',b=$(pre+'Sb');b.classList.toggle('hidden');if(!b.classList.contains('hidden'))setTimeout(()=>$(pre+'Q').focus(),50);else if(vod[ty].q){vod[ty].q='';$(pre+'Q').value='';renderVod(ty)}}
 function setVodCat(ty,k){vod[ty].cat=k;vod[ty].limit=60;renderVod(ty);scrollTo({top:0,behavior:'smooth'})}
@@ -1867,11 +1880,9 @@ function renderVod(ty,onlyGrid){
  const f=pk[0]||list.find(x=>x.poster)||list[0];
  const tgt=f&&(f.type==='series'?(f.episodes.find(e=>prog[e.id])||f.episodes[0]):f);const fpl=tgt?`openPlayer(catalog['${tgt.id}'])`:`openItem('${f&&f.id}')`;
  const cont=hist.map(id=>catalog[id]).filter(x=>x&&x.type===ty&&visible(x)&&(ty==='movie'?progOf(x.id)>0:x.episodes.some(e=>prog[e.id]))).slice(0,12);
- const nw=list.filter(x=>newIds.has(x.id)).slice(0,20),rec=nw.length?nw:list.slice(0,20);
  const fm=f&&f.tm||{},bg=fm.backdrop||(f&&f.poster)||'';
  $(pre+'Grid').innerHTML=(false?`<button class="ftr ${ty==='series'?'v':''}" style="${pal(f)}${bg?`;background-image:url('${esc(bg)}')`:''}" onclick="openItem('${f.id}')"><span class="fi"><small>★ ${t('featured')}</small><b>${esc(title(f))}</b><span>${esc([f.year||fm.year,gname(f.genre),fm.runtime?fm.runtime+' '+t('mShort'):''].filter(Boolean).join(' · '))}</span></span><span class="fp" onclick="event.stopPropagation();${fpl}">${ic('play',1)}${t('play')}</span></button>`:'')+
   (cont.length?`<div class="vsec">${t('cont')}<a onclick="favMode='recent';favTab='${ty}';go('favs')">${t('seeAll')}</a></div><div class="vrow">${cont.map(x=>poster(x)).join('')}</div>`:'')+
-  (rec.length>3?`<div class="vsec">${t(nw.length?'newWeek':'recentAdd')}</div><div class="vrow">${rec.map(x=>poster(x)).join('')}</div>`:'')+
   `<div class="vsec">${t(ty==='movie'?'allMovies':'allSeries')}</div>`+grid;
 }
 /* Category bar: a few quick choices, then one button that opens every category in a pop-up grid. */
