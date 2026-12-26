@@ -25,8 +25,8 @@ jobs:
           # (public, every app carries it). Without one the build keeps Google's test ID.
           SITE=$(grep -o 'name="site_url">[^<]*' res/values/strings.xml | sed 's/.*>//')
           AID=$(curl -s -m20 -X POST -H 'Content-Type: application/json' -d '{"token":"","device_id":"AAAA-BBBB-CCCC","version":"build","platform":"build","model":"build"}' "${SITE%/}/api/check.php" \
-            | python3 -c "import json,sys,re;j=json.load(sys.stdin);n=((j.get('config') or {}).get('ads') or {}).get('networks') or [];print(next((x['app_id'] for x in n if x.get('net')=='admob' and re.fullmatch(r'ca-app-pub-[0-9]+~[0-9]+',x.get('app_id',''))),''))" 2>/dev/null || true)
-          echo "AdMob App ID: ${AID:-Google test ID}"
+            | python3 -c "import json,sys,re;j=json.load(sys.stdin);n=((j.get('config') or {}).get('ads') or {}).get('networks') or [];print(next((x['app_id'].strip() for x in n if x.get('net')=='admob' and re.fullmatch(r'ca-app-pub-[0-9]+~[0-9]+',x.get('app_id','').strip()) and '3940256099942544' not in x.get('app_id','')),''))" 2>/dev/null || true)
+          echo "AdMob App ID: ${AID:-the one in build.gradle}"
           set -o pipefail
           gradle --no-daemon --stacktrace assembleRelease ${AID:+-PadmobAppId=$AID} 2>&1 | tee build.log
       - name: Publish

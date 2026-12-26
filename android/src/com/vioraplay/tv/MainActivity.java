@@ -170,7 +170,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.6");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.7");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
@@ -677,7 +677,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
         @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
-        @JavascriptInterface public String version() { return "2.6"; }
+        @JavascriptInterface public String version() { return "2.7"; }
         @JavascriptInterface public boolean nf() { return true; }
     }
 
