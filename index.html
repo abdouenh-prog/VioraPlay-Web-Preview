@@ -1411,10 +1411,12 @@ async function activate(byDevice){
  if(!byDevice&&!/^\d{5,6}$/.test(c)){toast(t('enterCode'));$('code').focus();return}
  if(b.disabled)return;
  const label=b.textContent;b.disabled=true;b.textContent=t('connecting');$('actErr').classList.add('hidden');
- loadUi=true;stepsInit('code');showLoad(t('ldConnect'),t('ldWait'));
+ // by Device ID: ask the server first, and show the channel loading only once this device is accepted
+ if(!byDevice){loadUi=true;stepsInit('code');showLoad(t('ldConnect'),t('ldWait'))}
  const r=await callApi('activate.php',{code:c,device_id:deviceId(),device_name:deviceName(),version:APP_VERSION,platform:platformName(),model:devModel});
  if(r.down||!r.j){hideLoad();b.disabled=false;b.textContent=label;showActErr(t('serverDown'),1);return}
- if(!r.j.ok){hideLoad();b.disabled=false;b.textContent=label;showActErr(t('err_'+r.j.error)||r.j.error);return}
+ if(!r.j.ok){hideLoad();b.disabled=false;b.textContent=label;showActErr((t('err_'+r.j.error)||r.j.error)+(byDevice&&r.j.error==='device_unknown'?' '+deviceId():''));return}
+ if(byDevice){loadUi=true;stepsInit('code');showLoad(t('ldConnect'),t('ldWait'))}
  const {config,...a}=r.j;if(config)applyConfig(config);acct={...a,demo:false};store.set('acct',acct);store.set('code',c);stepSet('acct','d',daysLeft()==null?t('stUnl'):t('stDays',{n:daysLeft()}));remote=null;PL.del('remote');try{localStorage.removeItem('vp_remote')}catch{}
  const ok=await syncPlaylist(true);
  b.disabled=false;b.textContent=label;
