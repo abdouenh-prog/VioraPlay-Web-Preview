@@ -433,7 +433,7 @@ body:has(#login:not(.hidden)){background:radial-gradient(90% 55% at 50% 0%,color
 #byDevBtn{margin-top:4px}
 .lgl{display:flex;flex-direction:column;gap:10px;margin-top:10px}.lgl .btn{margin:0;min-height:56px;border-radius:18px;font-size:16px}.lgl .btn svg{color:var(--acc)}
 .lgl .btn.gold svg{color:inherit}
-.ccard{display:flex;gap:14px;align-items:center;margin-top:14px;border:1px dashed var(--line);border-radius:18px;padding:14px;text-align:start}.ccard .qr{flex:none;width:76px;height:76px;border-radius:10px;background:#fff;padding:6px;display:grid;place-items:center}.ccard .qr svg{width:100%;height:100%}.ccard b{display:block;font-size:15px}.ccard small{display:block;color:var(--muted);font-size:13px;line-height:1.45;margin-top:3px}.ccard small i{font-style:normal;color:var(--acc);font-weight:800;word-break:break-all}@media(min-width:900px){.ccard .qr{width:104px;height:104px}}
+.ccard{display:flex;gap:14px;align-items:center;margin-top:14px;border:1px dashed var(--line);border-radius:18px;padding:14px;text-align:start}.ccard .qr{flex:none;width:112px;height:112px;border-radius:12px;background:#fff;padding:8px;box-shadow:0 0 0 3px #ffffff22;display:grid;place-items:center}.ccard .qr svg{width:100%;height:100%}.ccard b{display:block;font-size:15px}.ccard small{display:block;color:var(--muted);font-size:13px;line-height:1.45;margin-top:3px}.ccard small i{font-style:normal;color:var(--acc);font-weight:800;word-break:break-all}@media(min-width:900px){.ccard .qr{width:150px;height:150px;padding:10px}.ccard b{font-size:17px}.ccard small{font-size:14px}}
 .tcard{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border-radius:18px;background:linear-gradient(135deg,rgba(124,196,255,.12),rgba(185,162,255,.08));border:1px solid rgba(124,196,255,.3);margin-top:12px;text-align:start;color:var(--ink)}
 .tcard .ti{width:42px;height:42px;border-radius:13px;background:rgba(124,196,255,.18);display:grid;place-items:center;color:#8fc4ff;flex:none}
 .tcard b{display:block;font-size:15.5px}.tcard small{color:var(--muted);font-size:13px}.tcard>svg{margin-inline-start:auto;color:#8fc4ff}
@@ -2510,7 +2510,7 @@ function paintLogin(){
  paintCustCard(c.cust===true&&code);
 }
 /* "No code? Use your own playlist": the customer page of this site, with a QR code (panel: Customer codes) */
-const custPage=()=>new URL('../my/',new URL(API,location.href)).href;
+const custPage=()=>(CFG&&CFG.cust_url)||new URL('../my/',new URL(API,location.href)).href;
 let qrLib=null;
 function loadQr(){return qrLib||(qrLib=new Promise((ok,no)=>{const s=document.createElement('script');s.src='lib/qrcode.js';s.onload=()=>ok(window.qrcode);s.onerror=no;document.head.appendChild(s)}))}
 /* While the sign-in screen waits, ask now and then whether the customer linked this TV on the customer page:
@@ -2529,7 +2529,7 @@ function paintCustCard(on){
  const el=$('custCard');if(!el)return;el.classList.toggle('hidden',!on);custWatch(on);if(!on){el.innerHTML='';return}
  const u=custPage(),short=u.replace(/^https?:\/\//,'').replace(/\/$/,'');
  el.innerHTML=`<span class="qr" id="custQr"></span><span><b>${esc(t('custCardT'))}</b><small>${t('custCardP',{u:`<i>${esc(short)}</i>`})}</small></span>`;
- loadQr().then(q=>{const g=q(0,'M');g.addData(u);g.make();const b=$('custQr');if(b)b.innerHTML=g.createSvgTag({cellSize:4,margin:0,scalable:true})}).catch(()=>{const b=$('custQr');if(b)b.remove()});
+ loadQr().then(q=>{const g=q(0,'L');g.addData(u);g.make();const b=$('custQr');if(b)b.innerHTML=g.createSvgTag({cellSize:4,margin:0,scalable:true})}).catch(()=>{const b=$('custQr');if(b)b.remove()});
 }
 /* the six code boxes are drawn from the hidden field under them */
 function paintBoxes(){

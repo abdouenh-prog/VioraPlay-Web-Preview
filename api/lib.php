@@ -82,7 +82,7 @@ function defaults(): array {
   return [
     'app_name' => 'VioraPlay', 'app_version' => '3.0', 'support' => '', 'purchase_url' => '', 'announcement' => '',
     'privacy_mode' => 'text', 'privacy_text' => '', 'privacy_url' => '', 'about_text' => '', 'contact_text' => '',
-    'default_url' => '', 'allow_device_activation' => '1', 'show_demo' => '0', 'show_own' => '0', 'show_xtream' => '0', 'cust_on' => '0', 'cust_login' => '1', 'cust_paid' => '0', 'cust_devices' => '2', 'cust_per_browser' => '1', 'cust_per_day' => '3', 'show_code' => '1', 'stream_relay' => '1', 'season_theme' => 'none', 'season_from' => '', 'season_to' => '', 'trial_days' => '1',
+    'default_url' => '', 'allow_device_activation' => '1', 'show_demo' => '0', 'show_own' => '0', 'show_xtream' => '0', 'cust_on' => '0', 'cust_login' => '1', 'cust_paid' => '0', 'cust_devices' => '2', 'cust_per_browser' => '1', 'cust_url' => '', 'cust_per_day' => '3', 'show_code' => '1', 'stream_relay' => '1', 'season_theme' => 'none', 'season_from' => '', 'season_to' => '', 'trial_days' => '1',
     'renew_on' => '0', 'renew_days' => '5', 'renew_link' => '',
     'vpn_check' => VPN_CHECK ? '1' : '0', 'vpn_all' => '0', 'act_limit' => (string)ACTIVATE_LIMIT, 'ip_block' => '', 'online_window' => '300',
     'tmdb_key' => '', 'fcm_sa' => '',
@@ -345,7 +345,7 @@ function app_config(?array $device, ?array $code): array {
     'about' => $c['about_text'], 'contact' => $c['contact_text'],
     // the occasion theme (Ramadan, match day) and the dates it shows between
     'season' => in_array($c['season_theme'], ['ramadan', 'newyear'], true) ? ['theme' => $c['season_theme'], 'from' => $c['season_from'] !== '' ? (int)strtotime($c['season_from'] . ' 00:00:00') : 0, 'to' => $c['season_to'] !== '' ? (int)strtotime($c['season_to'] . ' 00:00:00') : 0] : null,
-    'show_demo' => $c['show_demo'] === '1', 'show_own' => $c['show_own'] === '1', 'show_xtream' => $c['show_xtream'] === '1', 'cust' => $c['cust_on'] === '1' && $c['cust_login'] === '1', 'show_code' => $c['show_code'] !== '0', 'relay' => $c['stream_relay'] === '1',
+    'show_demo' => $c['show_demo'] === '1', 'show_own' => $c['show_own'] === '1', 'show_xtream' => $c['show_xtream'] === '1', 'cust' => $c['cust_on'] === '1' && $c['cust_login'] === '1', 'cust_url' => $c['cust_url'], 'show_code' => $c['show_code'] !== '0', 'relay' => $c['stream_relay'] === '1',
     // who sees your local content: the free demo, activated customers (code / trial / device). Never someone's own link.
     'allow_device_activation' => $c['allow_device_activation'] === '1',
     'renew' => $c['renew_on'] === '1' && $c['renew_link'] !== '' ? ['days' => (int)$c['renew_days'], 'link' => $c['renew_link']] : null,

@@ -376,7 +376,7 @@ case 'settings_save':
       setting_set('local_channels', json_encode($list, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     } else {
       $v = mb_substr(trim((string)$v), 0, in_array($k, ['privacy_text', 'about_text', 'contact_text'], true) ? 20000 : 2000);
-      if (in_array($k, ['default_url', 'privacy_url', 'purchase_url'], true) && !$url_ok($v)) fail('bad_url');
+      if (in_array($k, ['default_url', 'privacy_url', 'purchase_url', 'cust_url'], true) && !$url_ok($v)) fail('bad_url');
       if ($k === 'renew_link' && $v !== '' && !preg_match('/^\+?[\d\s()-]{6,20}$/', $v) && !$url_ok($v)) fail('bad_url');
       if ($k === 'renew_days') $v = (string)max(1, min(60, (int)$v));
       if ($k === 'apk_notes') $v = mb_substr($v, 0, 500);
