@@ -84,7 +84,7 @@ import androidx.media3.extractor.DefaultExtractorsFactory;
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory;
 
 /**
- * VioraPlay: the site in a WebView, with a native video player (ExoPlayer) behind it.
+ * VioraPlayer: the site in a WebView, with a native video player (ExoPlayer) behind it.
  * The page keeps its own controls and lists; it leaves the video box transparent and tells the app where
  * the box is, and the app plays the stream there. Native playback has none of the browser's limits:
  * http links, raw MPEG-TS (.ts), MKV and servers without CORS all play, like in VLC.
@@ -170,7 +170,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.8");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.9");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
@@ -677,7 +677,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
         @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
-        @JavascriptInterface public String version() { return "2.8"; }
+        @JavascriptInterface public String version() { return "2.9"; }
         @JavascriptInterface public boolean nf() { return true; }
     }
 
