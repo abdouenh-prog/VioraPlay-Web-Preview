@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="igoldg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset=".45" stop-color="#f5c542"/><stop offset="1" stop-color="#e0891c"/></linearGradient>
+<linearGradient id="igolds" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#e0891c"/><stop offset="1" stop-color="#ffe9a3"/></linearGradient>
+<linearGradient id="igoldp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#e0891c"/></linearGradient>
+<linearGradient id="igoldw" gradientUnits="userSpaceOnUse" x1="0" y1="-150" x2="640" y2="40"><stop offset="0" stop-color="#ffe9a3"/><stop offset=".5" stop-color="#f5c542"/><stop offset="1" stop-color="#e0891c"/></linearGradient>
+<radialGradient id="igoldh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f5c542" stop-opacity=".35"/><stop offset="1" stop-color="#f5c542" stop-opacity="0"/></radialGradient>
+<filter id="igoldf" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><radialGradient id="igoldbg" cx=".5" cy=".25" r=".9"><stop offset="0" stop-color="#2a2410"/><stop offset="1" stop-color="#0a0a0c"/></radialGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#igoldbg)"/><g transform="translate(46,70) scale(.62)"><g>
+<ellipse cx="330" cy="330" rx="330" ry="240" fill="url(#igoldh)"/>
+<g stroke="url(#igoldg)" stroke-width="16" stroke-linecap="round"><line x1="330" y1="110" x2="250" y2="40"/><line x1="330" y1="110" x2="410" y2="40"/></g>
+<circle cx="246" cy="36" r="20" fill="url(#igoldg)"/><circle cx="414" cy="36" r="20" fill="url(#igoldg)"/>
+<rect x="70" y="110" width="520" height="360" rx="88" fill="none" stroke="url(#igoldg)" stroke-width="36"/>
+<path d="M250,215 L250,365 L385,290 Z" fill="url(#igoldp)" stroke="url(#igoldp)" stroke-width="56" stroke-linejoin="round" filter="url(#igoldf)"/>
+<path d="M290,252 L290,328 L358,290 Z" fill="#fff" stroke="#fff" stroke-width="18" stroke-linejoin="round"/>
+<path d="M8,500 C300,540 560,380 650,170 C662,140 640,128 600,134 C650,160 600,260 480,345 C330,450 170,490 8,500 Z" fill="none" stroke="#0a0a0c" stroke-width="26" stroke-linejoin="round"/>
+<path d="M8,500 C300,540 560,380 650,170 C662,140 640,128 600,134 C650,160 600,260 480,345 C330,450 170,490 8,500 Z" fill="url(#igolds)"/>
+</g></g></svg>
