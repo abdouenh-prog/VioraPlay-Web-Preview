@@ -2478,16 +2478,14 @@ function paintLogin(){
  $('byDevBtn').classList.toggle('hidden',c.allow_device_activation===false);
  const code=c.show_code!==false,own=c.show_own===true||c.show_xtream===true,demo=false; // no demo: a code or the customer's own link
  $('codeWrap').classList.toggle('hidden',!code);$('ownBtn').classList.toggle('hidden',!own);{const sp=$('ownBtn').querySelector('[data-i]');sp.dataset.i=c.show_own===true?'ownBtn':'tabXt';sp.textContent=t(sp.dataset.i)}
- $('orSep').classList.toggle('hidden',!(own||demo||c.purchase_url));
+ $('orSep').classList.toggle('hidden',!(own&&code));
  $('actH').textContent=t('actH');
  document.querySelector('#actPane [data-i="actTitle"]').textContent=t(code?'actTitle':'actTitleNo');
  $('loginLinks').innerHTML=[demo?`<button class="btn wide" type="button" onclick="startDemo()">${ic('play',1)}${t('demoBtn')}</button>`:'',
-  c.purchase_url&&!c.support?`<button class="btn wide" type="button" onclick="openLink(CFG.purchase_url)">${ic('cart')}${t('buy')}</button>`:''].join('');
+  ''].join('');
  $('loginLinks').classList.toggle('hidden',!$('loginLinks').innerHTML);
  $('trialCard').innerHTML=c.trial&&c.trial.on&&!store.get('trialUsed',0)?`<button class="tcard" type="button" id="trialBtn" onclick="trialVia='';startTrial()"><span class="ti">${ic('gift')}</span><span><b>${esc(t('trialCardT',{h:c.trial.hours===24?t('trialD'):t('trialH',{n:c.trial.hours})}))}</b><small>${t('trialCardS')}</small></span><span class="flip">${ic('chev')}</span></button>`:'';
- const help=c.support||c.purchase_url;
- $('lHelp').innerHTML=help?`${ic('wa')}<span>${t('needCode')}</span><button type="button" onclick="openLink(CFG.support||CFG.purchase_url)">${t(c.support?'contactUs':'buyCode')}</button>`:'';
- if(c.support&&c.purchase_url)$('lHelp').innerHTML+=`<span>·</span><button type="button" onclick="openLink(CFG.purchase_url)">${t('buyCode')}</button>`;
+ $('lHelp').innerHTML='';
 }
 /* the six code boxes are drawn from the hidden field under them */
 function paintBoxes(){
@@ -2681,7 +2679,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').classLi
 buildVod();applyTheme();applyLang();paintIcons();paintBrand();paintLogin();paintBell();
 $('devIdTxt').textContent=deviceId();
 $('splVer').textContent='Version '+(nativeVer()||APP_VERSION);paintBoxes();
-if(!acct&&!store.get('welcomed',0))showPane('welcome');
+
 setTimeout(splashOff,NATIVE?600:900);
 // Reopen as it was left: the saved list, no new download. Only a missing list is fetched again.
 if(acct){$('login').classList.add('hidden');showLoad('','')}

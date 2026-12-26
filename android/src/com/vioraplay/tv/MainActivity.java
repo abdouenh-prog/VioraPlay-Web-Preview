@@ -170,7 +170,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.7");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.8");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
@@ -677,7 +677,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
         @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
-        @JavascriptInterface public String version() { return "2.7"; }
+        @JavascriptInterface public String version() { return "2.8"; }
         @JavascriptInterface public boolean nf() { return true; }
     }
 
@@ -780,9 +780,11 @@ public class MainActivity extends Activity {
         splash.setClickable(true);
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.mipmap.ic_launcher);
+        logo.setVisibility(View.GONE); // the page draws the only start screen
         splash.addView(logo, new LinearLayout.LayoutParams(dp(104), dp(104)));
         splashSpin = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         splashSpin.setIndeterminate(true);
+        splashSpin.setVisibility(View.INVISIBLE);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(160), dp(12));
         lp.topMargin = dp(26);
         splash.addView(splashSpin, lp);
@@ -803,7 +805,6 @@ public class MainActivity extends Activity {
         splashRetry.setOnClickListener(v -> {
             pageShown = false;
             splashRetry.setVisibility(View.GONE);
-            splashSpin.setVisibility(View.VISIBLE);
             splashText.setText("");
             web.loadUrl(home);
             ui.removeCallbacks(slowCheck);
