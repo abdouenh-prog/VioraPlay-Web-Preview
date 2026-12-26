@@ -55,7 +55,7 @@ function device_model_save(string $devId, array $b): void {
 function migrate(PDO $pdo): void {
   $want = [
     'admins' => ['role' => "TEXT NOT NULL DEFAULT 'super'", 'email' => 'TEXT', 'status' => "TEXT NOT NULL DEFAULT 'active'", 'last_login' => 'INTEGER'],
-    'codes' => ['created_by' => 'TEXT', 'ad_free' => 'INTEGER NOT NULL DEFAULT 0'],
+    'codes' => ['created_by' => 'TEXT', 'ad_free' => 'INTEGER NOT NULL DEFAULT 0', 'origin' => "TEXT NOT NULL DEFAULT 'admin'", 'pin_hash' => 'TEXT', 'owner_ip' => 'TEXT'],
     'devices' => ['created_by' => 'TEXT', 'app_version' => 'TEXT', 'platform' => 'TEXT', 'fcm_token' => 'TEXT', 'model' => 'TEXT'],
     'feedback' => ['reply' => 'TEXT', 'reply_at' => 'INTEGER', 'reply_by' => 'TEXT'],
   ];
@@ -82,7 +82,7 @@ function defaults(): array {
   return [
     'app_name' => 'VioraPlay', 'app_version' => '3.0', 'support' => '', 'purchase_url' => '', 'announcement' => '',
     'privacy_mode' => 'text', 'privacy_text' => '', 'privacy_url' => '', 'about_text' => '', 'contact_text' => '',
-    'default_url' => '', 'allow_device_activation' => '1', 'show_demo' => '0', 'show_own' => '0', 'show_xtream' => '0', 'show_code' => '1', 'stream_relay' => '1', 'season_theme' => 'none', 'season_from' => '', 'season_to' => '', 'trial_days' => '1',
+    'default_url' => '', 'allow_device_activation' => '1', 'show_demo' => '0', 'show_own' => '0', 'show_xtream' => '0', 'cust_on' => '0', 'cust_login' => '1', 'cust_paid' => '0', 'cust_devices' => '2', 'cust_per_day' => '3', 'show_code' => '1', 'stream_relay' => '1', 'season_theme' => 'none', 'season_from' => '', 'season_to' => '', 'trial_days' => '1',
     'renew_on' => '0', 'renew_days' => '5', 'renew_link' => '',
     'vpn_check' => VPN_CHECK ? '1' : '0', 'vpn_all' => '0', 'act_limit' => (string)ACTIVATE_LIMIT, 'ip_block' => '', 'online_window' => '300',
     'tmdb_key' => '', 'fcm_sa' => '',
@@ -209,6 +209,50 @@ function xt_parts(string $url): ?array {
 /** Some providers switch off the M3U download (get.php) but keep the Xtream API that other apps use:
  *  the live channels and the movies are read from player_api.php and written as an M3U.
  *  $get(url) returns the body or ''. Series need one call per show, so they are left out here. */
+/* ---------- safe downloads for links customers typed themselves (customer codes) ----------
+   The host must be on the public internet (no local, private or reserved address), the connection is pinned to
+   the address that was checked, and every redirect is checked again. Admin links keep the plain path. */
+function host_public_ip(string $host): string {
+  $host = trim($host, '[]');
+  $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : [];
+  if (!$ips) {
+    foreach ((array)@dns_get_record($host, DNS_A | DNS_AAAA) as $r) { if (!empty($r['ip'])) $ips[] = $r['ip']; if (!empty($r['ipv6'])) $ips[] = $r['ipv6']; }
+    if (!$ips) { $g = gethostbyname($host); if ($g !== $host) $ips[] = $g; }
+  }
+  if (!$ips) return '';
+  foreach ($ips as $a) if (!filter_var($a, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return '';
+  return $ips[0];
+}
+/** Pins a cURL handle to the checked public address of $url; false when the host is not public. No redirects. */
+function guard_curl($ch, string $url): bool {
+  $u = parse_url($url);
+  if (!$u || empty($u['host']) || !in_array(strtolower($u['scheme'] ?? ''), ['http', 'https'], true)) return false;
+  $ip = host_public_ip($u['host']); if ($ip === '') return false;
+  $port = (int)($u['port'] ?? (strtolower($u['scheme']) === 'https' ? 443 : 80));
+  curl_setopt_array($ch, [CURLOPT_RESOLVE => [trim($u['host'], '[]') . ':' . $port . ':' . (strpos($ip, ':') !== false ? '[' . $ip . ']' : $ip)], CURLOPT_FOLLOWLOCATION => false]);
+  return true;
+}
+/** GET $url (into $fh when given, else returned), following up to 5 redirects; with $guard each hop is checked.
+    Returns [ok, status, body]. */
+function fetch_url(string $url, array $opts, $fh = null, bool $guard = false): array {
+  for ($hop = 0; $hop < 6; $hop++) {
+    $ch = curl_init($url); $loc = '';
+    curl_setopt_array($ch, $opts + [CURLOPT_USERAGENT => IPTV_UA, CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_ENCODING => '']);
+    curl_setopt_array($ch, [CURLOPT_FOLLOWLOCATION => !$guard, CURLOPT_MAXREDIRS => 5,
+      CURLOPT_HEADERFUNCTION => function ($c, $h) use (&$loc) { if (stripos($h, 'Location:') === 0) $loc = trim(substr($h, 9)); return strlen($h); }]);
+    if ($fh) { ftruncate($fh, 0); rewind($fh); curl_setopt($ch, CURLOPT_FILE, $fh); } else curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    if ($guard && !guard_curl($ch, $url)) { curl_close($ch); return [false, 0, '']; }
+    $r = curl_exec($ch); $st = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
+    if ($guard && $st >= 300 && $st < 400 && $loc !== '') {
+      if (!preg_match('#^https?://#i', $loc)) { $p = parse_url($url); $loc = $p['scheme'] . '://' . $p['host'] . (isset($p['port']) ? ':' . $p['port'] : '') . ($loc[0] === '/' ? $loc : '/' . $loc); }
+      $url = $loc; continue;
+    }
+    return [$r !== false && $st > 0 && $st < 400, $st, $fh ? '' : (string)$r];
+  }
+  return [false, 0, ''];
+}
+function is_customer_code(?array $code): bool { return ($code['origin'] ?? '') === 'customer'; }
+
 function xt_api_m3u(string $base, string $user, string $pass, callable $get): string {
   $api = function (string $action) use ($base, $user, $pass, $get) {
     $j = json_decode($get($base . '/player_api.php?' . http_build_query(['username' => $user, 'password' => $pass, 'action' => $action])), true);
@@ -245,11 +289,20 @@ function access_state(array $device): array {
   if ($device['status'] === 'expired' || ($device['expires_at'] && $device['expires_at'] < $now)) return [false, !$code && ($device['created_by'] ?? '') === 'trial' ? 'trial_ended' : 'device_expired', $device, $code];
   if ($code) {
     if ($code['status'] === 'blocked') return [false, 'code_blocked', $device, $code];
+    if (($code['origin'] ?? '') === 'customer') { $e = customer_code_error($code); if ($e) return [false, $e, $device, $code]; }
     if ($code['expires_at'] && $code['expires_at'] < $now) return [false, 'code_expired', $device, $code];
   }
   if (!$code && empty($device['custom_url']) && cfg()['default_url'] === '') return [false, 'no_playlist', $device, $code];
   if ((cfg()['vpn_all'] === '1' || ($code['block_vpn'] ?? 0) || $device['block_vpn']) && is_vpn(client_ip())) return [false, 'vpn_blocked', $device, $code];
   return [true, '', $device, $code];
+}
+
+/* Codes customers made themselves on /my: they work only while the panel's "Customer codes" switch is on,
+   and, if the panel asks for a paid activation, once the admin has activated them. */
+function customer_code_error(array $c): string {
+  if (cfg()['cust_on'] !== '1') return 'code_paused';
+  if ($c['status'] === 'pending') return 'code_pending';
+  return '';
 }
 
 function expiry_of(array $device, ?array $code): ?int {
@@ -292,7 +345,7 @@ function app_config(?array $device, ?array $code): array {
     'about' => $c['about_text'], 'contact' => $c['contact_text'],
     // the occasion theme (Ramadan, match day) and the dates it shows between
     'season' => in_array($c['season_theme'], ['ramadan', 'newyear'], true) ? ['theme' => $c['season_theme'], 'from' => $c['season_from'] !== '' ? (int)strtotime($c['season_from'] . ' 00:00:00') : 0, 'to' => $c['season_to'] !== '' ? (int)strtotime($c['season_to'] . ' 00:00:00') : 0] : null,
-    'show_demo' => $c['show_demo'] === '1', 'show_own' => $c['show_own'] === '1', 'show_xtream' => $c['show_xtream'] === '1', 'show_code' => $c['show_code'] !== '0', 'relay' => $c['stream_relay'] === '1',
+    'show_demo' => $c['show_demo'] === '1', 'show_own' => $c['show_own'] === '1', 'show_xtream' => $c['show_xtream'] === '1', 'cust' => $c['cust_on'] === '1' && $c['cust_login'] === '1', 'show_code' => $c['show_code'] !== '0', 'relay' => $c['stream_relay'] === '1',
     // who sees your local content: the free demo, activated customers (code / trial / device). Never someone's own link.
     'allow_device_activation' => $c['allow_device_activation'] === '1',
     'renew' => $c['renew_on'] === '1' && $c['renew_link'] !== '' ? ['days' => (int)$c['renew_days'], 'link' => $c['renew_link']] : null,

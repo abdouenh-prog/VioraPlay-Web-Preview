@@ -25,6 +25,7 @@ if (!rate_ok('epg:' . $d['id'], 600, 3600)) fail('rate_limited', 429);
 $ch = curl_init($base . '/player_api.php?' . http_build_query(['username' => rawurldecode($user), 'password' => rawurldecode($pass), 'action' => 'get_short_epg', 'stream_id' => $id, 'limit' => 4]));
 curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 6, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_FOLLOWLOCATION => false,
   CURLOPT_USERAGENT => IPTV_UA, CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS]);
+if (is_customer_code($code) && !guard_curl($ch, $base . '/')) fail('upstream', 502);
 $r = json_decode((string)curl_exec($ch), true);
 curl_close($ch);
 $dec = function ($s) { $s = (string)$s; $x = base64_decode($s, true); return trim($x !== false && mb_check_encoding($x, 'UTF-8') ? $x : $s); };

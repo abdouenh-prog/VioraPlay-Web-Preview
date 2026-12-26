@@ -23,12 +23,10 @@ $dir = dirname(DB_PATH) . '/pl';
 if (!is_dir($dir)) @mkdir($dir, 0700, true);
 $key = $dir . '/xs-' . sha1($base . '|' . $user . '|' . $action . '|' . $id) . '.json';
 $ttl = $action === 'list' ? 21600 : ($action === 'info' ? 3600 : 120); // live and vod are asked again by the refresh button
-$get = function (string $act, array $extra = []) use ($base, $user, $pass) {
-  $c = curl_init($base . '/player_api.php?' . http_build_query(['username' => $user, 'password' => $pass, 'action' => $act] + $extra));
-  curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 5, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => 120,
-    CURLOPT_USERAGENT => IPTV_UA, CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_ENCODING => '']);
-  $r = curl_exec($c); $st = (int)curl_getinfo($c, CURLINFO_RESPONSE_CODE); curl_close($c);
-  $j = $r !== false && $st < 400 ? json_decode((string)$r, true) : null;
+$guard = is_customer_code($code);
+$get = function (string $act, array $extra = []) use ($base, $user, $pass, $guard) {
+  [$okg, , $r] = fetch_url($base . '/player_api.php?' . http_build_query(['username' => $user, 'password' => $pass, 'action' => $act] + $extra), [CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => 120], null, $guard);
+  $j = $okg ? json_decode($r, true) : null;
   return is_array($j) ? $j : null;
 };
 if (!is_file($key) || filemtime($key) < time() - $ttl) {

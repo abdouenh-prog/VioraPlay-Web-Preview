@@ -403,7 +403,7 @@ en:{reports:'Not working',sReports:'Not-working reports',repT:'Not-working repor
  s_apk:'Android app',s_apkD:'Updates & download page',apkT:'App file',apkD:'Upload the newest APK. Customers with an older version see “Update available” in the app, and the download page always gives this file.',apkPick:'Choose APK file',apkUp:'Upload',apkVer:'Version of this file',apkVerD:'Must be higher than the one customers have, e.g. 1.5',apkNone:'No app file uploaded yet.',apkCur:'Version {v} · {s} · uploaded {d}',apkDl:'{n} downloads',apkDel:'Remove file',apkNotes:'What’s new (shown in the update message)',apkForce:'Required update',apkForceD:'On: customers cannot use an old version until they update',apkPage:'Download page',apkPageD:'Send this link to customers to install the app.',apkVers:'Versions in use (last 30 days)',apkUploaded:'App uploaded — version {v}',
  bkT:'Backups',bkD:'A copy of the database (codes, devices, settings) is made automatically once a day; the last 20 are kept.',bkLast:'Last backup: {d}',bkNever:'No backup yet',bkNow:'Back up now',bkRestore:'Restore',bkRestoreD:'Restoring replaces all current data with the copy. A copy of the current data is made first.',bkFile:'Restore from a file…',bkDone:'Restored. Sign in again.',bkNone:'No backups yet.',bkMan:'Manual',bkPre:'Before restore',bkAuto:'Automatic',
  e_bad_ver:'Write the version as numbers, e.g. 1.5',e_bad_apk:'This is not an Android app (APK) file',e_too_big:'The file is too big',e_bad_backup:'This is not a VioraPlay backup file',e_backup_failed:'The backup could not be made',a_report_fix:'Marked report fixed',a_apk_upload:'Uploaded app',a_apk_delete:'Removed app file',a_backup:'Made a backup',a_backup_restore:'Restored a backup',
- panel:'Control Panel',dash:'Dashboard',add:'Add Device',staff:'Staff',acts:'Manage Activations',codes:'Playlist codes',settings:'Settings',expiring:'Expiring devices',notify:'Notifications',feedback:'Feedback',history:'History',account:'Account',logout:'Log out',menu:'Menu',
+ panel:'Control Panel',dash:'Dashboard',add:'Add Device',staff:'Staff',acts:'Manage Activations',codes:'My codes',cust:'Customer codes',custT:'Customer codes',custD:'Codes your customers made themselves on the customer page, with their own playlist. Kept apart from your own codes.',custOnT:'Customer codes are ON',custOffT:'Customer codes are OFF',custOnD:'Customers can make codes, and their codes work in the app. Turn it off to close the page and pause every customer code at once.',custOffD:'The customer page is closed and every customer code is paused. Nothing is deleted: turn it on again to bring them back.',copyLink:'Copy page link',openPage:'Open the page',cTotal:'Customer codes',cWeek:'Used this week',cToday:'New today',cBlocked:'Blocked',cPending:'Waiting',custOpts:'Options',custLogin:'Show it on the app login',custLoginD:'“No code? Use your own playlist” with a QR code on the TV.',custPaid:'Needs a paid activation',custPaidD:'A new code works only after you activate it here.',custDev:'Devices per code',custDay:'Codes per person per day',custList:'Codes',custQ:'Search name, code or server',noCust:'No customer codes yet.',devs:'{u}/{m} devices',never:'Never',activate:'Activate',pendingC:'Waiting',custOff:'Paused',settings:'Settings',expiring:'Expiring devices',notify:'Notifications',feedback:'Feedback',history:'History',account:'Account',logout:'Log out',menu:'Menu',
  login:'Sign in',username:'Username',password:'Password',setupT:'Create the admin account',setupD:'First run: enter the setup key from api/config.php and choose your admin login.',setupKey:'Setup key',
  lockedT:'Setup is locked',lockedD:'Open api/config.php on your server, change SETUP_KEY from CHANGE-ME to a secret of your own, then reload this page.',create:'Create account',
  cc:'Control center',roT:'Read-only mode',roTag:'Browse',roD:'You can browse every page freely. Saving changes or sensitive actions need a higher role than yours. Codes and links are partly hidden.',
@@ -422,7 +422,7 @@ en:{reports:'Not working',sReports:'Not-working reports',repT:'Not-working repor
  active:'Active',expired:'Expired',blocked:'Blocked',edit:'Edit',del:'Delete',sure:'Tap again',block:'Block',unblock:'Unblock',signOutDev:'Sign out',signedOut:'Device signed out',deleted:'Deleted',
  noDevices:'No devices yet.',nDevices:'{n} devices',lastSeen:'Last seen {t}',ver:'App {v}',
  expT:'Devices nearing activation expiry',expD:'Active devices whose activation ends soon — renew them before customers lose access.',within:'{n} within {d} days',remaining:'Remaining',manage:'Manage',dLeft:'{n} days',today:'Today',noExp:'No device expires in this period.',
- codesT:'Playlist codes',codesD:'Create a 5–6 digit code with an M3U or Xtream source. General works on any device; Specific device binds one Device ID.',
+ codesT:'My codes',codesD:'Codes you make yourself, with the line you sell. Codes your customers make are on their own page.',
  editCode:'Edit code',listName:'List name (reference)',listPh:'Premium EU',codeSrc:'Code source',random:'Random',custom:'Custom',numCode:'Numeric code',gen:'Generate code',digits:'{n} digits',
  codeType:'Code type',general:'General — any device',generalD:'Works on any device in the app (up to max devices)',specific:'Specific device',specificD:'Only the Device ID below can use this code',
  maxDev:'Max devices',maxDevD:'How many devices may use this general code.',plSrc:'Playlist source',m3uUrl:'M3U URL',xtServer:'Xtream server',xtUser:'Xtream username',xtPass:'Xtream password',
@@ -463,7 +463,7 @@ en:{reports:'Not working',sReports:'Not-working reports',repT:'Not-working repor
  send:'Send',sent:'Sent',sentPush:'Sent — push delivered too',sentNoPush:'Saved in the app inbox, but the push failed — check the Firebase key',history2:'Sent notifications',noNotes:'Nothing sent yet.',preview:'Preview',
  fbT:'Customer feedback',fbD:'Messages customers send from the app (Settings → Send feedback).',message:'Message',plUrl:'Playlist URL',showUrl:'Show URL',hideUrl:'Hide URL',openUrl:'Open URL',copyLink:'Copy link',noFb:'No feedback yet.',markRead:'Mark all as read',newTag:'New',
  histT:'Activity history',histD:'Every change made in the panel: who, what and when.',cTime:'Time',cWho:'Staff',cWhat:'Action',cDetail:'Details',noLogs:'No activity yet.',
- a_login:'Signed in',a_logout:'Signed out',a_setup:'Created the panel',a_code_add:'Added code',a_code_edit:'Edited code',a_code_delete:'Deleted code',a_device_add:'Added device',a_device_edit:'Edited device',a_device_delete:'Deleted device',a_device_block:'Blocked device',a_device_unblock:'Unblocked device',a_device_signout:'Signed out device',
+ a_login:'Signed in',a_logout:'Signed out',a_setup:'Created the panel',a_code_add:'Added code',a_code_edit:'Edited code',a_code_delete:'Deleted code',a_cust_active:'Activated customer code',a_cust_blocked:'Blocked customer code',a_cust_delete:'Deleted customer code',a_device_add:'Added device',a_device_edit:'Edited device',a_device_delete:'Deleted device',a_device_block:'Blocked device',a_device_unblock:'Unblocked device',a_device_signout:'Signed out device',
  a_settings:'Changed settings',a_staff_add:'Added staff',a_staff_edit:'Edited staff',a_staff_delete:'Removed staff',a_account:'Updated own account',a_notify:'Sent notification',a_notify_delete:'Deleted notification',a_feedback_delete:'Deleted feedback',a_feedback_reply:'Replied to feedback',clearAll:'Clear all',byCode:'Ends with its playlist code',yourReply:'Your reply',reply:'Reply to the customer',editReply:'Send another reply',replyPh:'Write a reply — the customer sees it in the app’s notifications',replySent:'Reply sent — the customer sees it in the app',chSkipped:'Saved — {n} channel(s) without a valid stream link were skipped',a_signout_all_devices:'Signed out all devices',a_signout_all_staff:'Signed out all staff',
  accT:'My account',accD:'Your login details.',curPw:'Current password (required to save)',newPw:'New password (leave empty to keep)',
  never:'never',justNow:'just now',mAgo:'{n} min ago',hAgo:'{n} h ago',dAgo:'{n} days ago',unlimited:'Unlimited',on:'On',
@@ -477,7 +477,7 @@ ar:{reports:'لا يعمل',sReports:'بلاغات عدم العمل',repT:'بل
  s_apk:'تطبيق أندرويد',s_apkD:'التحديثات وصفحة التحميل',apkT:'ملف التطبيق',apkD:'ارفع آخر نسخة APK. العملاء الذين عندهم نسخة أقدم يظهر لهم «يوجد تحديث» داخل التطبيق، وصفحة التحميل تعطي هذا الملف دائماً.',apkPick:'اختر ملف APK',apkUp:'رفع',apkVer:'رقم نسخة هذا الملف',apkVerD:'يجب أن يكون أعلى من نسخة العملاء، مثلاً 1.5',apkNone:'لم يتم رفع أي ملف بعد.',apkCur:'النسخة {v} · {s} · رُفعت {d}',apkDl:'{n} تحميل',apkDel:'حذف الملف',apkNotes:'ما الجديد (يظهر في رسالة التحديث)',apkForce:'تحديث إجباري',apkForceD:'عند التفعيل: لا يمكن استعمال النسخة القديمة حتى يحدّث',apkPage:'صفحة التحميل',apkPageD:'أرسل هذا الرابط للعملاء لتثبيت التطبيق.',apkVers:'النسخ المستعملة (آخر 30 يوماً)',apkUploaded:'تم رفع التطبيق — النسخة {v}',
  bkT:'النسخ الاحتياطية',bkD:'تُحفظ نسخة من قاعدة البيانات (الأكواد، الأجهزة، الإعدادات) تلقائياً مرة كل يوم، ويُحتفظ بآخر 20 نسخة.',bkLast:'آخر نسخة: {d}',bkNever:'لا توجد نسخة بعد',bkNow:'نسخة الآن',bkRestore:'استرجاع',bkRestoreD:'الاسترجاع يستبدل كل البيانات الحالية بالنسخة. تُحفظ نسخة من البيانات الحالية أولاً.',bkFile:'استرجاع من ملف…',bkDone:'تم الاسترجاع. سجّل الدخول من جديد.',bkNone:'لا توجد نسخ بعد.',bkMan:'يدوية',bkPre:'قبل الاسترجاع',bkAuto:'تلقائية',
  e_bad_ver:'اكتب رقم النسخة بالأرقام، مثلاً 1.5',e_bad_apk:'هذا ليس ملف تطبيق أندرويد (APK)',e_too_big:'الملف كبير جداً',e_bad_backup:'هذا ليس ملف نسخة احتياطية لـ VioraPlay',e_backup_failed:'تعذر إنشاء النسخة',a_report_fix:'تعليم بلاغ كمُصلح',a_apk_upload:'رفع التطبيق',a_apk_delete:'حذف ملف التطبيق',a_backup:'إنشاء نسخة احتياطية',a_backup_restore:'استرجاع نسخة احتياطية',
- panel:'لوحة التحكم',dash:'الرئيسية',add:'إضافة جهاز',staff:'الفريق',acts:'إدارة التفعيلات',codes:'أكواد القوائم',settings:'الإعدادات',expiring:'أجهزة قاربت على الانتهاء',notify:'الإشعارات',feedback:'الملاحظات',history:'السجل',account:'الحساب',logout:'خروج',menu:'القائمة',
+ panel:'لوحة التحكم',dash:'الرئيسية',add:'إضافة جهاز',staff:'الفريق',acts:'إدارة التفعيلات',codes:'أكوادي',cust:'أكواد الزبائن',custT:'أكواد الزبائن',custD:'أكواد صنعها زبائنك بأنفسهم في صفحة الزبون، بقوائمهم الخاصة. منفصلة عن أكوادك.',custOnT:'أكواد الزبائن مفعّلة',custOffT:'أكواد الزبائن متوقفة',custOnD:'الزبائن يستطيعون صنع أكواد، وأكوادهم تعمل في التطبيق. أطفئه لإغلاق الصفحة وإيقاف كل أكواد الزبائن دفعة واحدة.',custOffD:'صفحة الزبون مغلقة وكل أكواد الزبائن متوقفة. لا يُحذف شيء: شغّله من جديد لترجع.',copyLink:'نسخ رابط الصفحة',openPage:'فتح الصفحة',cTotal:'أكواد الزبائن',cWeek:'مستعملة هذا الأسبوع',cToday:'جديدة اليوم',cBlocked:'محظورة',cPending:'في الانتظار',custOpts:'الخيارات',custLogin:'إظهارها في شاشة دخول التطبيق',custLoginD:'«ليس عندك كود؟ استعمل قائمتك» مع QR على التلفاز.',custPaid:'يحتاج تفعيلاً مدفوعاً',custPaidD:'الكود الجديد لا يعمل حتى تفعّله أنت هنا.',custDev:'عدد الأجهزة لكل كود',custDay:'عدد الأكواد لكل شخص في اليوم',custList:'الأكواد',custQ:'ابحث بالاسم أو الكود أو السيرفر',noCust:'لا توجد أكواد زبائن بعد.',devs:'{u}/{m} أجهزة',never:'أبداً',activate:'تفعيل',pendingC:'في الانتظار',custOff:'متوقف',settings:'الإعدادات',expiring:'أجهزة قاربت على الانتهاء',notify:'الإشعارات',feedback:'الملاحظات',history:'السجل',account:'الحساب',logout:'خروج',menu:'القائمة',
  login:'تسجيل الدخول',username:'اسم المستخدم',password:'كلمة المرور',setupT:'إنشاء حساب المدير',setupD:'التشغيل الأول: أدخل مفتاح الإعداد من api/config.php واختر بيانات دخول المدير.',setupKey:'مفتاح الإعداد',
  lockedT:'الإعداد مقفل',lockedD:'افتح الملف api/config.php على الخادم، وغيّر SETUP_KEY من CHANGE-ME إلى كلمة سرية خاصة بك، ثم أعد تحميل الصفحة.',create:'إنشاء الحساب',
  cc:'مركز التحكم',roT:'وضع القراءة فقط',roTag:'تصفح',roD:'يمكنك تصفح كل الصفحات بحرية. حفظ التغييرات والإجراءات الحساسة يحتاج صلاحية أعلى من صلاحيتك. الأكواد والروابط مخفية جزئياً.',
@@ -496,7 +496,7 @@ ar:{reports:'لا يعمل',sReports:'بلاغات عدم العمل',repT:'بل
  active:'نشط',expired:'منتهي',blocked:'محظور',edit:'تعديل',del:'حذف',sure:'اضغط مرة أخرى',block:'حظر',unblock:'إلغاء الحظر',signOutDev:'تسجيل خروج',signedOut:'تم تسجيل خروج الجهاز',deleted:'تم الحذف',
  noDevices:'لا توجد أجهزة بعد.',nDevices:'{n} جهاز',lastSeen:'آخر ظهور {t}',ver:'التطبيق {v}',
  expT:'أجهزة قاربت على انتهاء التفعيل',expD:'أجهزة نشطة ينتهي تفعيلها قريباً — جدّدها قبل أن يفقد العملاء الوصول.',within:'{n} خلال {d} أيام',remaining:'المتبقي',manage:'إدارة',dLeft:'{n} يوم',today:'اليوم',noExp:'لا توجد أجهزة تنتهي في هذه الفترة.',
- codesT:'أكواد القوائم',codesD:'أنشئ كوداً من 5–6 أرقام مع مصدر M3U أو Xtream. "عام" يعمل على أي جهاز، و"جهاز محدد" يرتبط بمعرّف جهاز واحد.',
+ codesT:'أكوادي',codesD:'أكواد تصنعها أنت مع الخط الذي تبيعه. أكواد الزبائن في صفحتها الخاصة.',
  editCode:'تعديل الكود',listName:'اسم القائمة (مرجع)',listPh:'Premium EU',codeSrc:'مصدر الكود',random:'عشوائي',custom:'مخصص',numCode:'الكود الرقمي',gen:'توليد كود',digits:'{n} أرقام',
  codeType:'نوع الكود',general:'عام — أي جهاز',generalD:'يعمل على أي جهاز في التطبيق (حتى الحد الأقصى للأجهزة)',specific:'جهاز محدد',specificD:'معرّف الجهاز أدناه فقط يمكنه استخدام هذا الكود',
  maxDev:'الحد الأقصى للأجهزة',maxDevD:'عدد الأجهزة التي يمكنها استخدام هذا الكود العام.',plSrc:'مصدر القائمة',m3uUrl:'رابط M3U',xtServer:'خادم Xtream',xtUser:'اسم مستخدم Xtream',xtPass:'كلمة مرور Xtream',
@@ -537,7 +537,7 @@ ar:{reports:'لا يعمل',sReports:'بلاغات عدم العمل',repT:'بل
  send:'إرسال',sent:'تم الإرسال',sentPush:'تم الإرسال — ووصل الإشعار الفوري أيضاً',sentNoPush:'حُفظ في صندوق التطبيق، لكن فشل الإشعار الفوري — تحقق من مفتاح Firebase',history2:'الإشعارات المرسلة',noNotes:'لم يُرسل شيء بعد.',preview:'معاينة',
  fbT:'ملاحظات العملاء',fbD:'رسائل يرسلها العملاء من التطبيق (الإعدادات ← إرسال ملاحظة).',message:'الرسالة',plUrl:'رابط القائمة',showUrl:'إظهار الرابط',hideUrl:'إخفاء الرابط',openUrl:'فتح الرابط',copyLink:'نسخ الرابط',noFb:'لا توجد ملاحظات بعد.',markRead:'تعليم الكل كمقروء',newTag:'جديد',
  histT:'سجل النشاط',histD:'كل تغيير تم في اللوحة: من، وماذا، ومتى.',cTime:'الوقت',cWho:'العضو',cWhat:'الإجراء',cDetail:'التفاصيل',noLogs:'لا يوجد نشاط بعد.',
- a_login:'تسجيل دخول',a_logout:'تسجيل خروج',a_setup:'إنشاء اللوحة',a_code_add:'إضافة كود',a_code_edit:'تعديل كود',a_code_delete:'حذف كود',a_device_add:'إضافة جهاز',a_device_edit:'تعديل جهاز',a_device_delete:'حذف جهاز',a_device_block:'حظر جهاز',a_device_unblock:'إلغاء حظر جهاز',a_device_signout:'تسجيل خروج جهاز',
+ a_login:'تسجيل دخول',a_logout:'تسجيل خروج',a_setup:'إنشاء اللوحة',a_code_add:'إضافة كود',a_code_edit:'تعديل كود',a_code_delete:'حذف كود',a_cust_active:'فعّل كود زبون',a_cust_blocked:'حظر كود زبون',a_cust_delete:'حذف كود زبون',a_device_add:'إضافة جهاز',a_device_edit:'تعديل جهاز',a_device_delete:'حذف جهاز',a_device_block:'حظر جهاز',a_device_unblock:'إلغاء حظر جهاز',a_device_signout:'تسجيل خروج جهاز',
  a_settings:'تغيير الإعدادات',a_staff_add:'إضافة عضو',a_staff_edit:'تعديل عضو',a_staff_delete:'حذف عضو',a_account:'تحديث حسابه',a_notify:'إرسال إشعار',a_notify_delete:'حذف إشعار',a_feedback_delete:'حذف ملاحظة',a_feedback_reply:'رد على ملاحظة',clearAll:'حذف الكل',byCode:'ينتهي مع كود القائمة',yourReply:'ردك',reply:'الرد على العميل',editReply:'إرسال رد آخر',replyPh:'اكتب رداً — يراه العميل في إشعارات التطبيق',replySent:'تم إرسال الرد — يراه العميل في التطبيق',chSkipped:'تم الحفظ — تم تخطي {n} قناة بدون رابط بث صالح',a_signout_all_devices:'تسجيل خروج كل الأجهزة',a_signout_all_staff:'تسجيل خروج كل الفريق',
  accT:'حسابي',accD:'بيانات دخولك.',curPw:'كلمة المرور الحالية (مطلوبة للحفظ)',newPw:'كلمة المرور الجديدة (اتركها فارغة للإبقاء)',
  never:'أبداً',justNow:'الآن',mAgo:'منذ {n} دقيقة',hAgo:'منذ {n} ساعة',dAgo:'منذ {n} يوم',unlimited:'غير محدود',on:'مفعّل',
@@ -574,11 +574,11 @@ async function boot(){
 async function refreshCounts(){const s=await api('stats').catch(()=>null);if(!s)return;counts={expiring:s.expiring,feedback:s.feedback,reports:s.reports};drawBar()}
 
 /* ================= shell ================= */
-const NAV=[['dash','dash'],['add','addc'],['acts','list'],['codes','grid'],['staff','users'],['settings','gear']];
+const NAV=[['dash','dash'],['add','addc'],['acts','list'],['codes','grid'],['cust','globe'],['staff','users'],['settings','gear']];
 const QUICK=[['expiring','hour','expiring'],['notify','bell'],['feedback','bug','feedback'],['history','hist']];
-const VIEWS=['dash','add','staff','acts','codes','settings','expiring','notify','feedback','reports','history','account'];
+const VIEWS=['dash','add','staff','acts','codes','cust','settings','expiring','notify','feedback','reports','history','account'];
 let view='dash',devFilter=null;
-const hidden=k=>role()==='reseller'&&['settings','notify','feedback','reports','history'].includes(k);
+const hidden=k=>role()==='reseller'&&['cust','settings','notify','feedback','reports','history'].includes(k);
 const badge=k=>{const n=counts[k]||0;return n?`<span class="badge ${k==='feedback'||k==='reports'?'bad':''}">${n>99?'99+':n}</span>`:''};
 function drawBar(){
  $('tabs').innerHTML=NAV.filter(([k])=>!hidden(k)).map(([k,i])=>`<button class="${k===view?'on':''}" onclick="go('${k}')" title="${t(k)}">${ic(i)}<span>${t(k)}</span></button>`).join('');
@@ -603,7 +603,7 @@ window.go=(v,keep)=>{
  history.replaceState(null,'','#'+view);closeDrawer();closeModal();drawBar();
  $('robanner').innerHTML=ro()?`<div class="ro"><div class="ri">${ic('eye')}</div><div><b>${t('roT')}</b><span class="tagc">${t('roTag')}</span><p>${t('roD')}</p></div></div>`
   :role()==='reseller'?`<div class="ro"><div class="ri">${ic('user')}</div><div><b>${t('resT')}</b><p>${t('resD')}</p></div></div>`:'';
- ({dash:renderDash,add:renderAdd,staff:renderStaff,acts:renderActs,codes:renderCodes,settings:renderSettings,expiring:renderExpiring,notify:renderNotify,feedback:renderFeedback,reports:renderReports,history:renderHistory,account:renderAccount})[view]();
+ ({dash:renderDash,add:renderAdd,staff:renderStaff,acts:renderActs,codes:renderCodes,cust:renderCust,settings:renderSettings,expiring:renderExpiring,notify:renderNotify,feedback:renderFeedback,reports:renderReports,history:renderHistory,account:renderAccount})[view]();
  if(!keep)window.scrollTo(0,0);
 };
 const intro=(icon,h,p,extra='')=>`<section class="intro"><div class="tx"><span class="eyebrow">${t('cc')}</span><h2>${ic(icon)}${h}</h2><p>${p}</p></div>${extra}</section>`;
@@ -752,6 +752,47 @@ window.editCode=id=>{const c=codesCache.find(x=>+x.id===+id);if(!c)return;
   orig_exp:c.expires_at||null,dur:'keep',date:dateVal(c.expires_at)};drawCodeForm();$('cform').scrollIntoView({behavior:'smooth'})};
 window.quickCode=async(id,status)=>{const c=codesCache.find(x=>+x.id===+id);if(!c)return;await api('code_save',{...c,status}).catch(()=>{});loadCodes()};
 window.delCode=async id=>{await api('code_delete',{id}).catch(()=>{});toast(t('deleted'));if(cf&&+cf.id===+id)cf=null;renderCodes()};
+
+/* ================= customer codes (made by customers on /my) ================= */
+let custSet=null,custItems=[];
+const custUrl=()=>new URL('../my/',location.href).href;
+async function renderCust(){
+ $('view').innerHTML=intro('globe',t('custT'),t('custD'),`<div class="row" style="flex-wrap:wrap"><button class="btn gold" onclick="copyText(custUrl())">${ic('copy')}${t('copyLink')}</button><a class="btn" href="${custUrl()}" target="_blank" rel="noopener">${ic('globe')}${t('openPage')}</a></div>`)+'<div id="custBody"><div class="card"><div class="empty">…</div></div></div>';
+ const [st,l]=await Promise.all([api('settings').catch(()=>null),api('cust_codes').catch(()=>null)]);if(view!=='cust')return;
+ if(st){custSet=st.settings;setCache=st.settings;setX=st}if(l){custItems=numify(l.items);window.custStats=l.stats}drawCust();
+}
+window.custToggle=async k=>{if(!can('settings'))return;const v=custSet[k]==='1'?'0':'1';custSet[k]=v;drawCust();
+ try{await api('settings_save',{settings:{[k]:v}});toast(t('saved'))}catch{custSet[k]=v==='1'?'0':'1';drawCust()}};
+window.custSave=async()=>{const o={cust_devices:$('cuDev').value,cust_per_day:$('cuDay').value};try{await api('settings_save',{settings:o});toast(t('saved'));renderCust()}catch{}};
+window.custQ=async()=>{const l=await api('cust_codes',null,'&q='+encodeURIComponent($('cuq').value||'')).catch(()=>null);if(l){custItems=numify(l.items);drawCustList()}};
+window.custStatus=async(id,st)=>{await api('cust_status',{id,status:st}).catch(()=>{});renderCust()};
+window.custDel=async id=>{await api('cust_delete',{id}).catch(()=>{});toast(t('deleted'));renderCust()};
+function drawCust(){
+ const el=$('custBody');if(!el||!custSet)return;const on=custSet.cust_on==='1',s=window.custStats||{},w=can('settings'),c=on?'var(--ok)':'var(--bad)';
+ const st=(v,k,i,cl)=>`<div class="stat" style="--c:${cl}"><span class="si">${ic(i)}</span><span>${t(k)}</span><b>${nf(v||0)}</b></div>`;
+ el.innerHTML=`<button type="button" class="card" style="width:100%;text-align:start;margin-bottom:16px;border-color:color-mix(in srgb,${c} 45%,var(--line));cursor:pointer" onclick="custToggle('cust_on')" ${w?'':'disabled'}><div class="in" style="display:flex;align-items:center;gap:18px;padding:20px 22px">
+   <span style="flex:none;width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:color-mix(in srgb,${c} 16%,transparent);color:${c}">${ic(on?'check':'ban')}</span>
+   <span style="flex:1"><b style="font-size:19px;display:block">${t(on?'custOnT':'custOffT')}</b><small style="color:var(--muted);font-size:13.5px">${t(on?'custOnD':'custOffD')}</small></span>
+   <span class="sw ${on?'on':''}" style="transform:scale(1.5);margin-inline-end:14px;flex:none"></span></div></button>
+  <div class="stats">${st(s.total,'cTotal','grid','var(--acc)')}${st(s.week,'cWeek','phone','#5fdc8f')}${st(s.today,'cToday','plus','#6cb8ff')}${s.pending?st(s.pending,'cPending','hour','var(--warn)'):st(s.blocked,'cBlocked','ban','var(--bad)')}</div>
+  <div class="split"><div class="card compact"><h3>${ic('gear')}${t('custOpts')}</h3><div class="in" style="display:flex;flex-direction:column;gap:10px">
+   ${tog(custSet.cust_login==='1',"custToggle('cust_login')",t('custLogin'),t('custLoginD'),w?'':'disabled')}
+   ${tog(custSet.cust_paid==='1',"custToggle('cust_paid')",t('custPaid'),t('custPaidD'),w?'':'disabled')}
+   <div class="fgrid"><div><label class="l" for="cuDev">${t('custDev')}</label><input class="field" id="cuDev" type="number" min="1" max="20" value="${esc(custSet.cust_devices||'2')}" ${w?'':'disabled'}></div>
+   <div><label class="l" for="cuDay">${t('custDay')}</label><input class="field" id="cuDay" type="number" min="1" max="20" value="${esc(custSet.cust_per_day||'3')}" ${w?'':'disabled'}></div></div>
+   ${w?`<button class="btn gold wide" onclick="custSave()">${ic('save')}${t('save')}</button>`:''}</div></div>
+  <div class="card"><h3>${ic('lock')}${t('custList')}<span class="sp"></span><small>${nf(custItems.length)}</small></h3><div class="lhead"><input class="field" id="cuq" placeholder="${t('custQ')}" oninput="custQ()"></div><div class="items mini" id="culist"></div></div></div>`;
+ drawCustList();
+}
+function drawCustList(){
+ const el=$('culist');if(!el)return;const w=can('codes')&&!ro(),on=custSet&&custSet.cust_on==='1';
+ const ib=(i,lab,fn,cls='')=>`<button class="btn sm icon ${cls}" onclick="${fn}" title="${lab}" aria-label="${lab}">${ic(i)}</button>`;
+ el.innerHTML=custItems.length?custItems.map(c=>{const bl=c.status==='blocked',pe=c.status==='pending',col=bl?'var(--bad)':pe||!on?'var(--warn)':'var(--ok)';return `<div class="it">
+  <div class="top"><div style="flex:1;min-width:0"><div class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name||'—')} <span class="chip ${c.source==='xtream'?'info':''}" style="margin-inline-start:6px">${c.source==='xtream'?'Xtream':'M3U'}</span></div><div class="big">${esc(c.code)}</div></div><span class="dot" style="color:${col}"></span></div>
+  <div class="chips"><span class="chip">${ic('globe')}${esc(c.host||'—')}</span><span class="chip">${ic('phone')}${t('devs',{u:c.used,m:c.max_devices})}</span><span class="chip">${ic('hist')}${c.last_seen?fmtDate(c.last_seen):t('never')}</span>${bl?`<span class="chip bad">${t('blocked')}</span>`:pe?`<span class="chip warn">${t('pendingC')}</span>`:!on?`<span class="chip warn">${t('custOff')}</span>`:''}</div>
+  <div class="acts">${ro()?'':ib('copy',t('copy'),`copyText('${jsq(c.code)}')`)}${ib('phone',t('devicesOf'),`devFilter={code_id:${c.id},code:'${jsq(c.code)}'};go('acts')`)}
+   ${w?(pe?`<button class="btn sm gold" onclick="custStatus(${c.id},'active')">${ic('check')}${t('activate')}</button>`:ib(bl?'check':'ban',t(bl?'unblock':'block'),`custStatus(${c.id},'${bl?'active':'blocked'}')`))+`<button class="btn sm icon bad" onclick="twoTap(this,()=>custDel(${c.id}))" title="${t('del')}" aria-label="${t('del')}">${ic('trash')}</button>`:''}</div></div>`}).join(''):`<div class="empty">${t('noCust')}</div>`;
+}
 
 /* ================= add / edit device ================= */
 let df=null;

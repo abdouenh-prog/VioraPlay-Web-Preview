@@ -24,6 +24,7 @@ try {
     $c = q('SELECT * FROM codes WHERE code=?', [$code])->fetch();
     if (!$c) { $pdo->rollBack(); fail('invalid_code'); }
     if ($c['status'] === 'blocked') { $pdo->rollBack(); fail('code_blocked'); }
+    if (($c['origin'] ?? '') === 'customer' && ($e = customer_code_error($c)) !== '') { $pdo->rollBack(); fail($e, 403); }
     if ($c['expires_at'] && $c['expires_at'] < time()) { $pdo->rollBack(); fail('code_expired'); }
     if ($c['type'] === 'device' && strcasecmp((string)$c['device_id'], $devId) !== 0) { $pdo->rollBack(); fail('wrong_device'); }
     $already = $device && (int)$device['code_id'] === (int)$c['id'];

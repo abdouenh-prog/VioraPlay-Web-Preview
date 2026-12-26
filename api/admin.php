@@ -113,7 +113,7 @@ case 'stats':
   $series = [];
   for ($i = 0; $i < 14; $i++) { $k = date('Y-m-d', $from + $i * 86400); $series[] = ['d' => $k, 'n' => $days[$k] ?? 0]; }
   $out = ['ok' => true,
-    'codes' => $cnt("SELECT COUNT(*) FROM codes c WHERE 1$oc"),
+    'codes' => $cnt("SELECT COUNT(*) FROM codes c WHERE c.origin!='customer'$oc"),
     'devices' => $cnt("SELECT COUNT(*) FROM devices d WHERE 1$od"),
     'active' => $cnt("SELECT COUNT(*) FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE d.status='active' AND ($E IS NULL OR $E>CAST(? AS INTEGER))$od", [$now]),
     'expired' => $cnt("SELECT COUNT(*) FROM devices d LEFT JOIN codes c ON c.id=d.code_id WHERE (d.status='expired' OR (d.status!='blocked' AND $E IS NOT NULL AND $E<=CAST(? AS INTEGER)))$od", [$now]),
@@ -133,7 +133,7 @@ case 'stats':
 /* ---------- playlist codes ---------- */
 case 'codes':
   $like = '%' . ($_GET['q'] ?? '') . '%';
-  $rows = ints(q("SELECT c.*, (SELECT COUNT(*) FROM devices d WHERE d.code_id=c.id AND d.status!='blocked') AS used FROM codes c WHERE (c.name LIKE ? OR c.code LIKE ? OR IFNULL(c.device_id,'') LIKE ?)" . own('c') . " ORDER BY c.id DESC LIMIT 500", [$like, $like, $like])->fetchAll());
+  $rows = ints(q("SELECT c.*, (SELECT COUNT(*) FROM devices d WHERE d.code_id=c.id AND d.status!='blocked') AS used FROM codes c WHERE c.origin!='customer' AND (c.name LIKE ? OR c.code LIKE ? OR IFNULL(c.device_id,'') LIKE ?)" . own('c') . " ORDER BY c.id DESC LIMIT 500", [$like, $like, $like])->fetchAll());
   if ($guest) foreach ($rows as &$r) { foreach (['code', 'device_id', 'm3u_url', 'xt_server', 'xt_user', 'xt_pass'] as $k) $r[$k] = mask($r[$k]); }
   json_out(['ok' => true, 'items' => $rows]);
 
@@ -148,6 +148,7 @@ case 'code_gen':
 case 'code_save':
   need('codes');
   $id = (int)($b['id'] ?? 0); own_check('codes', $id);
+  if ($id && q("SELECT origin FROM codes WHERE id=?", [$id])->fetchColumn() === 'customer') fail('customer_code');
   $code = preg_replace('/\D/', '', $str('code', 6));
   $type = ($b['type'] ?? '') === 'device' ? 'device' : 'general';
   $source = ($b['source'] ?? '') === 'xtream' ? 'xtream' : 'm3u';
@@ -165,6 +166,34 @@ case 'code_save':
   else { q('INSERT INTO codes(name,code,type,max_devices,device_id,source,m3u_url,xt_server,xt_user,xt_pass,expires_at,status,block_vpn,note,ad_free,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', array_merge($v, [time(), $admin])); $id = (int)db()->lastInsertId(); }
   $log(!empty($b['id']) ? 'code_edit' : 'code_add', $code . ($v[0] !== '' ? ' · ' . $v[0] : ''));
   json_out(['ok' => true, 'id' => $id]);
+
+/* ---------- customer codes (made by customers on /my, with their own playlist) ---------- */
+case 'cust_codes':
+  need('codes'); if ($reseller) fail('forbidden', 403);
+  $like = '%' . ($_GET['q'] ?? '') . '%'; $now = time(); $day = strtotime('today');
+  $rows = ints(q("SELECT c.id,c.name,c.code,c.source,c.m3u_url,c.xt_server,c.max_devices,c.status,c.created_at,
+      (SELECT COUNT(*) FROM devices d WHERE d.code_id=c.id AND d.status!='blocked') AS used,
+      (SELECT MAX(d.last_seen) FROM devices d WHERE d.code_id=c.id) AS last_seen
+    FROM codes c WHERE c.origin='customer' AND (c.name LIKE ? OR c.code LIKE ? OR IFNULL(c.m3u_url,'') LIKE ? OR IFNULL(c.xt_server,'') LIKE ?) ORDER BY c.id DESC LIMIT 500", [$like, $like, $like, $like])->fetchAll());
+  // the customer's link stays private: only its server name is shown
+  foreach ($rows as &$r) { $r['host'] = (string)parse_url((string)($r['source'] === 'xtream' ? $r['xt_server'] : $r['m3u_url']), PHP_URL_HOST) . (($p = parse_url((string)($r['source'] === 'xtream' ? $r['xt_server'] : $r['m3u_url']), PHP_URL_PORT)) ? ':' . $p : ''); unset($r['m3u_url'], $r['xt_server']); if ($guest) $r['code'] = mask($r['code']); }
+  unset($r);
+  $c = function ($w, $p = []) { return (int)q("SELECT COUNT(*) FROM codes c WHERE c.origin='customer' AND $w", $p)->fetchColumn(); };
+  json_out(['ok' => true, 'items' => $rows, 'stats' => ['total' => $c('1'), 'week' => (int)q("SELECT COUNT(DISTINCT c.id) FROM codes c JOIN devices d ON d.code_id=c.id WHERE c.origin='customer' AND d.last_seen>?", [$now - 7 * 86400])->fetchColumn(),
+    'today' => $c('c.created_at>=?', [$day]), 'blocked' => $c("c.status='blocked'"), 'pending' => $c("c.status='pending'")]]);
+
+case 'cust_status':
+  need('codes'); if ($reseller) fail('forbidden', 403);
+  $id = (int)($b['id'] ?? 0); $st = (string)($b['status'] ?? '');
+  if (!in_array($st, ['active', 'blocked'], true)) fail('bad_status');
+  $c = q("SELECT code FROM codes WHERE id=? AND origin='customer'", [$id])->fetchColumn(); if ($c === false) fail('not_found', 404);
+  q('UPDATE codes SET status=? WHERE id=?', [$st, $id]); $log('cust_' . $st, (string)$c); json_out(['ok' => true]);
+
+case 'cust_delete':
+  need('codes'); if ($reseller) fail('forbidden', 403);
+  $id = (int)($b['id'] ?? 0);
+  $c = q("SELECT code FROM codes WHERE id=? AND origin='customer'", [$id])->fetchColumn(); if ($c === false) fail('not_found', 404);
+  q('DELETE FROM devices WHERE code_id=?', [$id]); q('DELETE FROM codes WHERE id=?', [$id]); $log('cust_delete', (string)$c); json_out(['ok' => true]);
 
 case 'code_delete':
   need('codes'); $id = (int)($b['id'] ?? 0); own_check('codes', $id);
@@ -351,8 +380,9 @@ case 'settings_save':
       if ($k === 'renew_link' && $v !== '' && !preg_match('/^\+?[\d\s()-]{6,20}$/', $v) && !$url_ok($v)) fail('bad_url');
       if ($k === 'renew_days') $v = (string)max(1, min(60, (int)$v));
       if ($k === 'apk_notes') $v = mb_substr($v, 0, 500);
-      if (in_array($k, ['allow_device_activation', 'show_demo', 'show_own', 'show_xtream', 'show_code', 'stream_relay', 'vpn_check', 'vpn_all', 'renew_on'], true)) $v = $v === '1' ? '1' : '0';
+      if (in_array($k, ['allow_device_activation', 'show_demo', 'show_own', 'show_xtream', 'cust_on', 'cust_login', 'cust_paid', 'show_code', 'stream_relay', 'vpn_check', 'vpn_all', 'renew_on'], true)) $v = $v === '1' ? '1' : '0';
       if (in_array($k, ['trial_days', 'act_limit', 'online_window'], true)) $v = (string)max(1, min(100000, (int)$v));
+      if (in_array($k, ['cust_devices', 'cust_per_day'], true)) $v = (string)max(1, min(20, (int)$v));
       if ($k === 'privacy_mode') $v = $v === 'url' ? 'url' : 'text';
       if ($k === 'season_theme' && !in_array($v, ['none', 'ramadan', 'newyear'], true)) $v = 'none';
       if (in_array($k, ['season_from', 'season_to'], true) && $v !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) fail('bad_date');

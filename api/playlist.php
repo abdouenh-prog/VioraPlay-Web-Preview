@@ -28,26 +28,16 @@ $meta = $key . '.len';
 if (!is_file($key) || filemtime($key) < time() - 600 || !is_file($meta)) {
   $raw = tempnam($dir, 'r');
   $fh = fopen($raw, 'wb');
-  $ch = curl_init($url);
-  curl_setopt_array($ch, [
-    CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 5, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => 240,
-    CURLOPT_USERAGENT => IPTV_UA, CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-    CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_ENCODING => '', CURLOPT_FILE => $fh,
-  ]);
-  $okc = curl_exec($ch);
-  $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-  curl_close($ch);
+  [$okc, $status] = fetch_url($url, [CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => 240], $fh, is_customer_code($code));
   fclose($fh);
   $head = (string)@file_get_contents($raw, false, null, 0, 4096);
   if (!$okc || $status >= 400 || filesize($raw) < 8 || (stripos($head, '#EXTM3U') === false && stripos($head, '#EXTINF') === false)) {
     // the M3U download refused: try the Xtream API, then let the app download it from the phone
     $alt = ''; $xp = xt_parts($url);
-    if ($xp) $alt = xt_api_m3u($xp[0], $xp[1], $xp[2], function ($u) {
-      $c = curl_init($u);
-      curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 5, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => 180,
-        CURLOPT_USERAGENT => IPTV_UA, CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_ENCODING => '']);
-      $r = curl_exec($c); $st = (int)curl_getinfo($c, CURLINFO_RESPONSE_CODE); curl_close($c);
-      return $r !== false && $st < 400 ? (string)$r : '';
+    $guard = is_customer_code($code);
+    if ($xp) $alt = xt_api_m3u($xp[0], $xp[1], $xp[2], function ($u) use ($guard) {
+      [$okx, , $r] = fetch_url($u, [CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => 180], null, $guard);
+      return $okx ? $r : '';
     });
     if ($alt === '') {
       @unlink($raw);
