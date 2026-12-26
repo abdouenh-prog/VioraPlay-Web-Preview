@@ -2159,8 +2159,19 @@ function streamTries(url){
  }
  if(xtLive)out.push(m[1]+'.m3u8'+(m[2]||''));
  out.push(url);
- // A secure (https) page may not load http video: try the https address of the same server.
- return [...new Set(out.map(u=>pageHttps()&&/^http:/i.test(u)?u.replace(/^http:/i,'https:'):u))];
+ // A secure (https) page may not load http video, and most IPTV servers send no CORS headers:
+ // such streams pass through the site (api/stream.php). Last, the https address of the same server.
+ const res=[],relay=!!(CFG&&CFG.relay)&&!inApp,blocked=u=>pageHttps()&&/^http:/i.test(u);
+ out.forEach(u=>{if(!blocked(u))res.push(u)});
+ if(relay)out.forEach(u=>res.push('relay:'+u));
+ out.forEach(u=>{if(blocked(u))res.push(u.replace(/^http:/i,'https:'))});
+ return [...new Set(res)];
+}
+const relayCache=new Map();
+async function relaySign(u){
+ if(relayCache.has(u))return relayCache.get(u);
+ const r=await callApi('stream.php',{token:acct&&acct.token||'',device_id:deviceId(),url:u});
+ const v=r.j&&r.j.ok?r.j.u:'';if(v)relayCache.set(u,v);return v;
 }
 let mtsLoad=null;
 function needMpegts(){
@@ -2206,29 +2217,32 @@ async function resolveM3u(url){
 }
 async function tryStream(seq){
  if(seq!==pSeq)return;
- const url=pTry[pTryI];if(!url)return fail();
+ const me=pTryI;let url=pTry[pTryI];if(!url)return fail();
  clearTimeout(pTimer);if(hls){hls.destroy();hls=null}if(mts){try{mts.destroy()}catch{}mts=null}
  video.removeAttribute('src');
+ let orig=url;
+ if(url.startsWith('relay:')){orig=url.slice(6);url=await relaySign(orig);if(seq!==pSeq)return;if(!url)return nextTry(seq,me)}
  // give up on this way if nothing plays in 20 s
- pTimer=setTimeout(()=>{if(seq===pSeq&&video.readyState<2)nextTry(seq)},NATIVE&&pTryI<pTry.length-1?12000:20000);
- const isHls=/\.m3u8?(\?|$)/i.test(url),isTs=/\.ts(\?|$)/i.test(url);
+ pTimer=setTimeout(()=>{if(seq===pSeq&&video.readyState<2)nextTry(seq,me)},NATIVE&&pTryI<pTry.length-1?12000:20000);
+ const isHls=/\.m3u8?(\?|$)/i.test(orig),isTs=/\.ts(\?|$)/i.test(orig);
  const nativeHls=video.canPlayType('application/vnd.apple.mpegurl');
  const go=()=>video.play().catch(e=>{if(seq===pSeq&&!errored&&e&&e.name==='NotAllowedError')msg(t('tapPlay'))});
  if(!NATIVE&&isHls&&window.Hls&&Hls.isSupported()&&(S.player==='hls'||!nativeHls)){
   hls=new Hls({enableWorker:true,lowLatencyMode:false,manifestLoadingMaxRetry:1,levelLoadingMaxRetry:2});hls.loadSource(url);hls.attachMedia(video);
   hls.on(Hls.Events.MANIFEST_PARSED,go);
-  hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal&&seq===pSeq)nextTry(seq)});
+  hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal&&seq===pSeq)nextTry(seq,me)});
   return;
  }
  if(!NATIVE&&isTs&&!video.canPlayType('video/mp2t')&&S.player!=='native'&&await needMpegts()&&seq===pSeq&&mpegts.isSupported()){
   mts=mpegts.createPlayer({type:'mpegts',isLive:pItem&&pItem.type==='live',url},{enableWorker:true,liveBufferLatencyChasing:true,lazyLoad:false});
   mts.attachMediaElement(video);mts.load();go();
-  mts.on(mpegts.Events.ERROR,()=>{if(seq===pSeq)nextTry(seq)});
+  mts.on(mpegts.Events.ERROR,()=>{if(seq===pSeq)nextTry(seq,me)});
   return;
  }
  video.src=url;go();
 }
-function nextTry(seq){if(seq!==pSeq)return;pTryI++;if(pTryI<pTry.length){msg(t('loading'));tryStream(seq)}else fail()}
+function nextTry(seq,me){if(seq!==pSeq||(me!=null&&me!==pTryI))return; // me: the try that failed (an error can come twice)
+ pTryI++;if(pTryI<pTry.length){msg(t('loading'));tryStream(seq)}else fail()}
 function fail(){
  clearTimeout(pTimer);errored=true;pbox.classList.remove('isplay');
   msg(t('streamErr'),'',1);showCtl();
