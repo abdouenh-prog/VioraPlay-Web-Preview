@@ -1988,7 +1988,7 @@ function renderSettings(){
   ${acct&&acct.own?it("toast(acct.own.replace(/(password=)[^&]*/i,'$1••••'))",'link','#c6f25b',t('myLink'),(()=>{try{return new URL(acct.own).hostname}catch{return ''}})()):''}
   ${it("hist=[];prog={};store.set('history',[]);store.set('prog',{});toast(t('histCleared'));renderSettings()",'trash','#8ea4a7',t('clearHist'),'')}</div>
  <div class="sgl">${t('aboutG')}</div><div class="sgrp">
-  <button class="sit" onclick="copyDev()"><span class="si" style="background:color-mix(in srgb,#8fc4ff 18%,transparent);color:#8fc4ff">${ic('phone')}</span><span class="sl">${t('thisDev')}<small style="letter-spacing:1px">${esc(deviceId())}</small></span><span class="sv">${esc(devModel||'')}${ic('copy')}</span></button>
+  <button class="sit" onclick="copyDev()"><span class="si" style="background:color-mix(in srgb,#8fc4ff 18%,transparent);color:#8fc4ff">${ic('phone')}</span><span class="sl">${t('thisDev')}<small style="letter-spacing:1px;white-space:nowrap;color:var(--ink);font-weight:700;display:flex;align-items:center;gap:8px">${esc(deviceId())}<span style="color:var(--acc);display:inline-flex">${ic('copy')}</span></small>${devModel?`<small style="opacity:.7">${esc(devModel)}</small>`:''}</span></button>
   ${CFG&&CFG.support?it('openLink(CFG.support)','headset','#5fdc8f',t('helpC'),''):it("info('contact','contactT')",'headset','#5fdc8f',t('helpC'),'')}
   ${it('openFeedback()','msg','#b9a2ff',t('feedback'),'')}
   ${CFG&&CFG.purchase_url?it('openLink(CFG.purchase_url)','cart','#f2c14e',t('buy'),''):''}
