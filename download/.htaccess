@@ -1,0 +1,8 @@
+# Android phones install the file only when it is sent as an Android app
+AddType application/vnd.android.package-archive .apk
+<IfModule mod_headers.c>
+  <FilesMatch "\.apk$">
+    Header set Content-Disposition "attachment; filename=VioraPlayer.apk"
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
