@@ -7,7 +7,7 @@ cors();
 $key = (string)cfg()['tmdb_key'];
 if ($key === '') fail('tmdb_off', 404);
 $type = ($_GET['type'] ?? '') === 'tv' ? 'tv' : 'movie';
-$lang = ($_GET['lang'] ?? '') === 'ar' ? 'ar' : 'en-US';
+$lang = ['ar' => 'ar', 'fr' => 'fr-FR'][$_GET['lang'] ?? ''] ?? 'en-US';
 $get = function (string $path, array $qs) use ($key) {
   $headers = ['Accept: application/json'];
   if (strlen($key) > 40) $headers[] = 'Authorization: Bearer ' . $key; else $qs['api_key'] = $key;
