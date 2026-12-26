@@ -849,7 +849,7 @@ html.nfs .pbox,.pbox:fullscreen{container-type:inline-size}
    <div id="psub" class="psub"></div>
    <div id="pctl" class="pctl">
     <div class="ptop"><button class="pg" onclick="back()" aria-label="Back"><span class="flip" data-ic="back"></span></button><button class="pg ptxt zaponly" onclick="openChList()"><span data-ic="list"></span><span data-i="channels">Channels</span></button><span class="sp"></span>
-     <div class="pgrp"><button class="pb" id="pFav" onclick="toggleFav(favId(pItem))" aria-label="Favourite" data-ic="heart"></button><button class="pb hidden" id="pTracks" onclick="openTracks()" aria-label="Audio and subtitles" data-ic="cc"></button><button class="pb" id="pAsp" onclick="cycleAspect()" aria-label="Aspect ratio" data-ic="aspect"></button><button class="pb" onclick="openPInfo()" aria-label="Info" data-ic="info"></button><button class="pb" onclick="openReport()" aria-label="Report a problem" data-ic="flag"></button><button class="pb" onclick="pip()" aria-label="Picture in picture" data-ic="pip"></button><button class="pb webonly" onclick="fullscreen()" aria-label="Fullscreen" data-ic="full"></button><span class="pclk" id="pClk"></span></div></div>
+     <div class="pgrp"><button class="pb" id="pFav" onclick="toggleFav(favId(pItem))" aria-label="Favourite" data-ic="heart"></button><button class="pb hidden" id="pTracks" onclick="openTracks()" aria-label="Audio and subtitles" data-ic="cc"></button><button class="pb" id="pAsp" onclick="cycleAspect()" aria-label="Aspect ratio" data-ic="aspect"></button><button class="pb" onclick="openPInfo()" aria-label="Info" data-ic="info"></button><button class="pb" onclick="pip()" aria-label="Picture in picture" data-ic="pip"></button><button class="pb webonly" onclick="fullscreen()" aria-label="Fullscreen" data-ic="full"></button><span class="pclk" id="pClk"></span></div></div>
     <div class="pmid"><div class="pnb zaponly"><button class="pzc" onclick="zap(-1)" aria-label="Previous"><span class="flip" data-ic="back"></span></button><b data-i="prevCh">Previous</b><small id="pPrevN"></small></div><button class="pb vodonly" onclick="skip(-10)" aria-label="Back 10 seconds" data-icf="rw"></button><button class="pb big" id="pPlay" onclick="togglePlay()" aria-label="Play or pause" data-icf="play"></button><button class="pb vodonly" onclick="skip(10)" aria-label="Forward 10 seconds" data-icf="ff"></button><div class="pnb zaponly"><button class="pzc" onclick="zap(1)" aria-label="Next"><span class="flip" data-ic="chev"></span></button><b data-i="nextCh">Next</b><small id="pNextN"></small></div></div>
     <div class="pbot">
      <div class="pinf2"><span class="plogo" id="pLogo"></span><div class="pix"><div class="pl1"><span class="livebadge"><i></i><span data-i="liveBadge">LIVE</span></span><span id="pSub"></span></div><div class="pt" id="pTitle"></div><div class="pnow" id="pNow"></div></div><div class="pnx" id="pNx"></div></div>
@@ -1166,8 +1166,7 @@ function cachedRemote(){return remote&&remote.length?remote:null}
 function loadLive(){
  catalog={};if(isDemo())buildVod();
  const base=remote&&remote.length?remote:cachedRemote()||(isDemo()?DEMO_LIVE.map(([n,g,u])=>({name:n,group:g,url:u})):[]);
- const lf=(CFG&&CFG.local_for)||{demo:true,code:true},locOn=!(acct&&acct.own)&&(isDemo()?lf.demo!==false:lf.code!==false); // a customer's own link: only their list
- const loc=locOn?((CFG&&CFG.local_channels)||[]):[],img=u=>/^https?:\/\//i.test(u||'')?u:'';picks=[];
+ const loc=[],img=u=>/^https?:\/\//i.test(u||'')?u:'';picks=[];
  /* local movies and series from the panel: added to the catalog with their story, episodes and category */
  for(const c of loc){
   if(c.type==='movie'&&c.url){const id='lm-'+hash(c.url).toString(36);catalog[id]={id,type:'movie',en:c.name,genre:c.group||appName(),year:c.year||'',poster:img(c.logo),url:c.url,de:c.plot||'',da:c.plot||'',local:1,web:c.web?1:0};if(c.home)picks.push(id)}
@@ -1309,7 +1308,7 @@ function startOwn(){
  ownTab(store.get('ownMode','m3u'));showPane('ownPane');
 }
 function ownBack(){showPane('actPane')}
-function ownTab(m){ownMode=m;$('otM').classList.toggle('on',m==='m3u');$('otX').classList.toggle('on',m==='xt');$('oM3u').classList.toggle('hidden',m!=='m3u');$('oXt').classList.toggle('hidden',m!=='xt')}
+function ownTab(m){const c=CFG||{},okM=c.show_own===true,okX=c.show_xtream===true;if(m==='xt'&&!okX&&okM)m='m3u';if(m==='m3u'&&!okM&&okX)m='xt';document.querySelector('.otabs').classList.toggle('hidden',!(okM&&okX));ownMode=m;{const h=document.querySelector('#ownPane [data-i="ownT2"],#ownPane [data-i="tabXt"].lh2');if(h){h.dataset.i=m==='xt'?'tabXt':'ownT2';h.textContent=t(h.dataset.i)}}$('otM').classList.toggle('on',m==='m3u');$('otX').classList.toggle('on',m==='xt');$('oM3u').classList.toggle('hidden',m!=='m3u');$('oXt').classList.toggle('hidden',m!=='xt')}
 async function pasteOwn(){try{const x=await navigator.clipboard.readText();if(x){$('ownUrl').value=x.trim();return}}catch{}$('ownUrl').focus();toast(t('paste')+' ⌘V / Ctrl+V')}
 function ownUrlNow(){
  if(ownMode!=='xt')return $('ownUrl').value;
@@ -2147,7 +2146,7 @@ let aspI=0;const ASP=[['contain','aspFit'],['cover','aspFill'],['fill','aspStret
 function cycleAspect(){aspI=(aspI+1)%ASP.length;video.style.objectFit=ASP[aspI][0];toast(t('aspectT',{m:t(ASP[aspI][1])}));showCtl()}
 function msg(head,sub,withRetry){
  const m=$('pmsg');pbox.classList.toggle('msg',!!head);if(!head){m.classList.add('hidden');return}
- m.classList.remove('hidden');m.innerHTML=`<div><b>${esc(head)}</b><span class="meta">${esc(sub||'')}</span>${withRetry?`<br><button class="btn gold rt" onclick="retry()">${ic('refresh')}${t('retry')}</button><button class="btn rt" onclick="openReport()" aria-label="${esc(t('report'))}">${ic('flag')}</button>`:''}</div>`;
+ m.classList.remove('hidden');m.innerHTML=`<div><b>${esc(head)}</b><span class="meta">${esc(sub||'')}</span>${withRetry?`<br><button class="btn gold rt" onclick="retry()">${ic('refresh')}${t('retry')}</button>`:''}</div>`;
 }
 function stopVideo(){if($('pweb'))stopEmbed();clearTimeout(pTimer);if(hls){hls.destroy();hls=null}if(mts){try{mts.destroy()}catch{}mts=null}video.pause();video.removeAttribute('src');video.load();clearTimeout(hideT)}
 /* The ways to try one stream, best first. IPTV panels give live channels as MPEG-TS (.ts), which browsers
@@ -2477,8 +2476,8 @@ function paintBrand(){
 function paintLogin(){
  const c=CFG||{};
  $('byDevBtn').classList.toggle('hidden',c.allow_device_activation===false);
- const code=c.show_code!==false,own=c.show_own===true,demo=false; // no demo: a code or the customer's own link
- $('codeWrap').classList.toggle('hidden',!code);$('ownBtn').classList.toggle('hidden',!own);
+ const code=c.show_code!==false,own=c.show_own===true||c.show_xtream===true,demo=false; // no demo: a code or the customer's own link
+ $('codeWrap').classList.toggle('hidden',!code);$('ownBtn').classList.toggle('hidden',!own);{const sp=$('ownBtn').querySelector('[data-i]');sp.dataset.i=c.show_own===true?'ownBtn':'tabXt';sp.textContent=t(sp.dataset.i)}
  $('orSep').classList.toggle('hidden',!(own||demo||c.purchase_url));
  $('actH').textContent=t('actH');
  document.querySelector('#actPane [data-i="actTitle"]').textContent=t(code?'actTitle':'actTitleNo');
@@ -2503,7 +2502,7 @@ function applyConfig(c){
  const old=JSON.stringify(CFG&&CFG.local_channels||[]),oldAds=JSON.stringify(CFG&&CFG.ads||null),oldSl=JSON.stringify(CFG&&CFG.slider||null);
  const oldTh=themeNow();CFG=c;store.set('cfg',c);
  if(themeNow()!==oldTh){applyTheme();if(curScreen==='home'&&!$('app').classList.contains('hidden'))renderHome()}
- paintBrand();paintLogin();paintBell();setTimeout(checkUpdate,1500);
+ paintBrand();paintLogin();paintBell();
  if(JSON.stringify(c.local_channels||[])!==old&&!$('app').classList.contains('hidden'))loadLive();
  if(JSON.stringify(c.slider||null)!==oldSl&&curScreen==='home'&&!$('app').classList.contains('hidden'))renderHome();
  if(JSON.stringify(c.ads||null)!==oldAds&&!$('app').classList.contains('hidden'))Ads.start();

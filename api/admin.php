@@ -350,9 +350,8 @@ case 'settings_save':
       if (in_array($k, ['default_url', 'privacy_url', 'purchase_url'], true) && !$url_ok($v)) fail('bad_url');
       if ($k === 'renew_link' && $v !== '' && !preg_match('/^\+?[\d\s()-]{6,20}$/', $v) && !$url_ok($v)) fail('bad_url');
       if ($k === 'renew_days') $v = (string)max(1, min(60, (int)$v));
-      if ($k === 'apk_ver' && $v !== '' && !preg_match('/^\d{1,3}(\.\d{1,3}){0,3}$/', $v)) fail('bad_ver');
       if ($k === 'apk_notes') $v = mb_substr($v, 0, 500);
-      if (in_array($k, ['allow_device_activation', 'show_demo', 'show_own', 'show_code', 'stream_relay', 'local_in_demo', 'local_in_code', 'vpn_check', 'vpn_all', 'renew_on', 'apk_force'], true)) $v = $v === '1' ? '1' : '0';
+      if (in_array($k, ['allow_device_activation', 'show_demo', 'show_own', 'show_xtream', 'show_code', 'stream_relay', 'vpn_check', 'vpn_all', 'renew_on'], true)) $v = $v === '1' ? '1' : '0';
       if (in_array($k, ['trial_days', 'act_limit', 'online_window'], true)) $v = (string)max(1, min(100000, (int)$v));
       if ($k === 'privacy_mode') $v = $v === 'url' ? 'url' : 'text';
       if ($k === 'season_theme' && !in_array($v, ['none', 'ramadan', 'newyear'], true)) $v = 'none';
@@ -548,25 +547,6 @@ case 'report_delete':
   json_out(['ok' => true]);
 
 /* ---------- the Android app file ---------- */
-case 'apk_upload':
-  need('settings');
-  $ver = trim((string)($_GET['ver'] ?? ''));
-  if (!preg_match('/^\d{1,3}(\.\d{1,3}){0,3}$/', $ver)) fail('bad_ver');
-  $dir = dirname(apk_path()); if (!is_dir($dir)) @mkdir($dir, 0770, true);
-  $tmp = $dir . '/upload.tmp';
-  $in = fopen('php://input', 'rb'); $out = fopen($tmp, 'wb'); $n = 0;
-  while (!feof($in)) { $chunk = (string)fread($in, 1 << 16); $n += strlen($chunk); if ($n > 200 * 1048576) { fclose($out); @unlink($tmp); fail('too_big'); } fwrite($out, $chunk); }
-  fclose($in); fclose($out);
-  $head = (string)file_get_contents($tmp, false, null, 0, 4);
-  $tail = (string)file_get_contents($tmp, false, null, max(0, $n - 300000));
-  if ($n < 10000 || $head !== "PK\x03\x04" || strpos($tail, 'AndroidManifest.xml') === false) { @unlink($tmp); fail('bad_apk'); }
-  rename($tmp, apk_path());
-  setting_set('apk_ver', $ver); setting_set('apk_at', (string)time()); setting_set('apk_dl', '0');
-  $log('apk_upload', $ver);
-  json_out(['ok' => true, 'size' => $n]);
-
-case 'apk_delete':
-  need('settings'); @unlink(apk_path()); setting_set('apk_ver', ''); $log('apk_delete'); json_out(['ok' => true]);
 
 /* ---------- backups (super only) ---------- */
 case 'backup_now':

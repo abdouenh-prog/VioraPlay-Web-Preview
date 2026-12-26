@@ -77,15 +77,14 @@ function setting(string $k, string $d = ''): string { $r = q('SELECT v FROM sett
 function setting_set(string $k, string $v): void { q('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)', [$k, $v]); }
 
 /** Every panel setting with its default. JSON-valued keys are listed in JSON_SETTINGS. */
-const JSON_SETTINGS = ['ads', 'local_channels', 'slider', 'trial'];
+const JSON_SETTINGS = ['ads', 'slider', 'trial'];
 function defaults(): array {
   return [
     'app_name' => 'VioraPlay', 'app_version' => '3.0', 'support' => '', 'purchase_url' => '', 'announcement' => '',
     'privacy_mode' => 'text', 'privacy_text' => '', 'privacy_url' => '', 'about_text' => '', 'contact_text' => '',
-    'default_url' => '', 'allow_device_activation' => '1', 'show_demo' => '0', 'show_own' => '0', 'show_code' => '1', 'stream_relay' => '1', 'season_theme' => 'none', 'season_from' => '', 'season_to' => '', 'local_in_demo' => '1', 'local_in_code' => '1', 'trial_days' => '1',
+    'default_url' => '', 'allow_device_activation' => '1', 'show_demo' => '0', 'show_own' => '0', 'show_xtream' => '0', 'show_code' => '1', 'stream_relay' => '1', 'season_theme' => 'none', 'season_from' => '', 'season_to' => '', 'trial_days' => '1',
     'renew_on' => '0', 'renew_days' => '5', 'renew_link' => '',
     'vpn_check' => VPN_CHECK ? '1' : '0', 'vpn_all' => '0', 'act_limit' => (string)ACTIVATE_LIMIT, 'ip_block' => '', 'online_window' => '300',
-    'apk_ver' => '', 'apk_notes' => '', 'apk_force' => '0',
     'tmdb_key' => '', 'fcm_sa' => '',
     'ads' => [
       'enabled' => 0, 'audience' => 'all', 'banner' => 1, 'interstitial' => 1,
@@ -100,7 +99,6 @@ function defaults(): array {
       'first_delay' => 60, 'interval' => 10, 'max_count' => 3, 'period' => 60, 'duration' => 15, 'skip_after' => 5,
       'hours_from' => '', 'hours_to' => '',
     ],
-    'local_channels' => [],
     'trial' => ['enabled' => 0, 'mode' => 'api', 'api_url' => 'https://8k.online-cms.ru/api/api.php', 'api_key' => '', 'sub' => '0', 'pack' => '', 'country' => '',
                 'hours' => 24, 'daily' => 5, 'ip_days' => 30, 'phone' => 0, 'guard' => 1, 'pool' => []],
     'slider' => ['enabled' => 1, 'source' => 'mix', 'interval' => 6, 'auto_count' => 5, 'slides' => []],
@@ -294,13 +292,11 @@ function app_config(?array $device, ?array $code): array {
     'about' => $c['about_text'], 'contact' => $c['contact_text'],
     // the occasion theme (Ramadan, match day) and the dates it shows between
     'season' => in_array($c['season_theme'], ['ramadan', 'newyear'], true) ? ['theme' => $c['season_theme'], 'from' => $c['season_from'] !== '' ? (int)strtotime($c['season_from'] . ' 00:00:00') : 0, 'to' => $c['season_to'] !== '' ? (int)strtotime($c['season_to'] . ' 00:00:00') : 0] : null,
-    'show_demo' => $c['show_demo'] === '1', 'show_own' => $c['show_own'] === '1', 'show_code' => $c['show_code'] !== '0', 'relay' => $c['stream_relay'] === '1',
+    'show_demo' => $c['show_demo'] === '1', 'show_own' => $c['show_own'] === '1', 'show_xtream' => $c['show_xtream'] === '1', 'show_code' => $c['show_code'] !== '0', 'relay' => $c['stream_relay'] === '1',
     // who sees your local content: the free demo, activated customers (code / trial / device). Never someone's own link.
-    'local_for' => ['demo' => $c['local_in_demo'] !== '0', 'code' => $c['local_in_code'] !== '0'], 'allow_device_activation' => $c['allow_device_activation'] === '1',
+    'allow_device_activation' => $c['allow_device_activation'] === '1',
     'renew' => $c['renew_on'] === '1' && $c['renew_link'] !== '' ? ['days' => (int)$c['renew_days'], 'link' => $c['renew_link']] : null,
-    'update' => $c['apk_ver'] !== '' && is_file(apk_path()) ? ['ver' => $c['apk_ver'], 'notes' => $c['apk_notes'], 'force' => $c['apk_force'] === '1'] : null,
     'tmdb' => $c['tmdb_key'] !== '',
-    'local_channels' => array_values(array_map(function ($x) { $x['logo'] = img_proxy((string)($x['logo'] ?? ''), true); return $x; }, array_filter($c['local_channels'], function ($x) { return (!empty($x['url']) || !empty($x['episodes'])) && empty($x['off']); }))),
     'ads' => $showAds && $nets ? [
       'networks' => $nets, 'house' => array_values(array_map(function ($h) { $h['img0'] = (string)$h['img']; $h['img'] = img_proxy($h['img0'], true); return $h; }, array_filter($a['house'], function ($h) { return !empty($h['img']) && empty($h['off']); }))),
       'banner' => (int)$a['banner'], 'interstitial' => (int)$a['interstitial'], 'placements' => $a['placements'],
