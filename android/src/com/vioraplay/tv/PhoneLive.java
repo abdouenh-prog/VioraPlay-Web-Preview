@@ -25,7 +25,6 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -87,8 +86,7 @@ final class PhoneLive extends LiveBase {
     private final ChAdapter chAd = new ChAdapter();
     private final CatAdapter catAd = new CatAdapter();
     private final ArrayList<String> sheetCats = new ArrayList<>();
-    private final LinearLayout ctlTop, ctlMid, strip;
-    private final HorizontalScrollView stripScroll;
+    private final LinearLayout ctlTop, ctlMid;
     private final View empty;
     private final OrientationEventListener sensor;
 
@@ -291,15 +289,6 @@ final class PhoneLive extends LiveBase {
         pl.setMargins(px(34), 0, px(34), 0);
         ctlMid.addView(ctlPlay, pl);
         ctlMid.addView(round(c, "next", "next"), new LinearLayout.LayoutParams(px(44), px(44)));
-        stripScroll = new HorizontalScrollView(c);
-        stripScroll.setHorizontalScrollBarEnabled(false);
-        stripScroll.setClipToPadding(false);
-        stripScroll.setPadding(px(18), 0, px(18), 0);
-        strip = new LinearLayout(c);
-        stripScroll.addView(strip);
-        LayoutParams sl = new LayoutParams(-1, px(46), Gravity.BOTTOM);
-        sl.bottomMargin = px(16);
-        ctl.addView(stripScroll, sl);
         gestT = text(c, "", 14, Color.WHITE, true);
         gestT.setPadding(px(16), px(10), px(16), px(10));
         gestT.setBackground(box(0xB3000000, 0, 14, 0));
@@ -489,7 +478,6 @@ final class PhoneLive extends LiveBase {
         int pw = indexIn(shown, was), pn = indexIn(shown, k);
         if (pw >= 0) chAd.notifyItemChanged(pw);
         if (pn >= 0) chAd.notifyItemChanged(pn);
-        if (full) fillStrip();
         paintPlay();
         showCtl();
     }
@@ -556,7 +544,6 @@ final class PhoneLive extends LiveBase {
                     | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
             else a.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
         }
-        if (f) fillStrip();
         placeVideo();
         showCtl();
     }
@@ -598,41 +585,11 @@ final class PhoneLive extends LiveBase {
         ctl.bringToFront();
         if (sheet.getVisibility() == VISIBLE) sheet.bringToFront();
         ctlMid.setVisibility(full ? VISIBLE : GONE);
-        stripScroll.setVisibility(full ? VISIBLE : GONE);
         ctl.findViewWithTag("bot").setVisibility(full ? VISIBLE : GONE);
+        // full screen is already big: no full-screen or search button there
+        ctlTop.findViewWithTag("full").setVisibility(full ? GONE : VISIBLE);
+        ctlTop.findViewWithTag("search").setVisibility(full ? GONE : VISIBLE);
         ctlName.setVisibility(full ? VISIBLE : INVISIBLE);
-    }
-
-    private void fillStrip() {
-        strip.removeAllViews();
-        if (shown.length == 0) return;
-        Context c = getContext();
-        int p = Math.max(0, indexIn(shown, playing));
-        int from = Math.max(0, p - 10), to = Math.min(shown.length, from + 30);
-        for (int i = from; i < to; i++) {
-            final int k = shown[i];
-            LinearLayout b = new LinearLayout(c);
-            b.setGravity(Gravity.CENTER_VERTICAL);
-            b.setPadding(px(5), px(5), px(12), px(5));
-            b.setBackground(box(0xB30B0F2A, k == playing ? acc : 0x26FFFFFF, 12, k == playing ? 1.5f : 1));
-            b.setClickable(true);
-            b.addView(logo(c, k, 32), new LinearLayout.LayoutParams(px(32), px(32)));
-            TextView t = text(c, d.name[k], 11.5f, Color.WHITE, true);
-            t.setSingleLine(true);
-            t.setMaxWidth(px(120));
-            t.setEllipsize(TextUtils.TruncateAt.END);
-            t.setPadding(px(8), 0, 0, 0);
-            b.addView(t);
-            b.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { play(k); } });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -1);
-            lp.setMarginEnd(px(8));
-            strip.addView(b, lp);
-        }
-        final int at = p - from;
-        stripScroll.post(new Runnable() { @Override public void run() {
-            View v = strip.getChildAt(at);
-            if (v != null) stripScroll.scrollTo(Math.max(0, v.getLeft() - px(60)), 0);
-        } });
     }
 
     /* the buttons over the picture come for a few seconds after a tap */
@@ -909,6 +866,7 @@ final class PhoneLive extends LiveBase {
         b.setBackground(circle(0x59000000, 0));
         b.setClickable(true);
         b.setContentDescription(what);
+        b.setTag(what);
         b.addView(new Icons.View24(c, icon, Color.WHITE), new LayoutParams(px(18), px(18), Gravity.CENTER));
         b.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) {
             switch (what) {
