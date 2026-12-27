@@ -1501,6 +1501,7 @@ final class Engine {
                 : hd.equals("about") ? cfg.optString("about") : hd.equals("contact") ? cfg.optString("contact") : "";
         if (hd.equals("contact") && own.isEmpty() && link) { openLink(sup); return; }
         String txt = !own.isEmpty() ? own : hd.equals("contact") && !sup.isEmpty() ? sup : t(def);
+        if (hd.equals("about")) txt += "\n\nVideo: VLC (libVLC, LGPL 2.1) — videolan.org";
         JSONArray bt = new JSONArray();
         if (hd.equals("contact") && !own.isEmpty() && link) { bt.put(o("k", "c", "l", t("contact"), "s", "p")); bt.put(o("k", "x", "l", "OK")); }
         else bt.put(o("k", "x", "l", "OK", "s", "p"));

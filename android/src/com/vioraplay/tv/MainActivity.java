@@ -23,7 +23,6 @@ import android.os.Looper;
 import android.util.Rational;
 import android.view.Gravity;
 import android.view.KeyEvent;
-import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -40,35 +39,21 @@ import org.json.JSONObject;
 
 import com.google.firebase.messaging.FirebaseMessaging;
 
-import androidx.media3.common.C;
-import androidx.media3.common.MediaItem;
-import androidx.media3.common.MimeTypes;
-import androidx.media3.common.PlaybackException;
-import androidx.media3.common.Player;
-import androidx.media3.common.VideoSize;
-import androidx.media3.common.text.Cue;
-import androidx.media3.common.text.CueGroup;
-import androidx.media3.datasource.DefaultHttpDataSource;
-import androidx.media3.exoplayer.DefaultRenderersFactory;
-import androidx.media3.exoplayer.ExoPlayer;
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
-import androidx.media3.extractor.DefaultExtractorsFactory;
-import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory;
 
 /**
  * VioraPlayer: an Android app from end to end. The engine (Engine) keeps the account, the list and the
  * settings; the screens (home, live TV, films, series, search, settings, sign-in) are drawn by Android,
- * and the video plays in ExoPlayer, like VLC (http links, raw MPEG-TS, MKV all play).
+ * and the video plays in VLC (http links, MPEG-TS, HLS, MKV, HEVC… all play).
  */
 public class MainActivity extends Activity implements Engine.Ui {
     // Many IPTV servers only answer known players.
     private static final String PLAYER_UA = Net.PLAYER_UA;
 
     private FrameLayout root, videoBox;
-    private SurfaceView surface;
+    private org.videolan.libvlc.util.VLCVideoLayout surface;
     private View shutter;
     private final Runnable openShutter = new Runnable() { @Override public void run() { if (shutter != null) shutter.setVisibility(View.GONE); } };
-    private ExoPlayer player;
+    private Video player;
     private boolean inPip;
     private AdsBridge ads;
     private Engine engine;
@@ -85,8 +70,8 @@ public class MainActivity extends Activity implements Engine.Ui {
     private final BroadcastReceiver pipReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             if (player == null) return;
-            if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare();
-            player.setPlayWhenReady(!player.getPlayWhenReady());
+            player.toggle();
+            updatePip();
         }
     };
     private float vw = 16, vh = 9;
@@ -104,7 +89,7 @@ public class MainActivity extends Activity implements Engine.Ui {
         videoBox = new FrameLayout(this);
         videoBox.setBackgroundColor(Color.BLACK);
         videoBox.setVisibility(View.GONE);
-        surface = new SurfaceView(this);
+        surface = new org.videolan.libvlc.util.VLCVideoLayout(this);
         videoBox.addView(surface, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
         // black over the picture until the new film shows its first frame: no frame of the one before
         shutter = new View(this);
@@ -122,7 +107,7 @@ public class MainActivity extends Activity implements Engine.Ui {
         ads = new AdsBridge(this, root, new AdsBridge.Host() {
             @Override public void runJs(String code) { js(code); }
             @Override public void beforeFullAd() {
-                if (player != null && player.getPlayWhenReady()) player.setPlayWhenReady(false);
+                if (player != null && player.wantPlay()) player.setPlay(false);
                 updatePip();
             }
             @Override public void barChanged() { adLayout(); }
@@ -163,85 +148,22 @@ public class MainActivity extends Activity implements Engine.Ui {
 
     private void ensurePlayer() {
         if (player != null) return;
-        DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
-                .setUserAgent(PLAYER_UA)
-                .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(8000)
-                .setReadTimeoutMs(15000);
-        DefaultExtractorsFactory ex = new DefaultExtractorsFactory()
-                .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES | DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS);
-        DefaultRenderersFactory rf = new DefaultRenderersFactory(this).setEnableDecoderFallback(true);
-        if (engine != null && "soft".equals(engine.S.optString("dec"))) {
-            // "Compatible" (Settings): for a box whose own video chip freezes or paints green, the phone's
-            // software decoders are tried first, and frames are given to the decoder the simple way.
-            rf.forceDisableMediaCodecAsynchronousQueueing();
-            rf.setMediaCodecSelector(new androidx.media3.exoplayer.mediacodec.MediaCodecSelector() {
-                @Override public java.util.List<androidx.media3.exoplayer.mediacodec.MediaCodecInfo> getDecoderInfos(String mime, boolean secure, boolean tunneling)
-                        throws androidx.media3.exoplayer.mediacodec.MediaCodecUtil.DecoderQueryException {
-                    java.util.List<androidx.media3.exoplayer.mediacodec.MediaCodecInfo> l = new java.util.ArrayList<>(
-                            androidx.media3.exoplayer.mediacodec.MediaCodecSelector.DEFAULT.getDecoderInfos(mime, secure, tunneling));
-                    if (mime != null && mime.startsWith("video/")) {
-                        java.util.List<androidx.media3.exoplayer.mediacodec.MediaCodecInfo> sw = new java.util.ArrayList<>(), hw = new java.util.ArrayList<>();
-                        for (androidx.media3.exoplayer.mediacodec.MediaCodecInfo i : l) (i.softwareOnly ? sw : hw).add(i);
-                        sw.addAll(hw);
-                        return sw;
-                    }
-                    return l;
-                }
-            });
-        }
-        // Start after 0.7 s of video instead of 2.5 s (and 1.5 s after a stall): channels open faster.
-        // The video kept ahead has a size cap: a TV box with little memory froze after a few minutes of a
-        // high-quality stream when 50 s of it were held.
-        boolean light = Device.light(this);
-        androidx.media3.exoplayer.DefaultLoadControl lc = new androidx.media3.exoplayer.DefaultLoadControl.Builder()
-                .setBufferDurationsMs(light ? 8000 : 12000, light ? 20000 : 40000, 700, 1500)
-                .setTargetBufferBytes((light ? 24 : 64) * 1024 * 1024)
-                .setPrioritizeTimeOverSizeThresholds(false)
-                .build();
-        // 4K: take the best picture the stream offers, not one capped to the screen size, and use a
-        // decoder even when the device says it is at its limit (most 4K channels still play then).
-        androidx.media3.exoplayer.trackselection.DefaultTrackSelector ts = new androidx.media3.exoplayer.trackselection.DefaultTrackSelector(this);
-        ts.setParameters(ts.buildUponParameters()
-                .clearViewportSizeConstraints()
-                .setExceedRendererCapabilitiesIfNecessary(true)
-                .setExceedVideoConstraintsIfNecessary(true)
-                .setTunnelingEnabled(false));
-        rf.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON);
-        player = new ExoPlayer.Builder(this, rf)
-                .setMediaSourceFactory(new DefaultMediaSourceFactory(this, ex).setDataSourceFactory(http))
-                .setLoadControl(lc)
-                .setTrackSelector(ts)
-                .setReleaseTimeoutMs(600)        // a TV box whose decoder hangs: never hold the screen long
-                .setDetachSurfaceTimeoutMs(600)
-                .build();
-        player.setVideoSurfaceView(surface);
-        player.addListener(new Player.Listener() {
-            @Override public void onPlaybackStateChanged(int state) {
-                if (state == Player.STATE_BUFFERING && seenReady) { ui.removeCallbacks(stall); ui.postDelayed(stall, 15000); }
-                else ui.removeCallbacks(stall);
-                if (state == Player.STATE_READY) {
-                    seenReady = true;
-                    ui.removeCallbacks(steady); ui.postDelayed(steady, 30000);
-                    ui.postDelayed(openShutter, 1500); // a stream with sound only never shows a frame
-                    if (live != null) live.onReady();
-                    if (vodS != null) vodS.onReady();
-                } else if (state == Player.STATE_ENDED) { if (vodS != null) vodS.ended(); }
+        player = new Video(this, surface, new Video.Events() {
+            @Override public void ready() {
+                seenReady = true;
+                ui.removeCallbacks(steady); ui.postDelayed(steady, 30000);
+                ui.postDelayed(openShutter, 1500); // a stream with sound only never shows a frame
+                if (live != null) live.onReady();
+                if (vodS != null) vodS.onReady();
+                updatePip();
             }
-            @Override public void onPlayWhenReadyChanged(boolean play, int reason) { updatePip(); }
-            @Override public void onRenderedFirstFrame() { ui.removeCallbacks(openShutter); shutter.setVisibility(View.GONE); }
-            @Override public void onPlayerError(PlaybackException e) {
-                if (reconnect(e)) return;
+            @Override public void firstFrame() { ui.removeCallbacks(openShutter); shutter.setVisibility(View.GONE); }
+            @Override public void error(boolean cut) {
+                if (cut && reconnect()) return;
                 if (live != null) live.failed(); else if (vodS != null) vodS.failed();
             }
-            @Override public void onCues(CueGroup cg) {
-                StringBuilder sb = new StringBuilder();
-                for (Cue c : cg.cues) if (c.text != null) { if (sb.length() > 0) sb.append('\n'); sb.append(c.text); }
-                if (vodS != null) vodS.cue(sb.toString());
-            }
-            @Override public void onVideoSizeChanged(VideoSize v) {
-                if (v.width > 0 && v.height > 0) { vw = v.width * v.pixelWidthHeightRatio; vh = v.height; fitSurface(); updatePip(); }
-            }
+            @Override public void ended() { if (vodS != null) vodS.ended(); }
+            @Override public void size(int w, int h) { vw = w; vh = h; updatePip(); }
         });
     }
 
@@ -251,30 +173,26 @@ public class MainActivity extends Activity implements Engine.Ui {
        again quietly, up to 6 times, before the error is shown. A channel that never started is not retried here. */
     private boolean seenReady;
     private int retries;
+    private String curUrl;
     private final Runnable steady = new Runnable() { @Override public void run() { retries = 0; } }; // played 30 s: a fresh count
-    private final Runnable stall = new Runnable() { @Override public void run() {
-        // waiting for data 15 s without an error (a dead connection): treated like a cut
-        if (player != null && player.getPlaybackState() == Player.STATE_BUFFERING && !reconnect(null)) {
-            if (live != null) live.failed(); else if (vodS != null) vodS.failed();
-        }
-    } };
 
-    private boolean reconnect(PlaybackException e) {
-        if (player == null || !seenReady || retries >= 6) return false;
-        if (e != null && e.errorCode >= 4000 && e.errorCode < 5000) return false; // the decoder, not the line: retrying will not help
+    private boolean reconnect() {
+        if (player == null || !seenReady || retries >= 6 || curUrl == null) return false;
         retries++;
         ui.removeCallbacks(steady);
-        ui.removeCallbacks(stall);
         final int seq = playSeq;
-        final boolean behind = e != null && e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW;
+        final String url = curUrl;
+        final boolean isLive = live != null;
+        final double at = isLive ? 0 : player.pos() / 1000.0; // a film goes on where it broke; a channel from now
         ui.postDelayed(new Runnable() { @Override public void run() {
             if (seq != playSeq || player == null) return;
-            if (live != null || behind) player.seekToDefaultPosition(); // live: back to now
-            player.prepare();
-            player.setPlayWhenReady(true);
+            seenReady = true; // still the same video: more cuts are retried too
+            player.play(url, at, isLive, softDecoding());
         } }, Math.min(4000, 800L * retries));
         return true;
     }
+
+    private boolean softDecoding() { return engine != null && "soft".equals(engine.S.optString("dec")); }
 
     /** Opens an address outside the app: its own app (WhatsApp, YouTube…) or the browser. */
     @Override public void openOutside(String url) {
@@ -295,7 +213,7 @@ public class MainActivity extends Activity implements Engine.Ui {
         final int seq = ++playSeq;
         if (isM3uList(url)) {
             ensurePlayer();
-            if (player != null) player.stop();
+            player.release();
             videoBox.setVisibility(View.VISIBLE);
                 new Thread(new Runnable() { @Override public void run() {
                 String target = url;
@@ -325,17 +243,12 @@ public class MainActivity extends Activity implements Engine.Ui {
 
     private void startUrl(String url, double startSec, boolean forceHls) {
         ensurePlayer();
-        seenReady = false; retries = 0;
-        ui.removeCallbacks(steady); ui.removeCallbacks(stall);
+        seenReady = false; retries = 0; curUrl = url;
+        ui.removeCallbacks(steady);
         ui.removeCallbacks(openShutter);
         shutter.setVisibility(live == null ? View.VISIBLE : View.GONE); // films and episodes; live keeps quick switching
-        MediaItem.Builder b = new MediaItem.Builder().setUri(Uri.parse(url));
-        if (forceHls || url.matches("(?i).*\\.m3u8?(\\?.*)?$")) b.setMimeType(MimeTypes.APPLICATION_M3U8);
-        else if (url.matches("(?i).*\\.ts(\\?.*)?$")) b.setMimeType(MimeTypes.VIDEO_MP2T); // no guessing of the format: starts sooner
-        player.setMediaItem(b.build(), startSec > 0 ? (long) (startSec * 1000) : C.TIME_UNSET);
-        player.prepare();
-        player.setPlayWhenReady(true);
         videoBox.setVisibility(View.VISIBLE);
+        player.play(url, startSec, live != null, softDecoding());
     }
 
     private void stopVideo() {
@@ -348,15 +261,14 @@ public class MainActivity extends Activity implements Engine.Ui {
      *  and a kept decoder and buffer leave too little memory for the lists. A new one starts in a moment. */
     private void releasePlayer() {
         Diag.at("left the player");
-        seenReady = false;
-        ui.removeCallbacks(steady); ui.removeCallbacks(stall);
+        seenReady = false; curUrl = null;
+        ui.removeCallbacks(steady);
         gateGo = null;
         playSeq++;
-        if (player == null) return;
-        ExoPlayer p = player;
-        player = null;
-        try { p.stop(); p.clearVideoSurface(); } catch (Throwable ignored) { }
-        try { p.release(); } catch (Throwable ignored) { }
+        if (player != null) player.release();
+        shutter.setVisibility(View.GONE);
+        if (inPip) return;
+        updatePip();
     }
 
     private boolean tvLike() {
@@ -381,20 +293,12 @@ public class MainActivity extends Activity implements Engine.Ui {
         root.setPadding(px, py, px, py);
     }
 
-    /** Keeps the picture's shape inside the box (letterbox). */
-    private void fitSurface() {
-        int bw = videoBox.getWidth(), bh = videoBox.getHeight();
-        if (bw == 0 || bh == 0) return;
-        float r = vw / vh;
-        int w = bw, h = Math.round(bw / r);
-        if (h > bh) { h = bh; w = Math.round(bh * r); }
-        surface.setLayoutParams(new FrameLayout.LayoutParams(w, h, Gravity.CENTER));
-    }
+    /** VLC keeps the picture's shape inside the box by itself (letterbox). */
+    private void fitSurface() { }
 
     /* ---------- Picture in picture: leaving the app while something plays keeps it in a small window ---------- */
     private boolean videoPlaying() {
-        return player != null && (live != null || vodS != null) && player.getPlayWhenReady()
-                && player.getPlaybackState() != Player.STATE_IDLE && player.getPlaybackState() != Player.STATE_ENDED;
+        return player != null && (live != null || vodS != null) && player.wantPlay();
     }
 
     @android.annotation.TargetApi(26)
@@ -402,7 +306,7 @@ public class MainActivity extends Activity implements Engine.Ui {
         float r = vh > 0 ? vw / vh : 16f / 9f;
         r = Math.max(1f / 2.39f, Math.min(2.39f, r));
         PictureInPictureParams.Builder b = new PictureInPictureParams.Builder().setAspectRatio(new Rational(Math.round(r * 1000), 1000));
-        boolean playing = player != null && player.getPlayWhenReady();
+        boolean playing = player != null && player.wantPlay();
         Intent i = new Intent(PIP_ACTION).setPackage(getPackageName());
         PendingIntent pi = PendingIntent.getBroadcast(this, 1, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         List<RemoteAction> acts = new ArrayList<>();
@@ -540,11 +444,11 @@ public class MainActivity extends Activity implements Engine.Ui {
         vodS = new PhoneVod(this, new PhoneVod.Host() {
             @Override public void play(final String url, final double start) { gated(kind.equals("movie") ? "vod" : "episode", new Runnable() { @Override public void run() { playUrl(url, start); } }); }
             @Override public void stop() { releasePlayer(); }
-            @Override public void toggle() { if (player != null) { if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare(); player.setPlayWhenReady(!player.getPlayWhenReady()); } }
-            @Override public void seek(long ms) { if (player != null) player.seekTo(ms); }
-            @Override public long pos() { return player == null ? 0 : Math.max(0, player.getCurrentPosition()); }
-            @Override public long dur() { long d = player == null ? 0 : player.getDuration(); return d == C.TIME_UNSET ? 0 : d; }
-            @Override public boolean playing() { return player != null && player.getPlayWhenReady(); }
+            @Override public void toggle() { if (player != null) { player.toggle(); updatePip(); } }
+            @Override public void seek(long ms) { if (player != null) player.seek(ms); }
+            @Override public long pos() { return player == null ? 0 : player.pos(); }
+            @Override public long dur() { return player == null ? 0 : player.dur(); }
+            @Override public boolean playing() { return player != null && player.wantPlay(); }
             @Override public void js(String code) { MainActivity.this.js(code); }
             @Override public void fitVideo() { fitSurface(); }
             @Override public void orient(int how) { natFull = how == 1; adLayout(); setRequestedOrientation(how == 1 ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : normalOrientation()); }
@@ -578,8 +482,8 @@ public class MainActivity extends Activity implements Engine.Ui {
                 setRequestedOrientation(how == 1 ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                         : how == 2 ? ActivityInfo.SCREEN_ORIENTATION_USER : normalOrientation());
             }
-            @Override public void pauseToggle() { if (player != null) player.setPlayWhenReady(!player.getPlayWhenReady()); }
-            @Override public boolean paused() { return player != null && !player.getPlayWhenReady(); }
+            @Override public void pauseToggle() { if (player != null) { player.toggle(); updatePip(); } }
+            @Override public boolean paused() { return player != null && player.has() && !player.wantPlay(); }
             @Override public boolean pip() { return enterPip(); }
             @Override public void closed() {
                 if (live == null) return;
@@ -736,11 +640,11 @@ public class MainActivity extends Activity implements Engine.Ui {
         vodS = new VodScreen(this, new VodScreen.Host() {
             @Override public void play(final String url, final double start) { gated(kind.equals("movie") ? "vod" : "episode", new Runnable() { @Override public void run() { playUrl(url, start); } }); }
             @Override public void stop() { releasePlayer(); }
-            @Override public void toggle() { if (player != null) { if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare(); player.setPlayWhenReady(!player.getPlayWhenReady()); } }
-            @Override public void seek(long ms) { if (player != null) player.seekTo(ms); }
-            @Override public long pos() { return player == null ? 0 : Math.max(0, player.getCurrentPosition()); }
-            @Override public long dur() { long d = player == null ? 0 : player.getDuration(); return d == C.TIME_UNSET ? 0 : d; }
-            @Override public boolean playing() { return player != null && player.getPlayWhenReady(); }
+            @Override public void toggle() { if (player != null) { player.toggle(); updatePip(); } }
+            @Override public void seek(long ms) { if (player != null) player.seek(ms); }
+            @Override public long pos() { return player == null ? 0 : player.pos(); }
+            @Override public long dur() { return player == null ? 0 : player.dur(); }
+            @Override public boolean playing() { return player != null && player.wantPlay(); }
             @Override public void js(String code) { MainActivity.this.js(code); }
             @Override public void fitVideo() { fitSurface(); }
             @Override public void closed() {
@@ -796,7 +700,7 @@ public class MainActivity extends Activity implements Engine.Ui {
         try { ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("id", text)); } catch (Exception ignored) { }
     }
     @Override public void adGo(int seq) { adGoNow(seq); }
-    @Override public void adWait(int seq) { if (seq != gateSeq) return; gateWaiting = true; if (player != null) player.setPlayWhenReady(false); }
+    @Override public void adWait(int seq) { if (seq != gateSeq) return; gateWaiting = true; if (player != null) player.setPlay(false); }
     @Override public AdsBridge ads() { return ads; }
     @Override public boolean screenOpen() { return live != null || vodS != null; }
     @Override public void houseAd(JSONObject ad, int secs, int skip, final Runnable closed) {
@@ -842,7 +746,7 @@ public class MainActivity extends Activity implements Engine.Ui {
     protected void onPause() {
         super.onPause();
         if (Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode()) return; // still watching in the small window
-        if (player != null && player.getPlayWhenReady()) player.setPlayWhenReady(false);
+        if (player != null && player.wantPlay()) player.setPlay(false);
         if (engine != null) engine.pause();
     }
 
@@ -850,15 +754,15 @@ public class MainActivity extends Activity implements Engine.Ui {
     protected void onStop() {
         super.onStop();
         // the small window was closed (or the app left without it): stop the sound
-        if (player != null && player.getPlayWhenReady()) player.setPlayWhenReady(false);
+        if (player != null && player.wantPlay()) player.setPlay(false);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         if (engine != null) engine.resume();
-        if (live != null && player != null && player.getMediaItemCount() > 0) player.setPlayWhenReady(true);
-        if (vodS != null && vodS.mode() == 2 && player != null && player.getMediaItemCount() > 0) player.setPlayWhenReady(true);
+        if (live != null && player != null && player.has()) player.setPlay(true);
+        if (vodS != null && vodS.mode() == 2 && player != null && player.has()) player.setPlay(true);
     }
 
     /** the system is short of memory, or the app went to the background: the pictures kept in memory go

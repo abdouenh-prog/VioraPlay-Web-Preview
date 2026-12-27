@@ -34,6 +34,19 @@ final class Diag {
                 if (prev != null) prev.uncaughtException(t, e);
             }
         });
+        // a step that never finished last time: the box froze during it
+        File step = new File(app.getFilesDir(), "step.txt");
+        if (step.exists() && !file.exists()) {
+            try {
+                FileInputStream in = new FileInputStream(step);
+                byte[] d = new byte[300];
+                int n = in.read(d);
+                in.close();
+                String w = n > 0 ? new String(d, 0, n, StandardCharsets.UTF_8).split("\n")[0] : "";
+                write("FROZE during: " + w + "\n");
+            } catch (Throwable ignored) { }
+        }
+        step.delete();
         // the screen's thread answers every second; one that has not answered for 6 s is hanging
         final Handler main = new Handler(Looper.getMainLooper());
         beat = System.currentTimeMillis();
@@ -53,6 +66,18 @@ final class Diag {
         w.setPriority(Thread.MIN_PRIORITY);
         w.start();
     }
+
+    /** A step that can freeze the whole box (closing a video): noted before, taken away after. If the box froze
+     *  and was switched off, the note is still there at the next start and becomes the report. */
+    static void begin(String what) {
+        if (file == null) return;
+        try {
+            FileOutputStream o = new FileOutputStream(new File(app.getFilesDir(), "step.txt"), false);
+            o.write((what + "\n" + System.currentTimeMillis()).getBytes(StandardCharsets.UTF_8));
+            o.close();
+        } catch (Throwable ignored) { }
+    }
+    static void end() { if (file != null) new File(app.getFilesDir(), "step.txt").delete(); }
 
     /** What the person was doing (live / film / list…), added to a report. */
     static void at(String s) { where = s; }
