@@ -66,6 +66,8 @@ public class MainActivity extends Activity implements Engine.Ui {
 
     private FrameLayout root, videoBox;
     private SurfaceView surface;
+    private View shutter;
+    private final Runnable openShutter = new Runnable() { @Override public void run() { if (shutter != null) shutter.setVisibility(View.GONE); } };
     private ExoPlayer player;
     private boolean inPip;
     private AdsBridge ads;
@@ -104,6 +106,11 @@ public class MainActivity extends Activity implements Engine.Ui {
         videoBox.setVisibility(View.GONE);
         surface = new SurfaceView(this);
         videoBox.addView(surface, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+        // black over the picture until the new film shows its first frame: no frame of the one before
+        shutter = new View(this);
+        shutter.setBackgroundColor(Color.BLACK);
+        shutter.setVisibility(View.GONE);
+        videoBox.addView(shutter, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.addView(videoBox, new FrameLayout.LayoutParams(0, 0));
         setContentView(root);
         if (Build.VERSION.SDK_INT >= 26) {
@@ -193,11 +200,13 @@ public class MainActivity extends Activity implements Engine.Ui {
         player.addListener(new Player.Listener() {
             @Override public void onPlaybackStateChanged(int state) {
                 if (state == Player.STATE_READY) {
+                    ui.postDelayed(openShutter, 1500); // a stream with sound only never shows a frame
                     if (live != null) live.onReady();
                     if (vodS != null) vodS.onReady();
                 } else if (state == Player.STATE_ENDED) { if (vodS != null) vodS.ended(); }
             }
             @Override public void onPlayWhenReadyChanged(boolean play, int reason) { updatePip(); }
+            @Override public void onRenderedFirstFrame() { ui.removeCallbacks(openShutter); shutter.setVisibility(View.GONE); }
             @Override public void onPlayerError(PlaybackException e) { if (live != null) live.failed(); else if (vodS != null) vodS.failed(); }
             @Override public void onCues(CueGroup cg) {
                 StringBuilder sb = new StringBuilder();
@@ -261,6 +270,8 @@ public class MainActivity extends Activity implements Engine.Ui {
 
     private void startUrl(String url, double startSec, boolean forceHls) {
         ensurePlayer();
+        ui.removeCallbacks(openShutter);
+        shutter.setVisibility(live == null ? View.VISIBLE : View.GONE); // films and episodes; live keeps quick switching
         MediaItem.Builder b = new MediaItem.Builder().setUri(Uri.parse(url));
         if (forceHls || url.matches("(?i).*\\.m3u8?(\\?.*)?$")) b.setMimeType(MimeTypes.APPLICATION_M3U8);
         else if (url.matches("(?i).*\\.ts(\\?.*)?$")) b.setMimeType(MimeTypes.VIDEO_MP2T); // no guessing of the format: starts sooner
