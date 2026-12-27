@@ -170,7 +170,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/2.9");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/3.0");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
@@ -550,6 +550,32 @@ public class MainActivity extends Activity {
     }
 
     /** The page gives the video box in CSS pixels. */
+    private boolean isTv() {
+        android.app.UiModeManager um = (android.app.UiModeManager) getSystemService(UI_MODE_SERVICE);
+        if (um != null && um.getCurrentModeType() == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) return true;
+        PackageManager pm = getPackageManager();
+        return pm.hasSystemFeature("android.software.leanback") || !pm.hasSystemFeature("android.hardware.touchscreen");
+    }
+
+    private void setMargin(int pm) {
+        pm = Math.max(0, Math.min(80, pm));
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        int px = Math.round(dm.widthPixels * pm / 1000f), py = Math.round(dm.heightPixels * pm / 1000f);
+        root.setPadding(px, py, px, py);
+        web.post(new Runnable() { @Override public void run() { js("window.placeVideo&&placeVideo()"); } });
+    }
+
+    private void placeF(float x, float y, float w, float h) {
+        float W = web.getWidth(), H = web.getHeight();
+        if (W <= 0 || H <= 0) return;
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(w * W), Math.round(h * H));
+        lp.leftMargin = Math.round(x * W);
+        lp.topMargin = Math.round(y * H);
+        if (inPip) { boxBeforePip = lp; return; }
+        videoBox.setLayoutParams(lp);
+        videoBox.post(new Runnable() { @Override public void run() { fitSurface(); } });
+    }
+
     private void place(float x, float y, float w, float h) {
         float k = getResources().getDisplayMetrics().density;
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(w * k), Math.round(h * k));
@@ -648,8 +674,7 @@ public class MainActivity extends Activity {
     /* phones and tablets stay upright (the layout is made for it); only the full-screen video turns sideways.
        A TV keeps its own landscape screen. */
     private int normalOrientation() {
-        android.app.UiModeManager um = (android.app.UiModeManager) getSystemService(UI_MODE_SERVICE);
-        if (um != null && um.getCurrentModeType() == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        if (isTv()) return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
         return ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
     }
 
@@ -677,7 +702,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
         @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
-        @JavascriptInterface public String version() { return "2.9"; }
+        @JavascriptInterface public String version() { return "3.0"; }
+        @JavascriptInterface public boolean tv() { return isTv(); }
+        /* the video box as parts of the page's size: right whatever scale the page is drawn at (a TV draws it 1920 wide) */
+        @JavascriptInterface public void rectF(final float x, final float y, final float w, final float h) { ui.post(new Runnable() { @Override public void run() { placeF(x, y, w, h); } }); }
+        /* a TV that cuts the picture's edges: the page and the video move in by this much (thousandths of the screen) */
+        @JavascriptInterface public void margin(final int pm) { ui.post(new Runnable() { @Override public void run() { setMargin(pm); } }); }
         @JavascriptInterface public boolean nf() { return true; }
     }
 

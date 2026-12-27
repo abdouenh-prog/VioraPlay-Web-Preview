@@ -10,8 +10,8 @@ android {
         applicationId 'vioraplay.app.com' // must match the Android app in Firebase (google-services.json)
         minSdk 23
         targetSdk 34
-        versionCode 20
-        versionName '2.9'
+        versionCode 21
+        versionName '3.0'
         // AdMob needs its app id inside the app (it is public, not a secret). The owner's AdMob App ID; a valid one in the panel replaces it at build time.
         manifestPlaceholders = [admobAppId: (project.findProperty('admobAppId') ?: 'ca-app-pub-5084411583380760~2598587910')]
     }
