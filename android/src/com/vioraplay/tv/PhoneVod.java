@@ -19,7 +19,6 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
-import android.view.OrientationEventListener;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -52,8 +51,8 @@ import java.util.Map;
  * Films or series for phones, drawn by Android.
  * The list: "All ▾" (the categories open from the bottom), Favourites, Recent, a sort, and three posters a row.
  * A title's page: the picture, the poster, Play / Resume, the story and cast, the seasons and episodes, and more like it.
- * Playing: the picture on top with its buttons (upright), or the whole screen (sideways); a swipe on the left sets
- * the brightness, on the right the volume, and two taps go 10 seconds back or on.
+ * Play shows the film on the whole screen, sideways; a swipe on the left sets the brightness, on the right the
+ * volume, and two taps go 10 seconds back or on.
  */
 final class PhoneVod extends VodBase {
 
@@ -61,13 +60,6 @@ final class PhoneVod extends VodBase {
         /** 0 upright, 1 lying down. */
         void orient(int how);
         boolean pip();
-        /** The audio languages and subtitles of the stream, as the page gets them. */
-        String tracks();
-        void track(int g, int i);
-        void subsOff();
-        void speed(float x);
-        /** 0 the whole picture, 1 fill the box (cut), 2 stretched. */
-        void fit(int how);
     }
 
     private final Host host;
@@ -105,9 +97,9 @@ final class PhoneVod extends VodBase {
     private final ScrollView det;
     private final LinearLayout detCol, movieBox, serBox, epBox;
     private final ImageView detBack, detPoster;
-    private final TextView detTitle, detMeta, detPlot, detPeople, resumeT, playBtn, startBtn, seasonChip, epCount, moreHead;
-    private final LinearLayout tags, moreRow;
-    private final HorizontalScrollView moreScroll;
+    private final TextView detTitle, detMeta, detPlot, castHead, resumeT, playBtn, startBtn, seasonChip, epCount, moreHead;
+    private final LinearLayout tags, moreRow, castRow;
+    private final HorizontalScrollView moreScroll, castScroll;
     private final Bar resumeBar;
     private final FrameLayout detFav;
     private final Icons.View24 detFavI;
@@ -119,19 +111,15 @@ final class PhoneVod extends VodBase {
 
     /* player */
     final FrameLayout videoBox;
-    private final LinearLayout playerPage, pEps;
-    private final FrameLayout videoSlot, vidLayer, ctl;
-    private final TextView pTitle, pSub, pState, pPos, pDur, cueT, gestT, ctlName, pPlot;
+    private final FrameLayout vidLayer, ctl;
+    private final TextView pState, pPos, pDur, cueT, gestT, ctlName;
     private final Bar pBar;
     private final Icons.View24 playI;
-    private final LinearLayout ctlTop, toolsTop;
-    private final FrameLayout fullB;
+    private final LinearLayout ctlTop;
     private String playId;
     private int playSeason = -1, playEp = -1;
-    private boolean ready, failedNow, full, fullBySensor, sensorArmed = true, closed;
+    private boolean ready, failedNow, full, closed;
     private long lastSave;
-    private int fitMode;
-    private float speed = 1f;
 
     /* the list of choices from the bottom */
     private final FrameLayout sheet;
@@ -147,7 +135,6 @@ final class PhoneVod extends VodBase {
 
     private interface Pick { void done(int i); }
 
-    private final OrientationEventListener sensor;
 
     PhoneVod(Context c, Host host, FrameLayout videoBox, String kind, String cfg) {
         super(c);
@@ -377,10 +364,16 @@ final class PhoneVod extends VodBase {
         detPlot.setPadding(px(18), px(18), px(18), 0);
         detPlot.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { detPlot.setMaxLines(detPlot.getMaxLines() == 4 ? 60 : 4); } });
         detCol.addView(detPlot);
-        detPeople = text(c, "", 12.5f, muted, false);
-        detPeople.setLineSpacing(0, 1.3f);
-        detPeople.setPadding(px(18), px(12), px(18), 0);
-        detCol.addView(detPeople);
+        castHead = text(c, s("cast", "Cast"), 16, ink, true);
+        castHead.setPadding(px(18), px(22), px(18), px(12));
+        detCol.addView(castHead);
+        castScroll = new HorizontalScrollView(c);
+        castScroll.setHorizontalScrollBarEnabled(false);
+        castScroll.setClipToPadding(false);
+        castScroll.setPadding(px(14), 0, px(10), 0);
+        castRow = new LinearLayout(c);
+        castScroll.addView(castRow);
+        detCol.addView(castScroll, new LinearLayout.LayoutParams(-1, -2));
 
         serBox = new LinearLayout(c);
         serBox.setOrientation(LinearLayout.VERTICAL);
@@ -414,74 +407,7 @@ final class PhoneVod extends VodBase {
         moreScroll.addView(moreRow);
         detCol.addView(moreScroll, new LinearLayout.LayoutParams(-1, -2));
 
-        /* ================= playing ================= */
-        playerPage = new LinearLayout(c);
-        playerPage.setOrientation(LinearLayout.VERTICAL);
-        playerPage.setBackgroundColor(bg);
-        playerPage.setClickable(true);
-        playerPage.setVisibility(GONE);
-        addView(playerPage, new LayoutParams(-1, -1));
-        videoSlot = new FrameLayout(c) {
-            @Override protected void onMeasure(int w, int h) {
-                super.onMeasure(w, MeasureSpec.makeMeasureSpec(Math.round(MeasureSpec.getSize(w) * 9 / 16f), MeasureSpec.EXACTLY));
-            }
-        };
-        videoSlot.setBackgroundColor(Color.BLACK);
-        playerPage.addView(videoSlot, new LinearLayout.LayoutParams(-1, -2));
-        // the picture goes where its slot is, once the slot has a size (and again if it moves)
-        videoSlot.addOnLayoutChangeListener(new OnLayoutChangeListener() {
-            @Override public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
-                if ((l != ol || t != ot || r != or || b != ob) && mode == 2 && !full) post(new Runnable() { @Override public void run() { placeVideo(); } });
-            }
-        });
-        ScrollView ps = new ScrollView(c);
-        ps.setOverScrollMode(OVER_SCROLL_NEVER);
-        playerPage.addView(ps, new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout pc = new LinearLayout(c);
-        pc.setOrientation(LinearLayout.VERTICAL);
-        pc.setPadding(px(18), px(14), px(18), px(24));
-        ps.addView(pc);
-        pTitle = text(c, "", 18, ink, true);
-        pTitle.setMaxLines(2);
-        pTitle.setEllipsize(TextUtils.TruncateAt.END);
-        pc.addView(pTitle);
-        pSub = text(c, "", 12.5f, muted, false);
-        pSub.setPadding(0, px(5), 0, 0);
-        pc.addView(pSub);
-        LinearLayout tools = new LinearLayout(c);
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, px(66));
-        tl.topMargin = px(16);
-        pc.addView(tools, tl);
-        String[][] tk = {{"cc", "subs", s("subs", "Subtitles")}, {"audio", "audio", s("audio", "Audio")}, {"edge", "fit", s("fit", "Fit")}, {"speed", "speed", s("speed", "Speed")}};
-        for (int i = 0; i < tk.length; i++) {
-            final String what = tk[i][1];
-            LinearLayout b = new LinearLayout(c);
-            b.setOrientation(LinearLayout.VERTICAL);
-            b.setGravity(Gravity.CENTER);
-            b.setBackground(box(panel, line, 14, 1));
-            b.setClickable(true);
-            b.setContentDescription(what);
-            b.addView(new Icons.View24(c, tk[i][0], ink), new LinearLayout.LayoutParams(px(22), px(22)));
-            TextView bt = text(c, tk[i][2], 11, muted, false);
-            bt.setPadding(0, px(6), 0, 0);
-            b.addView(bt);
-            b.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { tool(what); } });
-            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, -1, 1);
-            if (i > 0) bl.setMarginStart(px(8));
-            tools.addView(b, bl);
-        }
-        pPlot = text(c, "", 13, 0xFFD3D6F0, false);
-        pPlot.setLineSpacing(0, 1.3f);
-        pPlot.setPadding(0, px(18), 0, 0);
-        pc.addView(pPlot);
-        pEps = new LinearLayout(c);
-        pEps.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams pel = new LinearLayout.LayoutParams(-1, -2);
-        pel.topMargin = px(14);
-        pel.leftMargin = -px(18);
-        pel.rightMargin = -px(18);
-        pc.addView(pEps, pel);
-
+        /* ================= playing (the whole screen) ================= */
         ViewGroup old = (ViewGroup) videoBox.getParent();
         if (old != null) old.removeView(videoBox);
         addView(videoBox, new LayoutParams(0, 0));
@@ -522,14 +448,6 @@ final class PhoneVod extends VodBase {
         ctlName.setEllipsize(TextUtils.TruncateAt.END);
         ctlName.setPadding(px(10), 0, px(6), 0);
         ctlTop.addView(ctlName, new LinearLayout.LayoutParams(0, -2, 1));
-        toolsTop = new LinearLayout(c);
-        ctlTop.addView(toolsTop);
-        String[][] tt = {{"cc", "subs"}, {"audio", "audio"}, {"edge", "fit"}, {"speed", "speed"}};
-        for (String[] x : tt) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(36), px(36));
-            lp.setMarginStart(px(6));
-            toolsTop.addView(round(c, x[0], x[1], 0x40000000), lp);
-        }
         LinearLayout.LayoutParams pip = new LinearLayout.LayoutParams(px(36), px(36));
         pip.setMarginStart(px(6));
         ctlTop.addView(round(c, "pip", "pip", 0x40000000), pip);
@@ -550,7 +468,7 @@ final class PhoneVod extends VodBase {
         mid.addView(skip(c, true), new LinearLayout.LayoutParams(px(46), px(46)));
         LinearLayout bot = new LinearLayout(c);
         bot.setGravity(Gravity.CENTER_VERTICAL);
-        bot.setPadding(px(12), 0, px(6), px(4));
+        bot.setPadding(px(14), 0, px(14), px(6));
         ctl.addView(bot, new LayoutParams(-1, px(44), Gravity.BOTTOM));
         pPos = text(c, "0:00", 11.5f, Color.WHITE, true);
         bot.addView(pPos);
@@ -560,10 +478,6 @@ final class PhoneVod extends VodBase {
         bot.addView(pBar, bl);
         pDur = text(c, "", 11.5f, 0xFFDDDDDD, false);
         bot.addView(pDur);
-        fullB = round(c, "full", "full", 0);
-        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(px(36), px(36));
-        fl.setMarginStart(px(4));
-        bot.addView(fullB, fl);
         gestT = text(c, "", 14, Color.WHITE, true);
         gestT.setPadding(px(16), px(10), px(16), px(10));
         gestT.setBackground(box(0xB3000000, 0, 14, 0));
@@ -630,16 +544,6 @@ final class PhoneVod extends VodBase {
             if (r.length > 0) openDetails(r[0]); else openId = "";
         }
 
-        sensor = new OrientationEventListener(c) {
-            @Override public void onOrientationChanged(int a) {
-                if (a == ORIENTATION_UNKNOWN || mode != 2 || !autoRotate()) return;
-                boolean land = (a > 60 && a < 120) || (a > 240 && a < 300), port = a < 25 || a > 335;
-                if (port) sensorArmed = true;
-                if (land && !full && sensorArmed && sheet.getVisibility() != VISIBLE) { fullBySensor = true; setFull(true); }
-                else if (port && full && fullBySensor) setFull(false);
-            }
-        };
-        if (sensor.canDetectOrientation()) sensor.enable();
     }
 
     /* ================= the list ================= */
@@ -775,8 +679,9 @@ final class PhoneVod extends VodBase {
         setTags(t.get(row, 5), "", t.get(row, 1));
         detPlot.setText(s("loading", "Loading…"));
         detPlot.setMaxLines(4);
-        detPeople.setText("");
-        detPeople.setVisibility(GONE);
+        castRow.removeAllViews();
+        castHead.setVisibility(GONE);
+        castScroll.setVisibility(GONE);
         detBack.setImageDrawable(null);
         detPoster.setImageDrawable(null);
         String p = t.get(row, 3);
@@ -807,9 +712,7 @@ final class PhoneVod extends VodBase {
         detPlot.setText(info.optString("plot"));
         detPlot.setVisibility(info.optString("plot").isEmpty() ? GONE : VISIBLE);
         String dir = info.optString("director"), cast = info.optString("cast");
-        String people = join("\n", cast.isEmpty() ? "" : s("cast", "Cast") + ":  " + cast, dir.isEmpty() ? "" : s("director", "Director") + ":  " + dir);
-        detPeople.setText(people);
-        detPeople.setVisibility(people.isEmpty() ? GONE : VISIBLE);
+        fillCast(info.optJSONArray("people"), cast, dir);
         String back = info.optString("backdrop"), poster = info.optString("poster");
         if (!back.isEmpty()) Logos.show(detBack, back, px(360));
         if (!poster.isEmpty() && t.get(detRow, 3).isEmpty()) { Logos.show(detPoster, poster, px(108)); if (back.isEmpty()) Logos.show(detBack, poster, px(360)); }
@@ -824,6 +727,74 @@ final class PhoneVod extends VodBase {
         }
         updatePlay();
         if (autoPlay) { autoPlay = false; playMain(false); }
+    }
+
+    /** The actors (and the director) as round photos with their names; their letters when there is no photo. */
+    private void fillCast(JSONArray people, String cast, String dir) {
+        castRow.removeAllViews();
+        Context c = getContext();
+        ArrayList<String[]> ps = new ArrayList<>();
+        if (people != null) for (int i = 0; i < people.length() && ps.size() < 16; i++) {
+            JSONObject o = people.optJSONObject(i);
+            if (o != null && !o.optString("name").isEmpty()) ps.add(new String[]{o.optString("name"), o.optString("role"), o.optString("photo")});
+        }
+        if (ps.isEmpty()) { // only names
+            if (!dir.isEmpty()) for (String n : dir.split(",\\s*")) ps.add(new String[]{n, s("director", "Director"), ""});
+            if (!cast.isEmpty()) for (String n : cast.split(",\\s*")) ps.add(new String[]{n, "", ""});
+        }
+        int[] pal = {0xFF3A62FF, 0xFFF39C12, 0xFF9B59B6, 0xFF16A085, 0xFFE74C3C, 0xFF2E86C1};
+        for (String[] p : ps) {
+            LinearLayout one = new LinearLayout(c);
+            one.setOrientation(LinearLayout.VERTICAL);
+            one.setGravity(Gravity.CENTER_HORIZONTAL);
+            FrameLayout ph = new FrameLayout(c);
+            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{pal[Math.abs(p[0].hashCode()) % pal.length], panel2});
+            g.setShape(GradientDrawable.OVAL);
+            ph.setBackground(g);
+            ph.setClipToOutline(true);
+            String[] w = p[0].trim().split("\\s+");
+            TextView ab = text(c, (w[0].isEmpty() ? "?" : w[0].substring(0, 1)) + (w.length > 1 && !w[w.length - 1].isEmpty() ? w[w.length - 1].substring(0, 1) : ""), 18, Color.WHITE, true);
+            ab.setGravity(Gravity.CENTER);
+            ab.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
+            ph.addView(ab, new LayoutParams(-1, -1));
+            if (!p[2].isEmpty()) {
+                ImageView iv = new ImageView(c) { // drawn through a circle: round on every phone
+                    private final android.graphics.Path round = new android.graphics.Path();
+                    @Override public void draw(Canvas cv) {
+                        round.reset();
+                        round.addCircle(getWidth() / 2f, getHeight() / 2f, Math.min(getWidth(), getHeight()) / 2f, android.graphics.Path.Direction.CW);
+                        cv.save();
+                        cv.clipPath(round);
+                        super.draw(cv);
+                        cv.restore();
+                    }
+                };
+                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                ph.addView(iv, new LayoutParams(-1, -1));
+                Logos.show(iv, p[2], px(70));
+            }
+            one.addView(ph, new LinearLayout.LayoutParams(px(66), px(66)));
+            TextView nm = text(c, p[0], 11.5f, ink, true);
+            nm.setGravity(Gravity.CENTER_HORIZONTAL);
+            nm.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
+            nm.setMaxLines(2);
+            nm.setEllipsize(TextUtils.TruncateAt.END);
+            nm.setPadding(0, px(7), 0, 0);
+            one.addView(nm, new LinearLayout.LayoutParams(-1, -2));
+            if (!p[1].isEmpty()) {
+                TextView rl = text(c, p[1], 10.5f, muted, false);
+                rl.setGravity(Gravity.CENTER_HORIZONTAL);
+                rl.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
+                rl.setSingleLine(true);
+                rl.setEllipsize(TextUtils.TruncateAt.END);
+                rl.setPadding(0, px(3), 0, 0);
+                one.addView(rl, new LinearLayout.LayoutParams(-1, -2));
+            }
+            castRow.addView(one, new LinearLayout.LayoutParams(px(82), -2));
+        }
+        castHead.setVisibility(ps.isEmpty() ? GONE : VISIBLE);
+        castScroll.setVisibility(ps.isEmpty() ? GONE : VISIBLE);
+        castScroll.scrollTo(0, 0);
     }
 
     private void setTags(String rating, String genre, String name) {
@@ -915,7 +886,6 @@ final class PhoneVod extends VodBase {
         seasonChip.setText(seasonName(s) + "  \u25BE");
         epCount.setText(epN(s) + " " + s("episodes", "Episodes").toLowerCase(Locale.getDefault()));
         fillEps(epBox, s);
-        if (mode == 2) fillEps(pEps, s);
     }
 
     private void fillEps(LinearLayout box, final int s) {
@@ -1029,10 +999,7 @@ final class PhoneVod extends VodBase {
         if (url.isEmpty()) return;
         playSeason = -1;
         playEp = -1;
-        startPlay(detId, url, fromStart ? 0 : info.optDouble("t", 0), info.optString("title", t.get(detRow, 1)), join(" · ", info.optString("year"), info.optString("dur"), info.optString("genre")));
-        pPlot.setText(info.optString("plot"));
-        pPlot.setVisibility(VISIBLE);
-        pEps.setVisibility(GONE);
+        startPlay(detId, url, fromStart ? 0 : info.optDouble("t", 0), info.optString("title", t.get(detRow, 1)), "");
     }
 
     private void playEpisode(int s, int e) {
@@ -1042,9 +1009,7 @@ final class PhoneVod extends VodBase {
         playEp = e;
         String sub = "S" + seasons.get(s).optInt("s", 1) + " · E" + ep.optInt("e", e + 1) + (ep.optString("title").isEmpty() ? "" : "  ·  " + ep.optString("title"));
         startPlay(ep.optString("id"), ep.optString("url"), ep.optDouble("t", 0), detTitle.getText().toString(), sub);
-        pPlot.setVisibility(GONE);
-        pEps.setVisibility(VISIBLE);
-        if (seasonSel != s) showSeason(s); else { fillEps(pEps, s); fillEps(epBox, s); }
+        if (seasonSel != s) showSeason(s); else fillEps(epBox, s);
     }
 
     private void startPlay(String id, String url, double startSec, String title, String sub) {
@@ -1053,20 +1018,15 @@ final class PhoneVod extends VodBase {
         ready = false;
         failedNow = false;
         lastSave = System.currentTimeMillis();
-        pTitle.setText(title);
-        pSub.setText(sub);
-        ctlName.setText(title + (playSeason >= 0 ? "  ·  " + sub.split("  ·  ")[0] : ""));
+        ctlName.setText(title + (sub.isEmpty() ? "" : "  ·  " + sub.split("  ·  ")[0]));
         cueT.setText("");
         pState.setText(s("loading", "Loading…"));
         pState.setVisibility(VISIBLE);
-        playerPage.setVisibility(VISIBLE);
-        playerPage.bringToFront();
         videoBox.setVisibility(VISIBLE);
         vidLayer.setVisibility(VISIBLE);
-        placeVideo();
+        if (full) placeVideo(); else setFull(true); // the next episode keeps the full screen
         host.js("window.nativeVod&&nativeVod('play'," + JSONObject.quote(id) + ",0,0)");
         host.play(url, startSec > 5 ? startSec - 3 : 0);
-        if (speed != 1f) host.speed(speed);
         paintPlay();
         showCtl();
         ui.removeCallbacks(tick);
@@ -1119,7 +1079,6 @@ final class PhoneVod extends VodBase {
         mode = 1;
         videoBox.setVisibility(GONE);
         vidLayer.setVisibility(GONE);
-        playerPage.setVisibility(GONE);
         updatePlay();
         if (!movie) showSeason(seasonSel);
     }
@@ -1155,54 +1114,10 @@ final class PhoneVod extends VodBase {
         pDur.setText(d > 0 ? fmt(d) : "");
     }
 
-    private void tool(String what) {
-        showCtl();
-        if (what.equals("fit")) {
-            String[] lab = {s("fitFit", "Fit"), s("fitFill", "Fill"), s("fitStretch", "Stretch")};
-            openPick(s("fit", "Fit"), "", lab, null, fitMode, false, new Pick() { @Override public void done(int i) { fitMode = i; host.fit(i); } });
-            return;
-        }
-        if (what.equals("speed")) {
-            final float[] v = {0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f};
-            String[] lab = new String[v.length];
-            int sel = 2;
-            for (int i = 0; i < v.length; i++) { lab[i] = v[i] == 1f ? s("normal", "Normal") : (v[i] + "×").replace(".0×", "×"); if (v[i] == speed) sel = i; }
-            openPick(s("speed", "Speed"), "", lab, null, sel, false, new Pick() { @Override public void done(int i) { speed = v[i]; host.speed(speed); } });
-            return;
-        }
-        final boolean subs = what.equals("subs");
-        final ArrayList<int[]> gi = new ArrayList<>();
-        ArrayList<String> lab = new ArrayList<>();
-        int sel = -1;
-        if (subs) { lab.add(s("off", "Off")); gi.add(null); sel = 0; }
-        try {
-            JSONArray a = new JSONArray(host.tracks());
-            for (int i = 0; i < a.length(); i++) {
-                JSONObject o = a.optJSONObject(i);
-                if (o == null || !o.optString("type").equals(subs ? "text" : "audio")) continue;
-                String nm = o.optString("label");
-                String lg = o.optString("lang");
-                if (!lg.isEmpty() && !lg.equals("und")) { try { lg = new Locale(lg).getDisplayLanguage(); } catch (Exception ignored) { } } else lg = "";
-                if (nm.isEmpty()) nm = lg.isEmpty() ? (subs ? s("subs", "Subtitles") : s("audio", "Audio")) + " " + (gi.size() + (subs ? 0 : 1)) : lg;
-                else if (!lg.isEmpty() && !nm.toLowerCase(Locale.ROOT).contains(lg.toLowerCase(Locale.ROOT))) nm += " · " + lg;
-                if (!subs && o.optInt("ch") > 2) nm += "  " + (o.optInt("ch") == 6 ? "5.1" : o.optInt("ch") + "ch");
-                if (o.optBoolean("on")) sel = lab.size();
-                lab.add(nm);
-                gi.add(new int[]{o.optInt("g"), o.optInt("i")});
-            }
-        } catch (Exception ignored) { }
-        if (!subs && lab.isEmpty()) { gest(s("noTracks", "Only one")); return; }
-        openPick(subs ? s("subs", "Subtitles") : s("audio", "Audio"), "", lab.toArray(new String[0]), null, Math.max(0, sel), false, new Pick() { @Override public void done(int i) {
-            int[] x = gi.get(i);
-            if (x == null) { host.subsOff(); cueT.setText(""); } else host.track(x[0], x[1]);
-        } });
-    }
-
     /* full screen, sideways */
     private void setFull(boolean f) {
         if (full == f) return;
         full = f;
-        if (!f) { fullBySensor = false; sensorArmed = false; }
         host.orient(f ? 1 : 0);
         Activity a = getContext() instanceof Activity ? (Activity) getContext() : null;
         if (a != null) {
@@ -1224,18 +1139,7 @@ final class PhoneVod extends VodBase {
 
     private void placeVideo() {
         if (inPip() || mode != 2) return;
-        if (!full && videoSlot.getWidth() == 0) return; // not laid out yet: the slot's listener places it
-        LayoutParams lp;
-        if (full) lp = new LayoutParams(-1, -1);
-        else {
-            android.graphics.Rect r = new android.graphics.Rect(0, 0, videoSlot.getWidth(), videoSlot.getHeight());
-            offsetDescendantRectToMyCoords(videoSlot, r);
-            lp = new LayoutParams(r.width(), r.height());
-            lp.leftMargin = r.left;
-            lp.topMargin = r.top;
-            lp.gravity = Gravity.TOP | Gravity.LEFT;
-        }
-        playerPage.setVisibility(full ? INVISIBLE : VISIBLE);
+        LayoutParams lp = new LayoutParams(-1, -1);
         ViewGroup.LayoutParams o = videoBox.getLayoutParams();
         boolean same = o instanceof LayoutParams && o.width == lp.width && o.height == lp.height
                 && ((LayoutParams) o).leftMargin == lp.leftMargin && ((LayoutParams) o).topMargin == lp.topMargin;
@@ -1251,10 +1155,7 @@ final class PhoneVod extends VodBase {
         vidLayer.setLayoutParams(cp);
         vidLayer.bringToFront();
         if (sheet.getVisibility() == VISIBLE) sheet.bringToFront();
-        toolsTop.setVisibility(full ? VISIBLE : GONE);
-        fullB.setVisibility(full ? GONE : VISIBLE);
-        ctlName.setVisibility(full ? VISIBLE : INVISIBLE);
-        cueT.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(full ? 19 : 14));
+        cueT.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(19));
     }
 
     private void cueAbove(boolean ctlUp) {
@@ -1358,10 +1259,6 @@ final class PhoneVod extends VodBase {
         AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
         if (am != null) am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(v * am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)), 0);
     }
-    private boolean autoRotate() {
-        try { return android.provider.Settings.System.getInt(getContext().getContentResolver(), android.provider.Settings.System.ACCELEROMETER_ROTATION) == 1; }
-        catch (Exception e) { return false; }
-    }
 
     /* ================= choices from the bottom ================= */
     private void openPick(String title, String sub, String[] labels, String[] counts, int sel, boolean findable, Pick done) {
@@ -1404,7 +1301,7 @@ final class PhoneVod extends VodBase {
     /* ================= back and leaving ================= */
     void back() {
         if (sheet.getVisibility() == VISIBLE) { closeSheet(); return; }
-        if (mode == 2) { if (full) setFull(false); else leavePlayer(); return; }
+        if (mode == 2) { leavePlayer(); return; }
         if (mode == 1) { closeDetails(); return; }
         if (searchRow.getVisibility() == VISIBLE) { closeSearch(); return; }
         close();
@@ -1424,7 +1321,6 @@ final class PhoneVod extends VodBase {
         closed = true;
         if (mode == 2 && !failedNow) saveProg(false);
         ui.removeCallbacksAndMessages(null);
-        sensor.disable();
         hideKeys();
         if (full) { full = false; host.orient(0); if (getContext() instanceof Activity) ((Activity) getContext()).getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE); }
         host.stop();
@@ -1436,7 +1332,7 @@ final class PhoneVod extends VodBase {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
-        post(new Runnable() { @Override public void run() { if (videoBox.getParent() == PhoneVod.this) placeVideo(); } });
+        post(new Runnable() { @Override public void run() { if (videoBox.getParent() == PhoneVod.this) { placeVideo(); host.fitVideo(); } } }); // turned sideways: fit the picture again
     }
 
     private void hideKeys() {
@@ -1663,10 +1559,8 @@ final class PhoneVod extends VodBase {
                 case "back": back(); break;
                 case "search": openSearch(); break;
                 case "detBack": closeDetails(); break;
-                case "pBack": if (full) setFull(false); else leavePlayer(); break;
+                case "pBack": leavePlayer(); break;
                 case "pip": host.pip(); break;
-                case "full": setFull(true); break;
-                default: tool(what); break;
             }
         } });
         return b;

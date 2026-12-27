@@ -2395,6 +2395,7 @@ async function natInfo(id){
  return {id,type:x.type,title:m.title&&S.lang!=='en'?m.title:title(x),year:String(x.year||m.year||''),genre:(m.genres||[]).length?m.genres.slice(0,2).join(' · '):gname(x.genre||''),
   rating:m.rating?String(m.rating):x.xr?x.xr.toFixed(1):'',dur:rt,plot:x.de?(S.lang==='ar'?x.da:x.de):m.overview||'',
   cast:(m.cast||[]).slice(0,8).map(p=>p.name).join(', '),director:(m.director||[]).slice(0,2).map(p=>p.name).join(', '),
+  people:[...(m.director||[]).slice(0,1).map(p=>({name:p.name,role:t(ser?'creator':'director'),photo:p.photo||''})),...(m.cast||[]).slice(0,15).map(p=>({name:p.name,role:p.role||'',photo:p.photo||''}))],
   backdrop:m.backdrop||'',poster:x.poster||m.poster||'',fav:isFav(x.id),url:ser?'':x.url,t:!ser&&prog[x.id]?prog[x.id].t:0,d:!ser&&prog[x.id]?prog[x.id].d:0,
   seasons:Object.keys(sea).sort((a,b)=>a-b).map(sn=>({s:+sn,eps:sea[sn].sort((a,b)=>a.e-b.e)}))};
 }

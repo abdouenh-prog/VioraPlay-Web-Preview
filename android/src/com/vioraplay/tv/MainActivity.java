@@ -113,7 +113,6 @@ public class MainActivity extends Activity {
     private AdsBridge ads;
     private LiveBase live; // the Android live TV screen (TV or phone), while it is open
     private VodBase vodS; // the Android films / series screen (TV or phone), while it is open
-    private int fitMode; // the phone player: 0 whole picture, 1 fill, 2 stretched
     private FrameLayout homeS; // the Android home: the TV one or the phone one (the page still keeps the lists)
     private LoadScreen load; // "preparing your TV", while the page loads the list
     private LoginScreen loginS; // the Android sign-in screen (the page still signs in)
@@ -624,8 +623,7 @@ public class MainActivity extends Activity {
         if (bw == 0 || bh == 0) return;
         float r = vw / vh;
         int w = bw, h = Math.round(bw / r);
-        if (fitMode == 2) { w = bw; h = bh; }
-        else if (fitMode == 1 ? h < bh : h > bh) { h = bh; w = Math.round(bh * r); }
+        if (h > bh) { h = bh; w = Math.round(bh * r); }
         surface.setLayoutParams(new FrameLayout.LayoutParams(w, h, Gravity.CENTER));
     }
 
@@ -749,13 +747,11 @@ public class MainActivity extends Activity {
 
     /** The phone's films / series screen: the same lists, details and player, made for the hand. */
     private void openPhoneVod(String kind, String cfg) {
-        fitMode = 0;
         vodS = new PhoneVod(this, new PhoneVod.Host() {
             @Override public void play(String url, double start) { playUrl(url, start); }
             @Override public void stop() {
                 playSeq++;
-                if (player != null) { player.stop(); player.clearMediaItems(); player.setPlaybackSpeed(1f); }
-                if (fitMode != 0) { fitMode = 0; fitSurface(); }
+                if (player != null) { player.stop(); player.clearMediaItems(); }
             }
             @Override public void toggle() { if (player != null) { if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare(); player.setPlayWhenReady(!player.getPlayWhenReady()); } }
             @Override public void seek(long ms) { if (player != null) player.seekTo(ms); }
@@ -766,11 +762,6 @@ public class MainActivity extends Activity {
             @Override public void fitVideo() { fitSurface(); }
             @Override public void orient(int how) { setRequestedOrientation(how == 1 ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : normalOrientation()); }
             @Override public boolean pip() { return enterPip(); }
-            @Override public String tracks() { String j = player == null ? null : tracksJson(player.getCurrentTracks()); return j == null ? "[]" : j; }
-            @Override public void track(int g, int i) { selectTrack(g, i); }
-            @Override public void subsOff() { subtitlesOff(); }
-            @Override public void speed(float x) { if (player != null) player.setPlaybackSpeed(x); }
-            @Override public void fit(int how) { fitMode = how; fitSurface(); }
             @Override public void closed() {
                 if (vodS == null) return;
                 root.removeView(vodS);
