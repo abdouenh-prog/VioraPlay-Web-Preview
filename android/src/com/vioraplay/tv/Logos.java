@@ -20,18 +20,28 @@ import java.util.concurrent.Executors;
 /** Channel logos: small copies kept in memory and on disk, loaded four at a time. */
 final class Logos {
     private static LruCache<String, Bitmap> mem;
-    private static final ExecutorService pool = Executors.newFixedThreadPool(4);
+    private static ExecutorService pool;
+    private static boolean light;
     private static final Handler ui = new Handler(Looper.getMainLooper());
     private static File dir;
 
     static void init(Context c) {
         if (mem != null) return;
-        int kb = (int) (Runtime.getRuntime().maxMemory() / 1024 / 10);
+        light = Device.light(c);
+        // a TV box with little memory: a smaller store of pictures, two loaded at a time
+        pool = Executors.newFixedThreadPool(light ? 2 : 4);
+        int kb = (int) (Runtime.getRuntime().maxMemory() / 1024 / (light ? 16 : 10));
         mem = new LruCache<String, Bitmap>(kb) {
             @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount() / 1024; }
         };
         dir = new File(c.getCacheDir(), "logos");
         dir.mkdirs();
+    }
+
+    /** keep only this percent of the pictures in memory */
+    static void trim(int pct) {
+        if (mem == null) return;
+        if (pct <= 0) mem.evictAll(); else mem.trimToSize(mem.maxSize() * pct / 100);
     }
 
     static void show(final ImageView v, final String url, final int px) {
@@ -69,8 +79,10 @@ final class Logos {
             if (o.outWidth <= 0) return null;
             int s = 1;
             while (o.outWidth / (s * 2) >= px && o.outHeight / (s * 2) >= px) s *= 2;
+            boolean jpeg = "image/jpeg".equals(o.outMimeType);
             o = new BitmapFactory.Options();
             o.inSampleSize = s;
+            if (light && jpeg) o.inPreferredConfig = Bitmap.Config.RGB_565; // posters: half the memory, no visible change
             Bitmap b = BitmapFactory.decodeByteArray(data, 0, data.length, o);
             if (b == null) return null;
             if (!f.exists()) { // keep the small copy, not the original file

@@ -14,6 +14,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -43,6 +44,7 @@ final class Engine {
         void toast(String m); void openOutside(String url); void exit(); void ready();
         void margin(int pm); String pushToken(); void copy(String text);
         void adGo(int seq); void adWait(int seq);
+        void busy(boolean on);
         AdsBridge ads(); void houseAd(JSONObject ad, int secs, int skip, Runnable closed); boolean screenOpen();
     }
 
@@ -205,6 +207,15 @@ final class Engine {
         ui.ready();
         checkAccount();
         h.postDelayed(checker, 120000);
+        later(new Runnable() { @Override public void run() { sendDiag(); } }, 8000);
+    }
+
+    /** the report of the last hang or close, if there is one, to the panel */
+    private void sendDiag() {
+        final String r = Diag.take();
+        if (r == null) return;
+        final JSONObject b = o("device_id", deviceId(), "token", real() ? acct.optString("token") : "", "device_name", deviceName(), "report", r, "version", VERSION);
+        bg.execute(new Runnable() { @Override public void run() { Net.post("diag.php", b); } });
     }
 
     private final Runnable checker = new Runnable() { @Override public void run() { checkAccount(); h.postDelayed(this, 120000); } };
@@ -1014,7 +1025,10 @@ final class Engine {
     }
 
     /* ---------- live TV ---------- */
-    void openLive(String openId) {
+    private boolean opening;
+
+    void openLive(String openId) { openLive(openId, false); }
+    private void openLive(String openId, boolean written) {
         ArrayList<Catalog.Item> ls = new ArrayList<>();
         for (Catalog.Item x : cat.live) if (visible(x)) ls.add(x);
         StringBuilder sig = new StringBuilder();
@@ -1022,10 +1036,20 @@ final class Engine {
         sig.append('#');
         for (int i = Math.max(0, ls.size() - 50); i < ls.size(); i++) sig.append(ls.get(i).url).append('|');
         String ver = ls.size() + ":" + Catalog.hash(sig.toString()) + ":" + num("plAt") + ":" + num("plAt_live") + ":" + (S.optBoolean("parental") ? 1 : 0);
-        if (!LiveScreen.ver(c).equals(ver)) {
-            StringBuilder sb = new StringBuilder(ls.size() * 120);
-            for (Catalog.Item x : ls) sb.append(x.id).append('\t').append(Catalog.clean(x.name)).append('\t').append(Catalog.clean(x.group)).append('\t').append(Catalog.clean(x.logo)).append('\t').append(Catalog.clean(x.url)).append('\n');
-            LiveScreen.save(c, ver, sb.toString());
+        if (!written && !LiveScreen.ver(c).equals(ver)) {
+            // a new list: written in the background, so the screen never stops on a long list
+            if (opening) return;
+            opening = true;
+            ui.busy(true);
+            final ArrayList<Catalog.Item> fl = ls;
+            final String fv = ver, fo = openId;
+            bg.execute(new Runnable() { @Override public void run() {
+                StringBuilder sb = new StringBuilder(fl.size() * 120);
+                for (Catalog.Item x : fl) sb.append(x.id).append('\t').append(Catalog.clean(x.name)).append('\t').append(Catalog.clean(x.group)).append('\t').append(Catalog.clean(x.logo)).append('\t').append(Catalog.clean(x.url)).append('\n');
+                LiveScreen.save(c, fv, sb.toString());
+                post(new Runnable() { @Override public void run() { opening = false; ui.busy(false); if (appOn) openLive(fo, true); } });
+            } });
+            return;
         }
         JSONObject L = o("title", t("liveTv"), "search", t("searchChannels"), "all", t("all"), "fav", t("favourites"), "recent", t("recentCh"), "recentS", t("recentT"),
                 "liveTag", t("natLive"), "cats", t("natCatsT"), "catsN", t("natCatsN"), "findCat", t("natFindCat"), "addFav", t("lvFavAdd"), "delFav", t("lvFavDel"),
@@ -1037,13 +1061,14 @@ final class Engine {
     void onLive(String ev, String id, int on) {
         if (ev.equals("fav")) setFav(id, on == 1);
         else if (ev.equals("play")) addHist(id);
-        else if (ev.equals("close")) refresh();
+        else if (ev.equals("close")) later(new Runnable() { @Override public void run() { refresh(); } }, 350);
     }
 
     /* ---------- films and series ---------- */
-    void openVod(String ty, String openId, boolean autoPlay) {
+    void openVod(String ty, String openId, boolean autoPlay) { openVod(ty, openId, autoPlay, false); }
+    private void openVod(String ty, String openId, boolean autoPlay, boolean written) {
         List<Catalog.Item> src = ty.equals("movie") ? cat.movies : cat.series;
-        ArrayList<Catalog.Item> all = new ArrayList<>();
+        final ArrayList<Catalog.Item> all = new ArrayList<>();
         for (Catalog.Item x : src) if (visible(x)) all.add(x);
         if (all.isEmpty()) { ui.toast(t(ty.equals("movie") ? "noMovies" : "noResults")); return; }
         StringBuilder sig = new StringBuilder();
@@ -1051,17 +1076,26 @@ final class Engine {
         sig.append('#');
         for (int i = Math.max(0, all.size() - 40); i < all.size(); i++) sig.append(all.get(i).id).append('|');
         String ver = all.size() + ":" + Catalog.hash(sig.toString()) + ":" + Lang.cur + ":" + num("plAt") + ":" + num("plAt_" + ty) + ":" + num("xsAt") + ":r";
-        if (!Table.ver(c, ty).equals(ver)) {
-            Table.begin(c, ty);
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < all.size(); i++) {
-                Catalog.Item x = all.get(i);
-                sb.append(x.id).append('\t').append(Catalog.clean(title(x))).append('\t').append(Catalog.clean(x.group)).append('\t').append(Catalog.clean(x.logo)).append('\t')
-                  .append(x.year).append('\t').append(x.rating > 0 ? String.format(Locale.US, "%.1f", x.rating) : "").append('\n');
-                if (sb.length() > 1 << 20) { Table.chunk(ty, sb.toString()); sb.setLength(0); }
-            }
-            Table.chunk(ty, sb.toString());
-            Table.end(c, ty, ver);
+        if (!written && !Table.ver(c, ty).equals(ver)) {
+            if (opening) return;
+            opening = true;
+            ui.busy(true);
+            final String fty = ty, fv = ver, fo = openId;
+            final boolean fa = autoPlay;
+            bg.execute(new Runnable() { @Override public void run() {
+                Table.begin(c, fty);
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < all.size(); i++) {
+                    Catalog.Item x = all.get(i);
+                    sb.append(x.id).append('\t').append(Catalog.clean(title(x))).append('\t').append(Catalog.clean(x.group)).append('\t').append(Catalog.clean(x.logo)).append('\t')
+                      .append(x.year).append('\t').append(x.rating > 0 ? String.format(Locale.US, "%.1f", x.rating) : "").append('\n');
+                    if (sb.length() > 1 << 20) { Table.chunk(fty, sb.toString()); sb.setLength(0); }
+                }
+                Table.chunk(fty, sb.toString());
+                Table.end(c, fty, fv);
+                post(new Runnable() { @Override public void run() { opening = false; ui.busy(false); if (appOn) openVod(fty, fo, fa, true); } });
+            } });
+            return;
         }
         int type = ty.equals("movie") ? Catalog.MOVIE : Catalog.SERIES;
         JSONArray cont = new JSONArray();
@@ -1097,7 +1131,7 @@ final class Engine {
                 save("prog", prog);
                 break;
             }
-            case "close": refresh(); break;
+            case "close": later(new Runnable() { @Override public void run() { refresh(); } }, 350); break;
         }
     }
     private void trimProg() {
@@ -1253,18 +1287,43 @@ final class Engine {
                     (x.type == Catalog.LIVE ? ch : x.type == Catalog.MOVIE ? mv : x.type == Catalog.SERIES ? se : new ArrayList<Catalog.Item>()).add(x);
                 }
             } else {
-                for (Catalog.Item x : cat.live) if (match(x, q) && visible(x)) ch.add(x);
-                for (Catalog.Item x : cat.movies) if (match(x, q) && visible(x)) mv.add(x);
-                for (Catalog.Item x : cat.series) if (match(x, q) && visible(x)) se.add(x);
+                // a search over a long list: in the background, so typing never stops; an older search is dropped
+                final int seq = ++searchSeq;
+                final Catalog k = cat;
+                final JSONObject fj = j;
+                final String fq = q;
+                bg.execute(new Runnable() { @Override public void run() {
+                    if (seq != searchSeq) return;
+                    final ArrayList<Catalog.Item> c1 = new ArrayList<>(), m1 = new ArrayList<>(), s1 = new ArrayList<>();
+                    for (Catalog.Item x : k.live) if (match(x, fq) && visible(x)) c1.add(x);
+                    for (Catalog.Item x : k.movies) if (match(x, fq) && visible(x)) m1.add(x);
+                    for (Catalog.Item x : k.series) if (match(x, fq) && visible(x)) s1.add(x);
+                    if (seq != searchSeq) return;
+                    final String out = searchJson(fj, c1, m1, s1, k);
+                    post(new Runnable() { @Override public void run() { if (seq == searchSeq && screen.equals("search")) ui.search(out); } });
+                } });
+                return;
             }
+            searchJson(j, ch, mv, se, cat);
+        }
+        ++searchSeq;
+        ui.search(j.toString());
+    }
+    private volatile int searchSeq;
+
+    private String searchJson(JSONObject j, List<Catalog.Item> ch, List<Catalog.Item> mv, List<Catalog.Item> se, Catalog k) {
+        {
+            HashMap<Catalog.Item, Integer> no = new HashMap<>();
+            for (int i = 0; i < Math.min(favMode ? 300 : 40, ch.size()); i++) no.put(ch.get(i), 0);
+            if (!no.isEmpty()) for (int i = 0; i < k.live.size(); i++) if (no.containsKey(k.live.get(i))) no.put(k.live.get(i), i + 1);
             JSONArray a = new JSONArray(), b = new JSONArray(), cc = new JSONArray();
             for (int i = 0; i < Math.min(favMode ? 200 : 30, mv.size()); i++) { Catalog.Item x = mv.get(i); a.put(o("id", x.id, "t", title(x), "s", x.year, "p", x.logo)); }
             for (int i = 0; i < Math.min(favMode ? 200 : 30, se.size()); i++) { Catalog.Item x = se.get(i); b.put(o("id", x.id, "t", title(x), "s", x.year, "p", x.logo)); }
-            for (int i = 0; i < Math.min(favMode ? 300 : 40, ch.size()); i++) { Catalog.Item x = ch.get(i); cc.put(o("id", x.id, "t", x.name, "s", x.group, "p", x.logo, "no", String.valueOf(cat.live.indexOf(x) + 1))); }
+            for (int i = 0; i < Math.min(favMode ? 300 : 40, ch.size()); i++) { Catalog.Item x = ch.get(i); cc.put(o("id", x.id, "t", x.name, "s", x.group, "p", x.logo, "no", String.valueOf(no.get(x)))); }
             put(j, "mv", a); put(j, "se", b); put(j, "ch", cc);
             put(j, "nmv", mv.size()); put(j, "nse", se.size()); put(j, "nch", ch.size());
         }
-        ui.search(j.toString());
+        return j.toString();
     }
     private static boolean match(Catalog.Item x, String q) {
         return x.name.toLowerCase(Locale.ROOT).contains(q) || x.group.toLowerCase(Locale.ROOT).contains(q);

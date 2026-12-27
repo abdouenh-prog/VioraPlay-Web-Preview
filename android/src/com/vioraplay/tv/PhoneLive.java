@@ -489,7 +489,7 @@ final class PhoneLive extends LiveBase {
         placeVideo();
         host.play(tryUrls[tryAt]);
         ui.removeCallbacks(slow);
-        ui.postDelayed(slow, tryAt == tryUrls.length - 1 ? 30000 : 12000);
+        ui.postDelayed(slow, tryAt == tryUrls.length - 1 ? 20000 : 10000);
     }
 
     private final Runnable slow = new Runnable() { @Override public void run() { failed(); } };

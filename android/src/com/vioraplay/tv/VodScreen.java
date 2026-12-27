@@ -858,7 +858,8 @@ final class VodScreen extends VodBase {
     }
 
     @Override void close() {
-        if (mode == 2) { saveProg(false); host.stop(); }
+        if (mode == 2) saveProg(false);
+        host.stop();
         ui.removeCallbacksAndMessages(null);
         removeView(videoBox);
         host.closed();

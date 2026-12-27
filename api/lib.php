@@ -89,10 +89,9 @@ function defaults(): array {
     'tmdb_key' => '', 'fcm_sa' => '',
     'ads' => [
       'enabled' => 0, 'audience' => 'all', 'banner' => 1, 'interstitial' => 1,
-      'order' => ['admob', 'unity', 'house'],
+      'order' => ['admob', 'house'],
       'networks' => [
         'admob' => ['on' => 0, 'app_id' => '', 'banner' => '', 'interstitial' => '', 'rewarded' => ''],
-        'unity' => ['on' => 0, 'app_id' => '', 'banner' => '', 'interstitial' => '', 'rewarded' => ''],
         'house' => ['on' => 1],
       ],
       'house' => [],

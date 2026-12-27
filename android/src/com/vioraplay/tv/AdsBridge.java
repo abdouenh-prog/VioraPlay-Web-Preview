@@ -31,17 +31,9 @@ import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.MobileAds;
 import com.google.android.gms.ads.interstitial.InterstitialAd;
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
-import com.unity3d.ads.IUnityAdsInitializationListener;
-import com.unity3d.ads.IUnityAdsLoadListener;
-import com.unity3d.ads.IUnityAdsShowListener;
-import com.unity3d.ads.UnityAds;
-import com.unity3d.ads.UnityAdsShowOptions;
-import com.unity3d.services.banners.BannerErrorInfo;
-import com.unity3d.services.banners.BannerView;
-import com.unity3d.services.banners.UnityBannerSize;
 
 /**
- * Ad networks inside the app (AdMob and Unity Ads), driven by the page as "VioraAds".
+ * Ad networks inside the app (AdMob), driven by the page as "VioraAds".
  * The page keeps the schedule (when, how often, where); the panel gives the ids.
  * showInterstitial() answers at once: true when an ad is ready and is being shown (the page then waits
  * for Ads.close()), false when not ready yet (the page tries the next network or your own ads, and the
@@ -59,10 +51,10 @@ public class AdsBridge {
     private final Host host;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
-    private volatile boolean admobStarted, unityStarted, unityReady;
-    private volatile String unityGame = "", unityInterId = "", unityLoadedId = "", admobInterId = "";
+    private volatile boolean admobStarted;
+    private volatile String admobInterId = "";
     private volatile InterstitialAd admobInter;
-    private volatile boolean admobLoading, unityLoading;
+    private volatile boolean admobLoading;
 
     private FrameLayout bar;          // holds the banner, above the page's bottom menu
     private View banner;
@@ -94,18 +86,6 @@ public class AdsBridge {
         } }).start();
     }
 
-    private void startUnity(String game) {
-        if (game.isEmpty()) return;
-        if (unityStarted && game.equals(unityGame)) return;
-        unityStarted = true; unityGame = game;
-        try {
-            UnityAds.initialize(act.getApplicationContext(), game, false, new IUnityAdsInitializationListener() {
-                @Override public void onInitializationComplete() { unityReady = true; loadUnity(); }
-                @Override public void onInitializationFailed(UnityAds.UnityAdsInitializationError e, String m) { unityStarted = false; }
-            });
-        } catch (Throwable t) { unityStarted = false; }
-    }
-
     private void loadAdmob() {
         final String id = admobInterId;
         if (id.isEmpty() || admobLoading || (admobInter != null)) return;
@@ -120,18 +100,6 @@ public class AdsBridge {
         } });
     }
 
-    private void loadUnity() {
-        final String id = unityInterId;
-        if (!unityReady || id.isEmpty() || unityLoading || id.equals(unityLoadedId)) return;
-        unityLoading = true;
-        try {
-            UnityAds.load(id, new IUnityAdsLoadListener() {
-                @Override public void onUnityAdsAdLoaded(String p) { unityLoading = false; unityLoadedId = p; }
-                @Override public void onUnityAdsFailedToLoad(String p, UnityAds.UnityAdsLoadError e, String m) { unityLoading = false; }
-            });
-        } catch (Throwable t) { unityLoading = false; }
-    }
-
     /** The page calls this when its ad settings arrive: start the network and load an ad for later. */
     @JavascriptInterface public void preload(String json) {
         JSONObject n = parse(json);
@@ -140,10 +108,6 @@ public class AdsBridge {
             startAdmob();
             if (!inter.equals(admobInterId)) { admobInterId = inter; admobInter = null; }
             loadAdmob();
-        } else if (net.equals("unity")) {
-            if (!inter.equals(unityInterId)) { unityInterId = inter; unityLoadedId = ""; }
-            startUnity(n.optString("app_id").trim());
-            loadUnity();
         }
     }
 
@@ -164,23 +128,6 @@ public class AdsBridge {
                     @Override public void onAdFailedToShowFullScreenContent(AdError e) { closed(); loadAdmob(); }
                 });
                 try { ad.show(act); } catch (Throwable t) { closed(); }
-            } });
-            return true;
-        }
-        if (net.equals("unity")) {
-            final String id = unityInterId;
-            if (!unityReady || id.isEmpty() || !id.equals(unityLoadedId)) return false;
-            unityLoadedId = "";
-            ui.post(new Runnable() { @Override public void run() {
-                host.beforeFullAd();
-                try {
-                    UnityAds.show(act, id, new UnityAdsShowOptions(), new IUnityAdsShowListener() {
-                        @Override public void onUnityAdsShowFailure(String p, UnityAds.UnityAdsShowError e, String m) { closed(); loadUnity(); }
-                        @Override public void onUnityAdsShowStart(String p) { }
-                        @Override public void onUnityAdsShowClick(String p) { }
-                        @Override public void onUnityAdsShowComplete(String p, UnityAds.UnityAdsShowCompletionState s) { closed(); loadUnity(); }
-                    });
-                } catch (Throwable t) { closed(); }
             } });
             return true;
         }
@@ -307,7 +254,6 @@ public class AdsBridge {
             if (bar != null) bar.removeAllViews();
             try {
                 if (banner instanceof AdView) ((AdView) banner).destroy();
-                else if (banner instanceof BannerView) ((BannerView) banner).destroy();
             } catch (Throwable ignored) { }
             banner = null;
         }
@@ -335,14 +281,13 @@ public class AdsBridge {
     @JavascriptInterface public boolean showBanner(String json) {
         JSONObject n = parse(json);
         final String net = n.optString("net"), unit = n.optString("banner").trim(), app = n.optString("app_id").trim();
-        if (unit.isEmpty() || !(net.equals("admob") || net.equals("unity"))) return false;
-        if (net.equals("unity") && app.isEmpty()) return false;
+        if (unit.isEmpty() || !net.equals("admob")) return false;
         final String key = net + "|" + unit;
         ui.post(new Runnable() { @Override public void run() {
             if (key.equals(bannerKey) && banner != null) { applyBar(); return; }
             dropBanner(); ensureBar(); bannerKey = key; bannerReady = false;
             try {
-                if (net.equals("admob")) {
+                {
                     startAdmob();
                     AdView v = new AdView(act);
                     v.setAdSize(AdSize.BANNER);
@@ -355,17 +300,6 @@ public class AdsBridge {
                     bar.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
                     applyBar();
                     v.loadAd(new AdRequest.Builder().build());
-                } else {
-                    startUnity(app);
-                    BannerView v = new BannerView(act, unit, new UnityBannerSize(320, 50));
-                    v.setListener(new BannerView.Listener() {
-                        @Override public void onBannerLoaded(BannerView b) { bannerShown(); }
-                        @Override public void onBannerFailedToLoad(BannerView b, BannerErrorInfo e) { bannerFailed(net); }
-                    });
-                    banner = v;
-                    bar.addView(v, new FrameLayout.LayoutParams(dp(320), dp(50), Gravity.CENTER_HORIZONTAL));
-                    applyBar();
-                    v.load();
                 }
             } catch (Throwable t) { bannerFailed(net); }
         } });

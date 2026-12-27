@@ -121,6 +121,7 @@ public class MainActivity extends Activity implements Engine.Ui {
             @Override public void barChanged() { adLayout(); }
         });
         root.getViewTreeObserver().addOnGlobalLayoutListener(this::adLayout);
+        Diag.install(this);
         engine = new Engine(this);
         engine.start();
         String link = getIntent().getStringExtra("link");
@@ -158,15 +159,19 @@ public class MainActivity extends Activity implements Engine.Ui {
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
                 .setUserAgent(PLAYER_UA)
                 .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(10000)
-                .setReadTimeoutMs(20000);
+                .setConnectTimeoutMs(8000)
+                .setReadTimeoutMs(15000);
         DefaultExtractorsFactory ex = new DefaultExtractorsFactory()
                 .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES | DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS);
         DefaultRenderersFactory rf = new DefaultRenderersFactory(this).setEnableDecoderFallback(true);
         // Start after 0.7 s of video instead of 2.5 s (and 1.5 s after a stall): channels open faster.
+        // The video kept ahead has a size cap: a TV box with little memory froze after a few minutes of a
+        // high-quality stream when 50 s of it were held.
+        boolean light = Device.light(this);
         androidx.media3.exoplayer.DefaultLoadControl lc = new androidx.media3.exoplayer.DefaultLoadControl.Builder()
-                .setBufferDurationsMs(12000, 50000, 700, 1500)
-                .setPrioritizeTimeOverSizeThresholds(true)
+                .setBufferDurationsMs(light ? 8000 : 12000, light ? 20000 : 40000, 700, 1500)
+                .setTargetBufferBytes((light ? 24 : 64) * 1024 * 1024)
+                .setPrioritizeTimeOverSizeThresholds(false)
                 .build();
         // 4K: take the best picture the stream offers, not one capped to the screen size, and use a
         // decoder even when the device says it is at its limit (most 4K channels still play then).
@@ -181,6 +186,8 @@ public class MainActivity extends Activity implements Engine.Ui {
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(this, ex).setDataSourceFactory(http))
                 .setLoadControl(lc)
                 .setTrackSelector(ts)
+                .setReleaseTimeoutMs(600)        // a TV box whose decoder hangs: never hold the screen long
+                .setDetachSurfaceTimeoutMs(600)
                 .build();
         player.setVideoSurfaceView(surface);
         player.addListener(new Player.Listener() {
@@ -220,6 +227,7 @@ public class MainActivity extends Activity implements Engine.Ui {
     }
 
     private void playUrl(final String url, final double startSec) {
+        Diag.at((live != null ? "live" : "film") + " playing");
         final int seq = ++playSeq;
         if (isM3uList(url)) {
             ensurePlayer();
@@ -263,9 +271,22 @@ public class MainActivity extends Activity implements Engine.Ui {
     }
 
     private void stopVideo() {
-        playSeq++;
-        if (player != null) { player.stop(); player.clearMediaItems(); }
+        releasePlayer();
         videoBox.setVisibility(View.GONE);
+    }
+
+    /** Leaving a video: the player is let go entirely (its decoder, its buffer), before the picture's
+     *  surface goes away. Some TV boxes hang for good when the surface is taken from a running decoder,
+     *  and a kept decoder and buffer leave too little memory for the lists. A new one starts in a moment. */
+    private void releasePlayer() {
+        Diag.at("left the player");
+        gateGo = null;
+        playSeq++;
+        if (player == null) return;
+        ExoPlayer p = player;
+        player = null;
+        try { p.stop(); p.clearVideoSurface(); } catch (Throwable ignored) { }
+        try { p.release(); } catch (Throwable ignored) { }
     }
 
     private boolean tvLike() {
@@ -426,7 +447,7 @@ public class MainActivity extends Activity implements Engine.Ui {
         if (!isTv()) { openPhoneLive(cfg); return; }
         live = new LiveScreen(this, new LiveScreen.Host() {
             @Override public void play(final String url) { gated("channel", new Runnable() { @Override public void run() { playUrl(url, 0); } }); }
-            @Override public void stop() { gateGo = null; playSeq++; if (player != null) { player.stop(); player.clearMediaItems(); } }
+            @Override public void stop() { releasePlayer(); }
             @Override public void js(String code) { MainActivity.this.js(code); }
             @Override public void fitVideo() { fitSurface(); }
             @Override public void closed() {
@@ -448,10 +469,7 @@ public class MainActivity extends Activity implements Engine.Ui {
     private void openPhoneVod(final String kind, String cfg) {
         vodS = new PhoneVod(this, new PhoneVod.Host() {
             @Override public void play(final String url, final double start) { gated(kind.equals("movie") ? "vod" : "episode", new Runnable() { @Override public void run() { playUrl(url, start); } }); }
-            @Override public void stop() { gateGo = null;
-                playSeq++;
-                if (player != null) { player.stop(); player.clearMediaItems(); }
-            }
+            @Override public void stop() { releasePlayer(); }
             @Override public void toggle() { if (player != null) { if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare(); player.setPlayWhenReady(!player.getPlayWhenReady()); } }
             @Override public void seek(long ms) { if (player != null) player.seekTo(ms); }
             @Override public long pos() { return player == null ? 0 : Math.max(0, player.getCurrentPosition()); }
@@ -482,7 +500,7 @@ public class MainActivity extends Activity implements Engine.Ui {
     private void openPhoneLive(String cfg) {
         live = new PhoneLive(this, new PhoneLive.Host() {
             @Override public void play(final String url) { gated("channel", new Runnable() { @Override public void run() { playUrl(url, 0); } }); }
-            @Override public void stop() { gateGo = null; playSeq++; if (player != null) { player.stop(); player.clearMediaItems(); } }
+            @Override public void stop() { releasePlayer(); }
             @Override public void js(String code) { MainActivity.this.js(code); }
             @Override public void fitVideo() { fitSurface(); }
             @Override public void orient(int how) {
@@ -533,8 +551,11 @@ public class MainActivity extends Activity implements Engine.Ui {
             homeS.setVisibility(View.GONE);
             root.addView(homeS, root.indexOfChild(videoBox) + 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
+        if (json.equals(lastHome)) return; // the same: nothing is built again (the account check every 2 min)
+        lastHome = json;
         ((HomeUi) homeS).update(json);
     }
+    private String lastHome;
 
     private void homeVisible(boolean on) {
         if (homeS == null) return;
@@ -644,7 +665,7 @@ public class MainActivity extends Activity implements Engine.Ui {
         if (!isTv()) { openPhoneVod(kind, cfg); return; }
         vodS = new VodScreen(this, new VodScreen.Host() {
             @Override public void play(final String url, final double start) { gated(kind.equals("movie") ? "vod" : "episode", new Runnable() { @Override public void run() { playUrl(url, start); } }); }
-            @Override public void stop() { gateGo = null; playSeq++; if (player != null) { player.stop(); player.clearMediaItems(); } }
+            @Override public void stop() { releasePlayer(); }
             @Override public void toggle() { if (player != null) { if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare(); player.setPlayWhenReady(!player.getPlayWhenReady()); } }
             @Override public void seek(long ms) { if (player != null) player.seekTo(ms); }
             @Override public long pos() { return player == null ? 0 : Math.max(0, player.getCurrentPosition()); }
@@ -683,9 +704,19 @@ public class MainActivity extends Activity implements Engine.Ui {
     @Override public void searchShow(boolean on) { searchVisible(on); }
     @Override public void sheet(String json) { showSheet(json); }
     @Override public void sheetHide() { if (sheet != null) sheet.hide(); }
-    @Override public void openLive(String cfg) { openLiveScreen(cfg); }
-    @Override public void openVod(String kind, String cfg) { openVodScreen(kind, cfg); }
+    @Override public void openLive(String cfg) { Diag.at("live list"); openLiveScreen(cfg); }
+    @Override public void openVod(String kind, String cfg) { Diag.at(kind + " list"); openVodScreen(kind, cfg); }
     @Override public void vodInfo(String id, String json) { if (vodS != null) vodS.onInfo(id, json); }
+    private android.widget.ProgressBar spin;
+    @Override public void busy(boolean on) {
+        if (on && spin == null) {
+            spin = new android.widget.ProgressBar(this);
+            int sz = (int) (48 * getResources().getDisplayMetrics().density);
+            root.addView(spin, new FrameLayout.LayoutParams(sz, sz, android.view.Gravity.CENTER));
+            spin.setTranslationZ(50);
+        } else if (!on && spin != null) { root.removeView(spin); spin = null; }
+    }
+
     @Override public void toast(String m) { if (m != null && !m.isEmpty()) android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_SHORT).show(); }
     @Override public void exit() { if (!enterPip()) finish(); }
     @Override public void ready() { }
@@ -758,6 +789,14 @@ public class MainActivity extends Activity implements Engine.Ui {
         if (engine != null) engine.resume();
         if (live != null && player != null && player.getMediaItemCount() > 0) player.setPlayWhenReady(true);
         if (vodS != null && vodS.mode() == 2 && player != null && player.getMediaItemCount() > 0) player.setPlayWhenReady(true);
+    }
+
+    /** the system is short of memory, or the app went to the background: the pictures kept in memory go
+     *  (they come back from the disk), so the system has less reason to close the app. */
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_RUNNING_LOW) Logos.trim(level >= TRIM_MEMORY_UI_HIDDEN ? 0 : 50);
     }
 
     @Override

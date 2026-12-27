@@ -1,0 +1,96 @@
+package com.vioraplay.tv;
+
+import android.app.ActivityManager;
+import android.content.Context;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Why the app hung or closed on a device: kept in a small file and sent to the panel at the next start
+ * (it shows with the customers' messages). Only the device, memory and the code's place are sent.
+ */
+final class Diag {
+    private static File file;
+    private static Context app;
+    private static volatile long beat;
+    private static volatile String where = "";
+
+    private Diag() { }
+
+    static void install(Context c) {
+        if (file != null || "robolectric".equals(Build.FINGERPRINT)) return;
+        app = c.getApplicationContext();
+        file = new File(app.getFilesDir(), "diag.txt");
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override public void uncaughtException(Thread t, Throwable e) {
+                try { write("CLOSED " + e + "\n" + trace(e.getStackTrace())); } catch (Throwable ignored) { }
+                if (prev != null) prev.uncaughtException(t, e);
+            }
+        });
+        // the screen's thread answers every second; one that has not answered for 6 s is hanging
+        final Handler main = new Handler(Looper.getMainLooper());
+        beat = System.currentTimeMillis();
+        Thread w = new Thread(new Runnable() { @Override public void run() {
+            boolean told = false;
+            while (true) {
+                main.post(new Runnable() { @Override public void run() { beat = System.currentTimeMillis(); } });
+                try { Thread.sleep(1000); } catch (InterruptedException e) { return; }
+                long late = System.currentTimeMillis() - beat;
+                if (late > 6000 && !told) {
+                    told = true;
+                    try { write("HUNG " + (late / 1000) + "s\n" + trace(Looper.getMainLooper().getThread().getStackTrace())); } catch (Throwable ignored) { }
+                } else if (late < 2000) told = false;
+            }
+        } }, "watch");
+        w.setDaemon(true);
+        w.setPriority(Thread.MIN_PRIORITY);
+        w.start();
+    }
+
+    /** What the person was doing (live / film / list…), added to a report. */
+    static void at(String s) { where = s; }
+
+    private static String trace(StackTraceElement[] st) {
+        StringBuilder b = new StringBuilder();
+        int n = 0;
+        for (StackTraceElement e : st) { if (n++ >= 14) break; b.append(e.getClassName().replace("com.vioraplay.tv.", "")).append('.').append(e.getMethodName()).append(':').append(e.getLineNumber()).append('\n'); }
+        return b.toString();
+    }
+
+    private static synchronized void write(String what) throws Exception {
+        StringBuilder b = new StringBuilder();
+        b.append(what).append("where: ").append(where).append('\n');
+        b.append("device: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(" / Android ").append(Build.VERSION.RELEASE).append('\n');
+        try {
+            ActivityManager am = (ActivityManager) app.getSystemService(Context.ACTIVITY_SERVICE);
+            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            Runtime r = Runtime.getRuntime();
+            b.append("memory: ").append(mi.totalMem >> 20).append("MB, free ").append(mi.availMem >> 20).append("MB, app ")
+             .append((r.totalMemory() - r.freeMemory()) >> 20).append('/').append(r.maxMemory() >> 20).append("MB").append(Device.light(app) ? ", light" : "").append('\n');
+        } catch (Throwable ignored) { }
+        FileOutputStream o = new FileOutputStream(file, false); // the last one is enough
+        o.write(b.toString().getBytes(StandardCharsets.UTF_8));
+        o.close();
+    }
+
+    /** The waiting report, taken away (null when there is none). */
+    static synchronized String take() {
+        if (file == null || !file.exists()) return null;
+        try {
+            FileInputStream in = new FileInputStream(file);
+            byte[] d = new byte[(int) Math.min(file.length(), 4000)];
+            int n = in.read(d);
+            in.close();
+            file.delete();
+            return n > 0 ? new String(d, 0, n, StandardCharsets.UTF_8) : null;
+        } catch (Exception e) { return null; }
+    }
+}
