@@ -31,7 +31,7 @@ import org.json.JSONObject;
  * customer adds their own list and links this TV), and on the other the 6-digit code, then the M3U link,
  * the Xtream login, the Device ID and the free trial. The page still does the signing in.
  */
-final class LoginScreen extends FrameLayout {
+final class LoginScreen extends NatScreen {
 
     interface Host {
         void js(String code);

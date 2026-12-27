@@ -114,10 +114,10 @@ public class MainActivity extends Activity {
     private LiveBase live; // the Android live TV screen (TV or phone), while it is open
     private VodBase vodS; // the Android films / series screen (TV or phone), while it is open
     private FrameLayout homeS; // the Android home: the TV one or the phone one (the page still keeps the lists)
-    private LoadScreen load; // "preparing your TV", while the page loads the list
-    private LoginScreen loginS; // the Android sign-in screen (the page still signs in)
-    private SettingsScreen setS; // the Android settings (the page keeps and applies them)
-    private SearchScreen srchS; // the Android search (the page searches)
+    private NatScreen load; // "preparing your TV", while the page loads the list
+    private NatScreen loginS; // the Android sign-in screen (the page still signs in)
+    private NatScreen setS; // the Android settings (the page keeps and applies them)
+    private NatScreen srchS; // the Android search (the page searches)
     private Sheet sheet; // a small Android window over the TV screens (choices, PIN, messages)
     private static final String PIP_ACTION = "com.vioraplay.tv.PIP_PLAY_PAUSE";
     private final BroadcastReceiver pipReceiver = new BroadcastReceiver() {
@@ -844,10 +844,11 @@ public class MainActivity extends Activity {
 
     private void showLogin(String json) {
         if (loginS == null) {
-            loginS = new LoginScreen(this, new LoginScreen.Host() {
+            LoginScreen.Host lh = new LoginScreen.Host() {
                 @Override public void js(String code) { MainActivity.this.js(code); }
                 @Override public void exit() { finish(); }
-            });
+            };
+            loginS = isTv() ? new LoginScreen(this, lh) : new PhoneLogin(this, lh);
             loginS.setVisibility(View.GONE);
             int at = root.indexOfChild(homeS != null ? homeS : web) + 1;
             root.addView(loginS, at, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -865,9 +866,10 @@ public class MainActivity extends Activity {
 
     private void showSettings(String json) {
         if (setS == null) {
-            setS = new SettingsScreen(this, new SettingsScreen.Host() {
+            SettingsScreen.Host sh = new SettingsScreen.Host() {
                 @Override public void js(String code) { MainActivity.this.js(code); }
-            });
+            };
+            setS = isTv() ? new SettingsScreen(this, sh) : new PhoneSettings(this, sh);
             setS.setVisibility(View.GONE);
             int at = root.indexOfChild(homeS != null ? homeS : web) + 1;
             root.addView(setS, at, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -897,9 +899,10 @@ public class MainActivity extends Activity {
 
     private void showSearch(String json) {
         if (srchS == null) {
-            srchS = new SearchScreen(this, new SearchScreen.Host() {
+            SearchScreen.Host qh = new SearchScreen.Host() {
                 @Override public void js(String code) { MainActivity.this.js(code); }
-            });
+            };
+            srchS = isTv() ? new SearchScreen(this, qh) : new PhoneSearch(this, qh);
             srchS.setVisibility(View.GONE);
             int at = root.indexOfChild(homeS != null ? homeS : web) + 1;
             root.addView(srchS, at, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -918,7 +921,7 @@ public class MainActivity extends Activity {
 
     private void showLoad(String json) {
         if (load == null) {
-            load = new LoadScreen(this);
+            load = isTv() ? new LoadScreen(this) : new PhoneLoad(this);
             root.addView(load, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
         load.update(json);

@@ -23,7 +23,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** "Preparing your TV", drawn by Android: the logo, the steps ticking off one by one, a bar and the size. */
-final class LoadScreen extends FrameLayout {
+final class LoadScreen extends NatScreen {
     private final float u;
     private int bg, panel, panel2, line, ink, muted, acc;
     private final LinearLayout steps;

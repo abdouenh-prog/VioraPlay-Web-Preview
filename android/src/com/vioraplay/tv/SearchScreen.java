@@ -38,7 +38,7 @@ import java.util.Locale;
  * under it in rows: movies, series, channels. The page searches; this screen sends what is typed and
  * shows what comes back.
  */
-final class SearchScreen extends FrameLayout {
+final class SearchScreen extends NatScreen {
 
     interface Host {
         void js(String code);

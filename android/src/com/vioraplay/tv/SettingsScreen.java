@@ -31,7 +31,7 @@ import java.util.Locale;
  * per setting with a line icon and its value; settings that are on show a filled icon. A choice (language,
  * colour, size, edges) opens a small list here; the page keeps and applies the settings.
  */
-final class SettingsScreen extends FrameLayout {
+final class SettingsScreen extends NatScreen {
 
     interface Host {
         void js(String code);
