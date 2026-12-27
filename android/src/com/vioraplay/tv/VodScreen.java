@@ -68,6 +68,7 @@ final class VodScreen extends FrameLayout {
     private JSONObject L = new JSONObject();
     private int bg, panel, panel2, line, ink, muted, acc, on;
     private boolean autoNext = true;
+    private String openId = ""; // opened from the home's "continue watching": straight to this title
     private final Table t;
     private final ArrayList<String> favs = new ArrayList<>(), contIds = new ArrayList<>();
     private final Map<String, Integer> contPm = new HashMap<>();
@@ -130,6 +131,7 @@ final class VodScreen extends FrameLayout {
             if (j.optJSONObject("L") != null) L = j.optJSONObject("L");
             rtl = j.optBoolean("rtl");
             autoNext = j.optBoolean("autoNext", true);
+            openId = j.optString("open", "");
             JSONArray f = j.optJSONArray("favs"), ct = j.optJSONArray("cont");
             if (f != null) for (int i = 0; i < f.length(); i++) favs.add(f.optString(i));
             if (ct != null) for (int i = 0; i < ct.length(); i++) {
@@ -357,7 +359,16 @@ final class VodScreen extends FrameLayout {
         for (int i = 0; i < cats.size(); i++) if (cats.get(i).key.equals(last)) catSel = i;
         showCat(catSel);
         ui.post(tick);
-        post(new Runnable() { @Override public void run() { focusGrid(0); } });
+        post(new Runnable() { @Override public void run() {
+            if (!openId.isEmpty()) {
+                java.util.ArrayList<String> one = new java.util.ArrayList<>();
+                one.add(openId);
+                int[] r = t.rowsOf(one);
+                if (r.length > 0) { openDetails(r[0]); return; }
+                openId = "";
+            }
+            focusGrid(0);
+        } });
     }
 
     /* ================= categories and grid ================= */
@@ -573,6 +584,7 @@ final class VodScreen extends FrameLayout {
     }
 
     private void closeDetails() {
+        if (!openId.isEmpty()) { close(); return; } // back to the home it came from
         mode = 0;
         det.setVisibility(GONE);
         page.setVisibility(VISIBLE);

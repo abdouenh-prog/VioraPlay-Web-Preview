@@ -113,6 +113,8 @@ public class MainActivity extends Activity {
     private AdsBridge ads;
     private LiveScreen live; // the Android live TV screen, while it is open
     private VodScreen vodS; // the Android films / series screen, while it is open
+    private HomeScreen homeS; // the Android TV home (the page still keeps the lists)
+    private LoadScreen load; // "preparing your TV", while the page loads the list
     private static final String PIP_ACTION = "com.vioraplay.tv.PIP_PLAY_PAUSE";
     private final BroadcastReceiver pipReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -197,7 +199,7 @@ public class MainActivity extends Activity {
             @Override
             public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest req) {
                 String u = req.getUrl().toString();
-                if (home == null || !u.startsWith(home + "__nf?") || !"GET".equalsIgnoreCase(req.getMethod())) return null;
+                if (homeS == null || !u.startsWith(home + "__nf?") || !"GET".equalsIgnoreCase(req.getMethod())) return null;
                 return nativeFetch(req.getUrl().getQueryParameter("u"));
             }
 
@@ -707,11 +709,54 @@ public class MainActivity extends Activity {
                 if (p != null) p.removeView(videoBox);
                 videoBox.setVisibility(View.GONE);
                 root.addView(videoBox, 0, new FrameLayout.LayoutParams(0, 0));
-                web.requestFocus();
+                focusBack();
                 MainActivity.this.js("window.nativeLive&&nativeLive('close','',0)");
             }
         }, videoBox, cfg);
         root.addView(live, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    /** After an Android screen closes: the home if it shows, else the page. */
+    private void focusBack() {
+        if (load != null) load.requestFocus();
+        else if (home != null && homeS.getVisibility() == View.VISIBLE) homeS.focusMain();
+        else web.requestFocus();
+    }
+
+    private void showHome(String json) {
+        if (homeS == null) {
+            homeS = new HomeScreen(this, new HomeScreen.Host() {
+                @Override public void js(String code) { MainActivity.this.js(code); }
+                @Override public void exit() { if (!enterPip()) finish(); }
+            });
+            homeS.setVisibility(View.GONE);
+            root.addView(homeS, root.indexOfChild(web) + 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        homeS.update(json);
+    }
+
+    private void homeVisible(boolean on) {
+        if (homeS == null) return;
+        boolean was = homeS.getVisibility() == View.VISIBLE;
+        homeS.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (live != null || vodS != null) return; // a screen above it has the keys
+        if (on && !was && load == null) homeS.focusMain();
+        else if (!on && was) web.requestFocus();
+    }
+
+    private void showLoad(String json) {
+        if (load == null) {
+            load = new LoadScreen(this);
+            root.addView(load, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        load.update(json);
+    }
+
+    private void hideLoadScreen() {
+        if (load == null) return;
+        root.removeView(load);
+        load = null;
+        focusBack();
     }
 
     private void openVodScreen(String kind, String cfg) {
@@ -735,7 +780,7 @@ public class MainActivity extends Activity {
                 if (p != null) p.removeView(videoBox);
                 videoBox.setVisibility(View.GONE);
                 root.addView(videoBox, 0, new FrameLayout.LayoutParams(0, 0));
-                web.requestFocus();
+                focusBack();
                 MainActivity.this.js("window.nativeVod&&nativeVod('close','',0,0)");
             }
         }, videoBox, kind, cfg);
@@ -776,6 +821,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void vodChunk(String kind, String rows) { Table.chunk(kind, rows); }
         @JavascriptInterface public void vodEnd(String kind, String ver) { Table.end(MainActivity.this, kind, ver); }
         @JavascriptInterface public void openVod(final String kind, final String cfg) { ui.post(new Runnable() { @Override public void run() { openVodScreen(kind, cfg); } }); }
+        /* the Android TV home and the "preparing your TV" screen */
+        @JavascriptInterface public void home(final String json) { ui.post(new Runnable() { @Override public void run() { showHome(json); } }); }
+        @JavascriptInterface public void homeShow(final boolean on) { ui.post(new Runnable() { @Override public void run() { homeVisible(on); } }); }
+        @JavascriptInterface public void loadShow(final String json) { ui.post(new Runnable() { @Override public void run() { showLoad(json); } }); }
+        @JavascriptInterface public void loadHide() { ui.post(new Runnable() { @Override public void run() { hideLoadScreen(); } }); }
+        @JavascriptInterface public void toast(final String msg) { ui.post(new Runnable() { @Override public void run() { android.widget.Toast.makeText(MainActivity.this, msg, android.widget.Toast.LENGTH_SHORT).show(); } }); }
         @JavascriptInterface public void vodInfo(final String id, final String json) { ui.post(new Runnable() { @Override public void run() { if (vodS != null) vodS.onInfo(id, json); } }); }
     }
 
@@ -958,8 +1009,10 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (fullView != null) { leaveFull(); return; }
+        if (load != null) return; // the list is being prepared
         if (live != null) { live.close(); return; }
         if (vodS != null) { vodS.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK)); return; }
+        if (home != null && homeS.getVisibility() == View.VISIBLE) { homeS.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK)); return; }
         // Let the page close a pop-up, leave full screen or go back a screen first; leave the app only from home.
         web.evaluateJavascript("(window.appBack&&appBack())?1:0", new ValueCallback<String>() {
             @Override
