@@ -39,6 +39,7 @@ final class Icons {
         DATA.put("lock", rect(5, 10.5f, 14, 10, 2) + "M8 10.5V7a4 4 0 0 1 8 0v3.5M12 14.5v2.5");
         DATA.put("trash", "M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5");
         DATA.put("help", "M4 5h16v11H9l-5 4zM12 13v0.01M10 9a2 2 0 1 1 2.8 1.8c-0.5 0.3-0.8 0.7-0.8 1.2");
+        DATA.put("bell", "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0");
         DATA.put("msg", rect(3, 5, 18, 14, 2) + "M3.5 6l8.5 7 8.5-7");
         DATA.put("dev", rect(7, 3, 10, 18, 2) + "M11 18h2");
         DATA.put("info", circle(12, 12, 9) + "M12 11v6M12 7.5v0.01");

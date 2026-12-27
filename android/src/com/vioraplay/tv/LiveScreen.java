@@ -168,10 +168,12 @@ final class LiveScreen extends FrameLayout {
         prefs = c.getSharedPreferences("live", Context.MODE_PRIVATE);
         u = c.getResources().getDisplayMetrics().widthPixels / 960f;
         boolean rtl = false;
+        String openId = "";
         try {
             JSONObject j = new JSONObject(cfg);
             L = j.optJSONObject("L");
             rtl = j.optBoolean("rtl");
+            openId = j.optString("open", "");
             JSONArray f = j.optJSONArray("favs"), r = j.optJSONArray("recent");
             if (f != null) for (int i = 0; i < f.length(); i++) favs.add(f.optString(i));
             if (r != null) for (int i = 0; i < r.length(); i++) recent.add(r.optString(i));
@@ -323,6 +325,8 @@ final class LiveScreen extends FrameLayout {
         d = load(c);
         if (d == null) d = parse("");
         buildCats();
+        // opened on one channel (from the search): show it in "All" and play it
+        if (!openId.isEmpty() && d.byId.containsKey(openId)) { recent.remove(openId); recent.add(0, openId); prefs.edit().putString("cat", "all").apply(); }
         String lastCat = prefs.getString("cat", "all");
         catSel = 0;
         for (int i = 0; i < cats.size(); i++) if (cats.get(i).key.equals(lastCat)) catSel = i;

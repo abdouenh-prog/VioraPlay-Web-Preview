@@ -117,6 +117,8 @@ public class MainActivity extends Activity {
     private LoadScreen load; // "preparing your TV", while the page loads the list
     private LoginScreen loginS; // the Android sign-in screen (the page still signs in)
     private SettingsScreen setS; // the Android settings (the page keeps and applies them)
+    private SearchScreen srchS; // the Android search (the page searches)
+    private Sheet sheet; // a small Android window over the TV screens (choices, PIN, messages)
     private static final String PIP_ACTION = "com.vioraplay.tv.PIP_PLAY_PAUSE";
     private final BroadcastReceiver pipReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -723,6 +725,7 @@ public class MainActivity extends Activity {
         if (load != null) load.requestFocus();
         else if (loginS != null && loginS.getVisibility() == View.VISIBLE) loginS.focusMain();
         else if (setS != null && setS.getVisibility() == View.VISIBLE) setS.focusMain();
+        else if (srchS != null && srchS.getVisibility() == View.VISIBLE) srchS.focusMain();
         else if (homeS != null && homeS.getVisibility() == View.VISIBLE) homeS.focusMain();
         else web.requestFocus();
     }
@@ -787,6 +790,38 @@ public class MainActivity extends Activity {
         setS.setVisibility(on ? View.VISIBLE : View.GONE);
         if (live != null || vodS != null) return;
         if (on && !was && load == null) setS.focusMain();
+        else if (!on && was) focusBack();
+    }
+
+    private void showSheet(String json) {
+        if (sheet == null) {
+            sheet = new Sheet(this, new Sheet.Host() {
+                @Override public void js(String code) { MainActivity.this.js(code); }
+                @Override public void closed() { if (getCurrentFocus() == null || !getCurrentFocus().isShown()) focusBack(); }
+            });
+            root.addView(sheet, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        sheet.show(json, getCurrentFocus());
+    }
+
+    private void showSearch(String json) {
+        if (srchS == null) {
+            srchS = new SearchScreen(this, new SearchScreen.Host() {
+                @Override public void js(String code) { MainActivity.this.js(code); }
+            });
+            srchS.setVisibility(View.GONE);
+            int at = root.indexOfChild(homeS != null ? homeS : web) + 1;
+            root.addView(srchS, at, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        srchS.update(json);
+    }
+
+    private void searchVisible(boolean on) {
+        if (srchS == null) return;
+        boolean was = srchS.getVisibility() == View.VISIBLE;
+        srchS.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (live != null || vodS != null) return;
+        if (on && !was && load == null) srchS.focusMain();
         else if (!on && was) focusBack();
     }
 
@@ -872,6 +907,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void homeShow(final boolean on) { ui.post(new Runnable() { @Override public void run() { homeVisible(on); } }); }
         @JavascriptInterface public void loadShow(final String json) { ui.post(new Runnable() { @Override public void run() { showLoad(json); } }); }
         @JavascriptInterface public void loadHide() { ui.post(new Runnable() { @Override public void run() { hideLoadScreen(); } }); }
+        /* a small Android window (choices, text, PIN, message) */
+        @JavascriptInterface public void sheet(final String json) { ui.post(new Runnable() { @Override public void run() { showSheet(json); } }); }
+        @JavascriptInterface public void sheetHide() { ui.post(new Runnable() { @Override public void run() { if (sheet != null) sheet.hide(); } }); }
+        /* the Android search */
+        @JavascriptInterface public void search(final String json) { ui.post(new Runnable() { @Override public void run() { showSearch(json); } }); }
+        @JavascriptInterface public void searchShow(final boolean on) { ui.post(new Runnable() { @Override public void run() { searchVisible(on); } }); }
         /* the Android settings */
         @JavascriptInterface public void settings(final String json) { ui.post(new Runnable() { @Override public void run() { showSettings(json); } }); }
         @JavascriptInterface public void settingsShow(final boolean on) { ui.post(new Runnable() { @Override public void run() { settingsVisible(on); } }); }
@@ -1063,8 +1104,10 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (fullView != null) { leaveFull(); return; }
         if (load != null) return; // the list is being prepared
+        if (sheet != null && sheet.shown()) { sheet.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK)); return; }
         if (live != null) { live.close(); return; }
         if (vodS != null) { vodS.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK)); return; }
+        if (srchS != null && srchS.getVisibility() == View.VISIBLE) { srchS.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK)); return; }
         if (setS != null && setS.getVisibility() == View.VISIBLE) { setS.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK)); return; }
         if (loginS != null && loginS.getVisibility() == View.VISIBLE) { loginS.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK)); return; }
         if (homeS != null && homeS.getVisibility() == View.VISIBLE) { homeS.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK)); return; }
