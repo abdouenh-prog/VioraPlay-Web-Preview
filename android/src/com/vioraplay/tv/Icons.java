@@ -66,6 +66,13 @@ final class Icons {
         DATA.put("pip", rect(3, 5, 18, 14, 2) + rect(12, 11, 7, 6, 1));
         DATA.put("pause", "M9 6v12M15 6v12");
         DATA.put("tri", "M8 5.5v13l10.5-6.5z");
+        DATA.put("cc", rect(3, 5, 18, 14, 2) + "M10.5 10.2a2.2 2.2 0 1 0 0 3.6M17 10.2a2.2 2.2 0 1 0 0 3.6");
+        DATA.put("audio", "M4 9.5h3.5L12 6v12l-4.5-3.5H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11");
+        DATA.put("speed", "M4 17a8 8 0 1 1 16 0M12 17l4-5");
+        DATA.put("rew", "M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4.5H9");
+        DATA.put("fwd", "M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.5H15");
+        DATA.put("chevd", "M6 9l6 6 6-6");
+        DATA.put("sort", "M4 7h16M7 12h10M10 17h4");
     }
     private static final HashMap<String, Path> CACHE = new HashMap<>();
 

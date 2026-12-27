@@ -112,7 +112,8 @@ public class MainActivity extends Activity {
     private ViewGroup.LayoutParams boxBeforePip;
     private AdsBridge ads;
     private LiveBase live; // the Android live TV screen (TV or phone), while it is open
-    private VodScreen vodS; // the Android films / series screen, while it is open
+    private VodBase vodS; // the Android films / series screen (TV or phone), while it is open
+    private int fitMode; // the phone player: 0 whole picture, 1 fill, 2 stretched
     private FrameLayout homeS; // the Android home: the TV one or the phone one (the page still keeps the lists)
     private LoadScreen load; // "preparing your TV", while the page loads the list
     private LoginScreen loginS; // the Android sign-in screen (the page still signs in)
@@ -388,6 +389,7 @@ public class MainActivity extends Activity {
             @Override public void onCues(CueGroup cg) {
                 StringBuilder sb = new StringBuilder();
                 for (Cue c : cg.cues) if (c.text != null) { if (sb.length() > 0) sb.append('\n'); sb.append(c.text); }
+                if (vodS != null) { vodS.cue(sb.toString()); return; }
                 js("window.__vpCue&&__vpCue(" + JSONObject.quote(sb.toString()) + ")");
             }
             @Override public void onVideoSizeChanged(VideoSize v) {
@@ -505,6 +507,19 @@ public class MainActivity extends Activity {
 
     /** Sends the audio languages and subtitles of the stream, so the page can offer a choice. */
     private void sendTracks(Tracks tracks) {
+        String j = tracksJson(tracks);
+        if (j == null) return;
+        boolean textOn = j.contains("\"type\":\"text\"") && textOn(tracks);
+        js("window.__vpTracks&&__vpTracks(" + j + "," + textOn + ")");
+    }
+
+    private static boolean textOn(Tracks tracks) {
+        for (Tracks.Group g : tracks.getGroups()) if (g.getType() == C.TRACK_TYPE_TEXT) for (int i = 0; i < g.length; i++) if (g.isTrackSelected(i)) return true;
+        return false;
+    }
+
+    /** The audio languages and subtitles of the stream, as JSON (null when none can be read). */
+    private String tracksJson(Tracks tracks) {
         try {
             JSONArray out = new JSONArray();
             boolean textOn = false;
@@ -526,8 +541,8 @@ public class MainActivity extends Activity {
                     out.put(o);
                 }
             }
-            js("window.__vpTracks&&__vpTracks(" + out + "," + textOn + ")");
-        } catch (Exception e) { /* nothing to offer */ }
+            return out.toString();
+        } catch (Exception e) { return null; }
     }
 
     private void selectTrack(int g, int i) {
@@ -609,7 +624,8 @@ public class MainActivity extends Activity {
         if (bw == 0 || bh == 0) return;
         float r = vw / vh;
         int w = bw, h = Math.round(bw / r);
-        if (h > bh) { h = bh; w = Math.round(bh * r); }
+        if (fitMode == 2) { w = bw; h = bh; }
+        else if (fitMode == 1 ? h < bh : h > bh) { h = bh; w = Math.round(bh * r); }
         surface.setLayoutParams(new FrameLayout.LayoutParams(w, h, Gravity.CENTER));
     }
 
@@ -684,6 +700,7 @@ public class MainActivity extends Activity {
             web.setVisibility(View.VISIBLE);
             if (!miniOn) { web.bringToFront(); if (ads != null) ads.front(); }
             if (live != null) { live.bringToFront(); if (live instanceof PhoneLive) ((PhoneLive) live).afterPip(); }
+            if (vodS instanceof PhoneVod) { vodS.bringToFront(); ((PhoneVod) vodS).afterPip(); }
             js("window.placeVideo&&placeVideo()");
         }
         videoBox.post(new Runnable() { @Override public void run() { fitSurface(); } });
@@ -728,6 +745,47 @@ public class MainActivity extends Activity {
             }
         }, videoBox, cfg);
         root.addView(live, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    /** The phone's films / series screen: the same lists, details and player, made for the hand. */
+    private void openPhoneVod(String kind, String cfg) {
+        fitMode = 0;
+        vodS = new PhoneVod(this, new PhoneVod.Host() {
+            @Override public void play(String url, double start) { playUrl(url, start); }
+            @Override public void stop() {
+                playSeq++;
+                if (player != null) { player.stop(); player.clearMediaItems(); player.setPlaybackSpeed(1f); }
+                if (fitMode != 0) { fitMode = 0; fitSurface(); }
+            }
+            @Override public void toggle() { if (player != null) { if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare(); player.setPlayWhenReady(!player.getPlayWhenReady()); } }
+            @Override public void seek(long ms) { if (player != null) player.seekTo(ms); }
+            @Override public long pos() { return player == null ? 0 : Math.max(0, player.getCurrentPosition()); }
+            @Override public long dur() { long d = player == null ? 0 : player.getDuration(); return d == C.TIME_UNSET ? 0 : d; }
+            @Override public boolean playing() { return player != null && player.getPlayWhenReady(); }
+            @Override public void js(String code) { MainActivity.this.js(code); }
+            @Override public void fitVideo() { fitSurface(); }
+            @Override public void orient(int how) { setRequestedOrientation(how == 1 ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : normalOrientation()); }
+            @Override public boolean pip() { return enterPip(); }
+            @Override public String tracks() { String j = player == null ? null : tracksJson(player.getCurrentTracks()); return j == null ? "[]" : j; }
+            @Override public void track(int g, int i) { selectTrack(g, i); }
+            @Override public void subsOff() { subtitlesOff(); }
+            @Override public void speed(float x) { if (player != null) player.setPlaybackSpeed(x); }
+            @Override public void fit(int how) { fitMode = how; fitSurface(); }
+            @Override public void closed() {
+                if (vodS == null) return;
+                root.removeView(vodS);
+                vodS = null;
+                ViewGroup p = (ViewGroup) videoBox.getParent();
+                if (p != null) p.removeView(videoBox);
+                videoBox.setVisibility(View.GONE);
+                root.addView(videoBox, 0, new FrameLayout.LayoutParams(0, 0));
+                setRequestedOrientation(normalOrientation());
+                focusBack();
+                MainActivity.this.js("window.nativeVod&&nativeVod('close','',0,0)");
+            }
+        }, videoBox, kind, cfg);
+        root.addView(vodS, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        vodS.requestFocus();
     }
 
     /** The phone's live TV screen: the same list and player, a layout for the hand (and full screen sideways). */
@@ -885,6 +943,7 @@ public class MainActivity extends Activity {
     private void openVodScreen(String kind, String cfg) {
         if (vodS != null || live != null) return;
         stopVideo();
+        if (!isTv()) { openPhoneVod(kind, cfg); return; }
         vodS = new VodScreen(this, new VodScreen.Host() {
             @Override public void play(String url, double start) { playUrl(url, start); }
             @Override public void stop() { playSeq++; if (player != null) { player.stop(); player.clearMediaItems(); } }

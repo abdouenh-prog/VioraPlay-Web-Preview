@@ -44,7 +44,7 @@ import java.util.Map;
  * Films or series for TVs, drawn by Android: categories | a grid of posters; OK opens the page of the title
  * (story, cast, seasons and episodes, found by the web page), Play shows it full screen with simple controls.
  */
-final class VodScreen extends FrameLayout {
+final class VodScreen extends VodBase {
 
     interface Host {
         void play(String url, double startSec);
@@ -467,7 +467,7 @@ final class VodScreen extends FrameLayout {
     }
 
     /** The page found the details (story, cast, seasons and links). */
-    void onInfo(String id, String json) {
+    @Override void onInfo(String id, String json) {
         if (id == null || !id.equals(detId)) return;
         try { info = new JSONObject(json); } catch (Exception e) { info = new JSONObject(); }
         if (info.optInt("fail") == 1) { detPlot.setText(""); playBtn.setText("\u25B6  " + s("play", "Play")); return; }
@@ -615,15 +615,15 @@ final class VodScreen extends FrameLayout {
         requestFocus();
     }
 
-    void onReady() { if (mode != 2) return; ready = true; if (pState.getText().toString().equals(s("loading", "Loading…"))) pState.setVisibility(GONE); updateBar(); }
-    void failed() {
+    @Override void onReady() { if (mode != 2) return; ready = true; if (pState.getText().toString().equals(s("loading", "Loading…"))) pState.setVisibility(GONE); updateBar(); }
+    @Override void failed() {
         if (mode != 2) return;
         failedNow = true;
         pState.setText(s("err", "Stream unavailable") + "\n" + s("errD", ""));
         pState.setVisibility(VISIBLE);
         showCtrl();
     }
-    void ended() {
+    @Override void ended() {
         if (mode != 2) return;
         saveProg(true);
         if (autoNext && playSeason >= 0) {
@@ -857,14 +857,14 @@ final class VodScreen extends FrameLayout {
         if (im != null) im.hideSoftInputFromWindow(search.getWindowToken(), 0);
     }
 
-    void close() {
+    @Override void close() {
         if (mode == 2) { saveProg(false); host.stop(); }
         ui.removeCallbacksAndMessages(null);
         removeView(videoBox);
         host.closed();
     }
 
-    int mode() { return mode; }
+    @Override int mode() { return mode; }
 
     private final Runnable tick = new Runnable() { @Override public void run() {
         clock.setText(new SimpleDateFormat("EEE d MMM  ·  HH:mm", Locale.getDefault()).format(new Date()));
