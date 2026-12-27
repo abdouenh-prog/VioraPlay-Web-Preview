@@ -30,8 +30,8 @@ import java.util.ArrayList;
 
 /**
  * The phone home, drawn by Android: a big picture of a film or series on top (it changes by itself and with a
- * swipe), four round shortcuts (live TV, movies, series, favourites), then "continue watching".
- * Search, notifications and settings sit on top. There is no bar at the bottom: the back key leaves the app.
+ * swipe), three coloured tiles (live TV, movies, series) with their counts, then "continue watching".
+ * Favourites, search, notifications and settings sit on top. There is no bar at the bottom: the back key leaves the app.
  * The page sends what it shows, in the same form as the TV home, with a few more fields.
  */
 final class PhoneHome extends FrameLayout implements HomeUi {
@@ -101,11 +101,11 @@ final class PhoneHome extends FrameLayout implements HomeUi {
         TextView name = text(c, "VioraPlayer", 18, Color.WHITE, true);
         name.setPadding(px(9), 0, 0, 0);
         top.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
-        String[] ic = {"search", "bell", "gear"};
-        final String[] go = {"search", "notes", "settings"};
+        String[] ic = {"heart", "search", "bell", "gear"};
+        final String[] go = {"favs", "search", "notes", "settings"};
         Icons.View24 bi = null;
         View bd = null;
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
             FrameLayout b = new FrameLayout(c);
             b.setBackground(ring(0x59000000, 0x33FFFFFF));
             b.setClickable(true);
@@ -113,7 +113,7 @@ final class PhoneHome extends FrameLayout implements HomeUi {
             b.setContentDescription(go[i]);
             Icons.View24 iv = new Icons.View24(c, ic[i], Color.WHITE);
             b.addView(iv, new LayoutParams(px(19), px(19), Gravity.CENTER));
-            if (i == 1) {
+            if (i == 2) {
                 bi = iv;
                 bd = new View(c);
                 GradientDrawable d = new GradientDrawable();
@@ -129,8 +129,8 @@ final class PhoneHome extends FrameLayout implements HomeUi {
             b.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) {
                 host.js("window.nativeHome&&nativeHome('go'," + JSONObject.quote(g) + ")");
             } });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(38), px(38));
-            lp.setMarginStart(px(8));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(36), px(36));
+            lp.setMarginStart(px(6));
             top.addView(b, lp);
         }
         bellI = bi;
@@ -198,7 +198,7 @@ final class PhoneHome extends FrameLayout implements HomeUi {
 
         /* the four shortcuts */
         shorts = new LinearLayout(c);
-        shorts.setPadding(px(14), px(20), px(14), px(4));
+        shorts.setPadding(px(18), px(18), px(18), 0);
         col.addView(shorts, new LinearLayout.LayoutParams(-1, -2));
 
         annT = text(c, "", 12.5f, ink, false);
@@ -263,38 +263,40 @@ final class PhoneHome extends FrameLayout implements HomeUi {
         }
         showFeat(at, false);
 
-        /* shortcuts */
+        /* the three sections: coloured tiles with their count */
         shorts.removeAllViews();
-        String[] k = {"live", "movies", "series", "favs"}, ic = {"tv", "film", "stack", "heart"};
-        String[] nm = {s("live", "Live TV"), s("movies", "Movies"), s("series", "Series"), s("favs", "Favourites")};
-        int[] cl = {0xFF3A62FF, 0xFFF39C12, 0xFF9B59B6, 0xFFE5486B};
-        for (int i = 0; i < 4; i++) {
+        String[] k = {"live", "movies", "series"}, ic = {"tv", "film", "stack"};
+        String[] nm = {s("live", "Live TV"), s("movies", "Movies"), s("series", "Series")};
+        int[][] cl = {{0xFF3A62FF, 0xFF1B2A8F}, {0xFFF39C12, 0xFF8A3D00}, {0xFF9B59B6, 0xFF3D1460}};
+        JSONArray cnt = j.optJSONArray("cnt");
+        for (int i = 0; i < 3; i++) {
             LinearLayout b = new LinearLayout(c);
             b.setOrientation(LinearLayout.VERTICAL);
-            b.setGravity(Gravity.CENTER_HORIZONTAL);
+            b.setPadding(px(12), px(12), px(10), px(12));
             b.setClickable(true);
             b.setFocusable(true);
             b.setContentDescription(nm[i]);
-            FrameLayout circ = new FrameLayout(c);
-            GradientDrawable d = new GradientDrawable();
-            d.setShape(GradientDrawable.OVAL);
-            d.setColor(cl[i]);
-            circ.setBackground(d);
-            circ.setElevation(px(6));
-            circ.addView(new Icons.View24(c, ic[i], Color.WHITE), new LayoutParams(px(26), px(26), Gravity.CENTER));
-            b.addView(circ, new LinearLayout.LayoutParams(px(58), px(58)));
-            TextView t = text(c, nm[i], 11.5f, ink, true);
+            GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR, cl[i]);
+            d.setCornerRadius(px(18));
+            b.setBackground(d);
+            b.setElevation(px(4));
+            b.addView(new Icons.View24(c, ic[i], Color.WHITE), new LinearLayout.LayoutParams(px(26), px(26)));
+            b.addView(new View(c), new LinearLayout.LayoutParams(1, 0, 1));
+            TextView t = text(c, nm[i], 15.5f, Color.WHITE, true);
             t.setSingleLine(true);
             t.setEllipsize(TextUtils.TruncateAt.END);
-            t.setGravity(Gravity.CENTER);
-            t.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
-            t.setPadding(px(2), px(8), px(2), 0);
-            b.addView(t, new LinearLayout.LayoutParams(-1, -2));
+            b.addView(t);
+            TextView n2 = text(c, cnt == null ? "" : cnt.optString(i), 11, 0xD9FFFFFF, false);
+            n2.setSingleLine(true);
+            n2.setPadding(0, px(3), 0, 0);
+            b.addView(n2);
             final String g = k[i];
             b.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) {
                 host.js("window.nativeHome&&nativeHome('go'," + JSONObject.quote(g) + ")");
             } });
-            shorts.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(112), 1);
+            if (i > 0) lp.setMarginStart(px(10));
+            shorts.addView(b, lp);
         }
 
         String a = j.optString("ann"), ac = j.optBoolean("warn") ? j.optString("acct") : "";

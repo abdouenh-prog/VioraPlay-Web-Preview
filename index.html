@@ -2184,7 +2184,7 @@ window.nativeLive=(ev,id,on)=>{
 };
 /* ---- TV app 3.2+: the home and the "preparing your TV" screen drawn by Android ---- */
 function natHomeOn(){return (natLiveOk()||natPhone())&&!!VioraNative.home&&localStorage.getItem('vp_natlive')!=='0'}
-/* app 3.2+ on a phone: the home is drawn by Android too (the phone layout: a big picture, four round shortcuts) */
+/* app 3.2+ on a phone: the home is drawn by Android too (the phone layout: a big picture, three coloured tiles) */
 function natPhone(){try{return !isTvApp()&&!!(window.VioraNative&&VioraNative.phoneUi&&VioraNative.phoneUi())}catch{return false}}
 function natLoadOk(){return natLiveOk()&&!!VioraNative.loadShow&&localStorage.getItem('vp_natlive')!=='0'}
 var natHomeVis=null;
@@ -2214,6 +2214,7 @@ function natHomeSend(nL,nM,nS,dl,hl,cw){
   j.feat=fe.map(x=>({id:x.id,t:title(x),p:x.poster,fav:favs.includes(x.id),tag:t('featured')+' · '+t(x.type==='movie'?'movies':'series'),
    meta:[x.year,x.genre&&gname(x.genre),x.xr?'★ '+(+x.xr).toFixed(1):''].filter(Boolean).join(' · '),
    btn:x.type==='movie'&&progOf(x.id)>0.01&&progOf(x.id)<0.95?t('resume'):t('play')}));
+  j.cnt=[nL,nM,nS].map(n=>n.toLocaleString());
   j.unread=CFG?notes().filter(x=>!seenN.includes(x.id)).length:0;
  }
  try{VioraNative.home(JSON.stringify(j))}catch{}
