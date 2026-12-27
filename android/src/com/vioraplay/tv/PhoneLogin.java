@@ -32,6 +32,7 @@ final class PhoneLogin extends PhoneScreen {
     private final TextView[] box = new TextView[6];
     private final EditText codeIn, nameIn, urlIn, srvIn, userIn, passIn;
     private final View orL, orR;
+    private final TextView buyDot;
     private boolean okCode = true, okM, okX, busy;
     private int pane; // 0 code, 1 m3u, 2 xtream
     private String lang = "en";
@@ -217,8 +218,8 @@ final class PhoneLogin extends PhoneScreen {
         buyT.setClickable(true);
         buyT.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { send("buy", ""); } });
         buyRow.addView(buyT);
-        TextView dot = text(c, "·", 13, muted, false);
-        buyRow.addView(dot);
+        buyDot = text(c, "·", 13, muted, false);
+        buyRow.addView(buyDot);
         contactT = text(c, "", 13, acc, true);
         contactT.setPadding(px(4), px(6), px(6), px(6));
         contactT.setClickable(true);
@@ -292,6 +293,9 @@ final class PhoneLogin extends PhoneScreen {
         for (TextView b : new TextView[]{trialB, devB}) { b.setTextColor(ink); b.setBackground(box(0, line, 16, 1.2f)); }
         boolean cust = j.optBoolean("cust");
         buyRow.setVisibility(cust ? VISIBLE : GONE);
+        boolean sup = j.optBoolean("sup", true); // no support link in the panel: no "Contact us"
+        contactT.setVisibility(sup ? VISIBLE : GONE);
+        buyDot.setVisibility(sup ? VISIBLE : GONE);
         noCodeT.setText(s("noCode", "No code?"));
         noCodeT.setTextColor(muted);
         buyT.setText(s("buyOne", "Buy one"));
