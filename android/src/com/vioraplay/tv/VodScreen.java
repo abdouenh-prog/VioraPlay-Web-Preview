@@ -482,16 +482,18 @@ final class VodScreen extends VodBase {
         if (!back.isEmpty()) Logos.show(detBack, back, px(480));
         String poster = info.optString("poster");
         if (!poster.isEmpty() && t.get(detRow, 3).isEmpty()) Logos.show(detPoster, poster, px(168));
+        boolean had = !seasons.isEmpty(); // the page fills in as the details arrive: a season picked stays picked
         seasons.clear();
         JSONArray se = info.optJSONArray("seasons");
         if (se != null) for (int i = 0; i < se.length(); i++) if (se.optJSONObject(i) != null) seasons.add(se.optJSONObject(i));
         if (kind.equals("series")) {
             int[] at = resumeEp();
-            seasonSel = at[0] >= 0 ? at[0] : 0;
+            if (!had) seasonSel = at[0] >= 0 ? at[0] : 0;
+            seasonSel = Math.max(0, Math.min(seasonSel, seasons.size() - 1));
             serBox.setVisibility(seasons.isEmpty() ? GONE : VISIBLE);
             seasonAd.notifyDataSetChanged();
             showSeason(seasonSel);
-            if (at[0] >= 0) epList.scrollToPosition(at[1]);
+            if (!had && at[0] >= 0) epList.scrollToPosition(at[1]);
         }
         updatePlayBtn();
     }

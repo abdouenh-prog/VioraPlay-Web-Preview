@@ -717,17 +717,18 @@ final class PhoneVod extends VodBase {
         String back = info.optString("backdrop"), poster = info.optString("poster");
         if (!back.isEmpty()) Logos.show(detBack, back, px(360));
         if (!poster.isEmpty() && t.get(detRow, 3).isEmpty()) { Logos.show(detPoster, poster, px(108)); if (back.isEmpty()) Logos.show(detBack, poster, px(360)); }
+        boolean had = !seasons.isEmpty(); // the page fills in as the details arrive: a season picked stays picked
         seasons.clear();
         JSONArray se = info.optJSONArray("seasons");
         if (se != null) for (int i = 0; i < se.length(); i++) if (se.optJSONObject(i) != null) seasons.add(se.optJSONObject(i));
         if (!movie) {
-            int[] at = resumeEp();
-            seasonSel = Math.max(0, at[0]);
+            if (!had) { int[] at = resumeEp(); seasonSel = Math.max(0, at[0]); }
+            seasonSel = Math.max(0, Math.min(seasonSel, seasons.size() - 1));
             serBox.setVisibility(seasons.isEmpty() ? GONE : VISIBLE);
             showSeason(seasonSel);
         }
         updatePlay();
-        if (autoPlay) { autoPlay = false; playMain(false); }
+        if (autoPlay && (movie || !seasons.isEmpty())) { autoPlay = false; playMain(false); }
     }
 
     /** The actors (and the director) as round photos with their names; their letters when there is no photo. */

@@ -1215,29 +1215,48 @@ final class Engine {
         return eps;
     }
 
+    /** A title's page: what the list knows shows at once; the story and cast (TMDB) and a series' episodes
+     *  (the provider) are asked for at the same time, and the page fills in as each arrives. */
     void info(final String id) {
         final Catalog.Item x = item(id);
         if (x == null) { ui.vodInfo(id, o("id", id, "fail", 1).toString()); return; }
         final JSONObject ac = acct;
         final boolean ser = x.type == Catalog.SERIES;
-        final Runnable send = new Runnable() { @Override public void run() {
-            bg.execute(new Runnable() { @Override public void run() {
-                final JSONObject m = tmFind(x, ac);
-                JSONObject tm = m == null ? new JSONObject() : m;
-                // the names of the episodes, per season
-                final java.util.HashMap<Integer, JSONArray> names = new java.util.HashMap<>();
-                if (ser && tm.optInt("id") > 0 && cfg != null && cfg.optBoolean("tmdb")) {
-                    HashSet<Integer> ss = new HashSet<>();
-                    for (Catalog.Item e : x.eps) ss.add(e.s);
-                    int n = 0;
-                    for (int s : ss) { if (n++ >= 3) break; JSONArray a = seasonNames(tm.optInt("id"), s); if (a != null) names.put(s, a); }
+        JSONObject kept = tmc.optJSONObject(tmKey(x));
+        final JSONObject[] tm = {kept != null && kept.optBoolean("found") ? kept : new JSONObject()};
+        final java.util.concurrent.ConcurrentHashMap<Integer, JSONArray> names = new java.util.concurrent.ConcurrentHashMap<>();
+        final boolean[] namesAsked = {false};
+        final boolean[] epsWait = {ser && x.xt != 0 && x.eps.isEmpty()};
+        final Runnable[] send = new Runnable[1];
+        send[0] = new Runnable() { @Override public void run() {
+            JSONObject j = buildInfo(x, tm[0], new java.util.HashMap<>(names));
+            if (epsWait[0]) put(j, "partial", 1); // the episodes are still coming
+            ui.vodInfo(id, j.toString());
+            // the names of the episodes, per season (TMDB), once the show and its episodes are known
+            if (ser && !namesAsked[0] && !x.eps.isEmpty() && tm[0].optInt("id") > 0 && cfg != null && cfg.optBoolean("tmdb")) {
+                namesAsked[0] = true;
+                final int tid = tm[0].optInt("id");
+                java.util.TreeSet<Integer> ss = new java.util.TreeSet<>();
+                for (Catalog.Item e : x.eps) ss.add(e.s);
+                int n = 0;
+                for (final int sn : ss) {
+                    if (n++ >= 3) break;
+                    bg.execute(new Runnable() { @Override public void run() {
+                        JSONArray a = seasonNames(tid, sn);
+                        if (a == null) return;
+                        names.put(sn, a);
+                        post(new Runnable() { @Override public void run() { send[0].run(); } });
+                    } });
                 }
-                final JSONObject j = buildInfo(x, tm, names);
-                post(new Runnable() { @Override public void run() { ui.vodInfo(id, j.toString()); } });
-            } });
+            }
         } };
-        if (ser && x.xt != 0 && x.eps.isEmpty()) xtEpisodes(x, send);
-        else send.run();
+        send[0].run(); // at once
+        if (kept == null) bg.execute(new Runnable() { @Override public void run() {
+            final JSONObject m = tmFind(x, ac);
+            if (m == null) return;
+            post(new Runnable() { @Override public void run() { tm[0] = m; send[0].run(); } });
+        } });
+        if (epsWait[0]) xtEpisodes(x, new Runnable() { @Override public void run() { epsWait[0] = false; send[0].run(); } });
     }
 
     private JSONObject buildInfo(Catalog.Item x, JSONObject m, java.util.HashMap<Integer, JSONArray> names) {

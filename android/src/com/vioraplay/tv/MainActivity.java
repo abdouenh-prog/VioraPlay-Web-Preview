@@ -50,7 +50,7 @@ public class MainActivity extends Activity implements Engine.Ui {
     private static final String PLAYER_UA = Net.PLAYER_UA;
 
     private FrameLayout root, videoBox;
-    private org.videolan.libvlc.util.VLCVideoLayout surface;
+    private android.view.SurfaceView surface, subsView;
     private View shutter;
     private final Runnable openShutter = new Runnable() { @Override public void run() { if (shutter != null) shutter.setVisibility(View.GONE); } };
     private Video player;
@@ -89,8 +89,12 @@ public class MainActivity extends Activity implements Engine.Ui {
         videoBox = new FrameLayout(this);
         videoBox.setBackgroundColor(Color.BLACK);
         videoBox.setVisibility(View.GONE);
-        surface = new org.videolan.libvlc.util.VLCVideoLayout(this);
+        surface = new android.view.SurfaceView(this);
         videoBox.addView(surface, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+        subsView = new android.view.SurfaceView(this);
+        subsView.setZOrderMediaOverlay(true);
+        subsView.getHolder().setFormat(android.graphics.PixelFormat.TRANSLUCENT);
+        videoBox.addView(subsView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
         // black over the picture until the new film shows its first frame: no frame of the one before
         shutter = new View(this);
         shutter.setBackgroundColor(Color.BLACK);
@@ -148,7 +152,7 @@ public class MainActivity extends Activity implements Engine.Ui {
 
     private void ensurePlayer() {
         if (player != null) return;
-        player = new Video(this, surface, new Video.Events() {
+        player = new Video(this, videoBox, surface, subsView, new Video.Events() {
             @Override public void ready() {
                 seenReady = true;
                 ui.removeCallbacks(steady); ui.postDelayed(steady, 30000);
@@ -293,8 +297,8 @@ public class MainActivity extends Activity implements Engine.Ui {
         root.setPadding(px, py, px, py);
     }
 
-    /** VLC keeps the picture's shape inside the box by itself (letterbox). */
-    private void fitSurface() { }
+    /** The picture's shape kept inside the box (letterbox). */
+    private void fitSurface() { if (player != null) player.fit(); }
 
     /* ---------- Picture in picture: leaving the app while something plays keeps it in a small window ---------- */
     private boolean videoPlaying() {

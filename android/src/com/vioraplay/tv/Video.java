@@ -9,7 +9,7 @@ import org.videolan.libvlc.LibVLC;
 import org.videolan.libvlc.Media;
 import org.videolan.libvlc.MediaPlayer;
 import org.videolan.libvlc.interfaces.IMedia;
-import org.videolan.libvlc.util.VLCVideoLayout;
+import org.videolan.libvlc.interfaces.IVLCVout;
 
 import java.util.ArrayList;
 
@@ -31,15 +31,46 @@ final class Video {
     private static boolean broken; // the native player could not load (tests on a computer)
 
     private final Context c;
-    private final VLCVideoLayout view;
+    private final android.widget.FrameLayout box;           // the video's place on the screen
+    private final android.view.SurfaceView pic, subs;      // the picture, and subtitles that come with a film
     private final Events ev;
+    private int picW, picH;                                // the picture's shape (0: not known yet)
     private final Handler ui = new Handler(Looper.getMainLooper());
     private MediaPlayer mp;
     private boolean ready, live, want;
     private long lastMove, lastTime = -1, len;
     private String info = "";
 
-    Video(Context c, VLCVideoLayout view, Events ev) { this.c = c.getApplicationContext(); this.view = view; this.ev = ev; }
+    Video(Context c, android.widget.FrameLayout box, android.view.SurfaceView pic, android.view.SurfaceView subs, Events ev) {
+        this.c = c.getApplicationContext(); this.box = box; this.pic = pic; this.subs = subs; this.ev = ev;
+        // the box changes size (small preview, full screen, turned sideways): the picture follows it
+        box.addOnLayoutChangeListener(new android.view.View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(android.view.View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                if (r - l != or - ol || b - t != ob - ot) ui.post(new Runnable() { @Override public void run() { fit(); } });
+            }
+        });
+    }
+
+    /** The picture as big as the box allows, its shape kept (black bars where the shapes differ). */
+    void fit() {
+        int bw = box.getWidth(), bh = box.getHeight();
+        if (bw <= 0 || bh <= 0) return;
+        MediaPlayer p = mp;
+        if (p != null) try { p.getVLCVout().setWindowSize(bw, bh); } catch (Throwable ignored) { }
+        int w = bw, h = bh;
+        if (picW > 0 && picH > 0) {
+            double r = (double) picW / picH;
+            if (bw / (double) bh > r) w = (int) Math.round(bh * r); else h = (int) Math.round(bw / r);
+        }
+        setSize(pic, w, h);
+        setSize(subs, w, h);
+    }
+
+    private static void setSize(android.view.View v, int w, int h) {
+        android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (lp != null && lp.width == w && lp.height == h) return;
+        v.setLayoutParams(new android.widget.FrameLayout.LayoutParams(w, h, android.view.Gravity.CENTER));
+    }
 
     private static synchronized LibVLC lib(Context c) {
         if (vlc != null || broken) return vlc;
@@ -69,6 +100,7 @@ final class Video {
         LibVLC l = lib(c);
         if (l == null) { ui.post(new Runnable() { @Override public void run() { ev.error(false); } }); return; }
         live = isLive; ready = false; want = true; lastTime = -1; len = 0; info = "";
+        picW = 0; picH = 0;
         lastMove = System.currentTimeMillis();
         try {
             final MediaPlayer p = new MediaPlayer(l);
@@ -86,8 +118,22 @@ final class Video {
             p.setEventListener(new MediaPlayer.EventListener() {
                 @Override public void onEvent(MediaPlayer.Event e) { if (p == mp) event(p, e); }
             });
-            p.attachViews(view, null, true, false); // subtitles that come with the film show by themselves
-            p.setVideoScale(MediaPlayer.ScaleType.SURFACE_BEST_FIT);
+            IVLCVout vo = p.getVLCVout();
+            vo.setVideoView(pic);
+            vo.setSubtitlesView(subs); // subtitles that come with the film show by themselves
+            vo.attachViews(new IVLCVout.OnNewVideoLayoutListener() {
+                @Override public void onNewVideoLayout(IVLCVout v, int w, int h, final int vw, final int vh, final int sarNum, final int sarDen) {
+                    ui.post(new Runnable() { @Override public void run() {
+                        if (p != mp || vw <= 0 || vh <= 0) return;
+                        picW = sarNum > 0 && sarDen > 0 ? (int) ((long) vw * sarNum / sarDen) : vw;
+                        picH = vh;
+                        fit();
+                    } });
+                }
+            });
+            p.setAspectRatio(null);
+            p.setScale(0);
+            fit();
             p.play();
             ui.removeCallbacks(watch);
             ui.postDelayed(watch, 2000);
@@ -160,7 +206,7 @@ final class Video {
         ready = false; want = false;
         if (p == null) return;
         try { p.setEventListener(null); } catch (Throwable ignored) { }
-        try { p.detachViews(); } catch (Throwable ignored) { }
+        try { p.getVLCVout().detachViews(); } catch (Throwable ignored) { }
         Diag.begin("closing a video " + info);
         new Thread(new Runnable() { @Override public void run() {
             try { p.stop(); } catch (Throwable ignored) { }
