@@ -2150,7 +2150,7 @@ function openNativeLive(){
  const ver=live.length+':'+hash(live.slice(0,50).map(c=>c.url).join('|')+'#'+live.slice(-50).map(c=>c.url).join('|'))+':'+(store.get('plAt',0));
  try{if(VN.liveVer()!==ver)VN.liveData(ver,live.map(c=>[c.id,cl(c.name),cl(c.group),cl(c.logo),cl(c.url)].join('\t')).join('\n'))}catch{}
  const cs=getComputedStyle(document.documentElement),v=k=>cs.getPropertyValue(k).trim(),isL=id=>catalog[id]&&catalog[id].type==='live';
- VN.openLive(JSON.stringify({favs:favs.filter(isL),recent:hist.filter(isL),rtl:S.lang==='ar',
+ VN.openLive(JSON.stringify({favs:favs.filter(isL),recent:hist.filter(isL),rtl:false,
   col:{bg:v('--bg'),panel:v('--panel'),panel2:v('--panel2'),line:v('--line'),ink:v('--ink'),muted:v('--muted'),acc:v('--acc'),on:v('--on')},
   L:{title:t('liveTv'),search:t('searchChannels'),all:t('all'),fav:t('favourites'),recent:t('recentCh'),addFav:t('lvFavAdd'),delFav:t('lvFavDel'),full:t('okFull'),loading:t('loading'),err:t('streamErr'),errD:t('lvErrD'),none:t('noResults'),pick:t('pickCh')}}));
 }
@@ -2177,7 +2177,7 @@ function natHomeSend(nL,nM,nS,dl,hl,cw){
  else if(acct&&acct.expires_at){ac=t('activeEnds',{d:new Date(acct.expires_at*1000).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'})});warn=dl!=null&&dl<=7}
  else ac=t('activeUnl');
  const groups=new Set();for(const x of live)groups.add(x.group);
- const j={rtl:S.lang==='ar',col:natCols(),lang:S.lang,acct:ac,warn,ann:(CFG&&CFG.announcement||acct&&acct.announcement||''),upd:updAgo(),
+ const j={rtl:false,col:natCols(),lang:S.lang,acct:ac,warn,ann:(CFG&&CFG.announcement||acct&&acct.announcement||''),upd:updAgo(),
   n:[nL,nM,nS],c:[t('hCh',{n:nL.toLocaleString()})+(groups.size>1?' · '+t('natCats',{n:groups.size.toLocaleString()}):''),t('hMv',{n:nM.toLocaleString()}),t('hSe',{n:nS.toLocaleString()})],
   cont:cw.map(({x,p,ep})=>({id:x.id,title:title(x),sub:ep?`S${ep.s||1} · E${ep.e||ep.n}`:progLeft(x.id),poster:x.poster||'',p:Math.round(p*1000)})),
   L:{live:t('liveTv'),movies:t('movies'),series:t('series'),cont:t('cont'),search:t('search'),settings:t('settings'),refresh:t('refresh'),exitQ:t('exitQ'),yes:t('yes'),no:t('no'),liveTag:t('natLive')}};
@@ -2193,7 +2193,7 @@ window.nativeHome=(ev,id)=>{
 function natLoad(){
  if(!natLoadOk()||$('loadOv').classList.contains('hidden'))return;
  const ring=$('lovRing').parentNode.parentNode;
- try{VioraNative.loadShow(JSON.stringify({rtl:S.lang==='ar',col:natCols(),title:t('ldTitle'),sub:$('lovS').textContent,pct:ring.classList.contains('ind')?-1:ldPct,
+ try{VioraNative.loadShow(JSON.stringify({rtl:false,col:natCols(),title:t('ldTitle'),sub:$('lovS').textContent,pct:ring.classList.contains('ind')?-1:ldPct,
   steps:ldSteps.map(s=>({l:t(s.l),st:s.st,i:s.i||(s.st==='n'?t('stLoading'):'')}))}))}catch{}
 }
 /* ---- TV app 3.2+: the settings drawn by Android: the account band, then one square per setting ---- */
@@ -2225,7 +2225,7 @@ function natSetSend(){
  tiles.push({k:'clear',ic:'trash',t:t('clearHist')},{k:'help',ic:'help',t:t('helpC')},{k:'fb',ic:'msg',t:t('feedback')});
  if(CFG&&CFG.purchase_url)tiles.push({k:'buy',ic:'cart',t:t('buy')});
  tiles.push({k:'priv',ic:'doc',t:t('privacy')},{k:'about',ic:'info',t:t('about'),v:nativeVer()||APP_VERSION});
- try{VioraNative.settings(JSON.stringify({rtl:S.lang==='ar',col:natCols(),lang:S.lang,acct:{t:name,s:sub,dev:deviceId()},tiles,
+ try{VioraNative.settings(JSON.stringify({rtl:false,col:natCols(),lang:S.lang,acct:{t:name,s:sub,dev:deviceId()},tiles,
   L:{title:t('settings'),signOut:t('signOut'),signQ:t('natSignQ'),yes:t('yes'),no:t('no')}}))}catch{}
  natSetVis=null;natSetSync();
 }
@@ -2267,7 +2267,7 @@ function natLoginSend(){
  if(cust&&(!natQr||natQr.u!==u))loadQr().then(q=>{const g=q(0,'L');g.addData(u);g.make();const n=g.getModuleCount();let b='';for(let r=0;r<n;r++)for(let k=0;k<n;k++)b+=g.isDark(r,k)?'1':'0';natQr={n,b,u};natLoginSend()}).catch(()=>{});
  const q=cust&&natQr&&natQr.u===u?natQr:null,ox=store.get('ownXt',null)||{};
  const tr=c.trial&&c.trial.on&&!store.get('trialUsed',0)?t('trialCardT',{h:c.trial.hours===24?t('trialD'):t('trialH',{n:c.trial.hours})}):'';
- const j={rtl:S.lang==='ar',col:natCols(),lang:S.lang,code,m3u:c.show_own===true,xt:c.show_xtream===true,dev:code&&c.allow_device_activation!==false,trial:tr,
+ const j={rtl:false,col:natCols(),lang:S.lang,code,m3u:c.show_own===true,xt:c.show_xtream===true,dev:code&&c.allow_device_activation!==false,trial:tr,
   qrN:q?q.n:0,qr:q?q.b:'',qrU:q?u.replace(/^https?:\/\//,'').replace(/\/$/,''):'',
   devIdV:deviceId(),ownName:store.get('ownName',''),ownUrl:store.get('ownUrl',''),xtS:ox.s||'',xtU:ox.u||'',
   L:{actH:t('actH'),actP:t('actTitle'),actPNo:t('actTitleNo'),activate:t('activate'),connecting:t('connecting'),enterCode:t('enterCode'),or:t('or'),m3u:t('tabM3u'),xt:'Xtream',devBtn:t('deviceId'),
@@ -2303,7 +2303,7 @@ function openNativeVod(ty,openId){
  }}catch{}
  const isT=id=>catalog[id]&&catalog[id].type===ty;
  const cont=contList().filter(c=>c.x.type===ty).map(c=>[c.x.id,Math.round(c.p*1000)]);
- VN.openVod(ty,JSON.stringify({favs:favs.filter(isT),cont,open:openId||'',rtl:S.lang==='ar',autoNext:!!S.autoNext,col:natCols(),
+ VN.openVod(ty,JSON.stringify({favs:favs.filter(isT),cont,open:openId||'',rtl:false,autoNext:!!S.autoNext,col:natCols(),
   L:{title:t(ty==='movie'?'movies':'series'),search:t(ty==='movie'?'allMovies':'allSeries')+'…',all:t(ty==='movie'?'allMovies':'allSeries'),fav:t('favourites'),cont:t('cont'),addFav:t('lvFavAdd'),delFav:t('lvFavDel'),
    play:t('play'),resume:t('resume'),loading:t('loading'),err:t('streamErr'),errD:t('lvErrD'),none:t('noResults'),cast:t('cast'),director:t(ty==='movie'?'director':'creator'),season:t('season',{n:'{n}'}),episode:t('episode',{n:'{n}'}),episodes:t('episodes'),more:t('natMore')}}));
 }
