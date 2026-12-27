@@ -116,6 +116,7 @@ public class MainActivity extends Activity {
     private HomeScreen homeS; // the Android TV home (the page still keeps the lists)
     private LoadScreen load; // "preparing your TV", while the page loads the list
     private LoginScreen loginS; // the Android sign-in screen (the page still signs in)
+    private SettingsScreen setS; // the Android settings (the page keeps and applies them)
     private static final String PIP_ACTION = "com.vioraplay.tv.PIP_PLAY_PAUSE";
     private final BroadcastReceiver pipReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -721,6 +722,7 @@ public class MainActivity extends Activity {
     private void focusBack() {
         if (load != null) load.requestFocus();
         else if (loginS != null && loginS.getVisibility() == View.VISIBLE) loginS.focusMain();
+        else if (setS != null && setS.getVisibility() == View.VISIBLE) setS.focusMain();
         else if (homeS != null && homeS.getVisibility() == View.VISIBLE) homeS.focusMain();
         else web.requestFocus();
     }
@@ -764,6 +766,27 @@ public class MainActivity extends Activity {
         boolean was = loginS.getVisibility() == View.VISIBLE;
         loginS.setVisibility(on ? View.VISIBLE : View.GONE);
         if (on && !was && load == null) loginS.focusMain();
+        else if (!on && was) focusBack();
+    }
+
+    private void showSettings(String json) {
+        if (setS == null) {
+            setS = new SettingsScreen(this, new SettingsScreen.Host() {
+                @Override public void js(String code) { MainActivity.this.js(code); }
+            });
+            setS.setVisibility(View.GONE);
+            int at = root.indexOfChild(homeS != null ? homeS : web) + 1;
+            root.addView(setS, at, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        setS.update(json);
+    }
+
+    private void settingsVisible(boolean on) {
+        if (setS == null) return;
+        boolean was = setS.getVisibility() == View.VISIBLE;
+        setS.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (live != null || vodS != null) return;
+        if (on && !was && load == null) setS.focusMain();
         else if (!on && was) focusBack();
     }
 
@@ -849,6 +872,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void homeShow(final boolean on) { ui.post(new Runnable() { @Override public void run() { homeVisible(on); } }); }
         @JavascriptInterface public void loadShow(final String json) { ui.post(new Runnable() { @Override public void run() { showLoad(json); } }); }
         @JavascriptInterface public void loadHide() { ui.post(new Runnable() { @Override public void run() { hideLoadScreen(); } }); }
+        /* the Android settings */
+        @JavascriptInterface public void settings(final String json) { ui.post(new Runnable() { @Override public void run() { showSettings(json); } }); }
+        @JavascriptInterface public void settingsShow(final boolean on) { ui.post(new Runnable() { @Override public void run() { settingsVisible(on); } }); }
         /* the Android sign-in screen */
         @JavascriptInterface public void login(final String json) { ui.post(new Runnable() { @Override public void run() { showLogin(json); } }); }
         @JavascriptInterface public void loginShow(final boolean on) { ui.post(new Runnable() { @Override public void run() { loginVisible(on); } }); }
@@ -1039,6 +1065,7 @@ public class MainActivity extends Activity {
         if (load != null) return; // the list is being prepared
         if (live != null) { live.close(); return; }
         if (vodS != null) { vodS.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK)); return; }
+        if (setS != null && setS.getVisibility() == View.VISIBLE) { setS.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK)); return; }
         if (loginS != null && loginS.getVisibility() == View.VISIBLE) { loginS.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK)); return; }
         if (homeS != null && homeS.getVisibility() == View.VISIBLE) { homeS.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK)); return; }
         // Let the page close a pop-up, leave full screen or go back a screen first; leave the app only from home.
