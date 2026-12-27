@@ -56,6 +56,16 @@ final class Icons {
         DATA.put("search", circle(11, 11, 6.5f) + "M16 16l4.5 4.5");
         DATA.put("refresh", "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7");
         DATA.put("gear", circle(12, 12, 3) + "M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1");
+        DATA.put("home", "M4 11l8-7 8 7v9h-5v-6h-6v6H4z");
+        DATA.put("film", rect(3.5f, 5, 17, 14, 2) + "M3.5 9h17M8 5l2 4M13 5l2 4");
+        DATA.put("stack", rect(4, 8, 16, 12, 2) + "M7 5h10M9 2.5h6");
+        DATA.put("heart", "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z");
+        DATA.put("full", "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5");
+        DATA.put("grid", rect(4, 4, 7, 7, 1.5f) + rect(13, 4, 7, 7, 1.5f) + rect(4, 13, 7, 7, 1.5f) + rect(13, 13, 7, 7, 1.5f));
+        DATA.put("list", "M9 6h11M9 12h11M9 18h11M4.5 6h0.01M4.5 12h0.01M4.5 18h0.01");
+        DATA.put("pip", rect(3, 5, 18, 14, 2) + rect(12, 11, 7, 6, 1));
+        DATA.put("pause", "M9 6v12M15 6v12");
+        DATA.put("tri", "M8 5.5v13l10.5-6.5z");
     }
     private static final HashMap<String, Path> CACHE = new HashMap<>();
 
@@ -87,6 +97,8 @@ final class Icons {
         }
         void set(String name, int color) { this.name = name; this.color = color; invalidate(); }
         void color(int color) { if (this.color != color) { this.color = color; invalidate(); } }
+        /** Filled shapes (the play triangle, a chosen heart) instead of a line. */
+        View24 fill(boolean f) { paint.setStyle(f ? Paint.Style.FILL_AND_STROKE : Paint.Style.STROKE); invalidate(); return this; }
 
         @Override protected void onDraw(Canvas c) {
             float s = Math.min(getWidth(), getHeight()) / 24f;

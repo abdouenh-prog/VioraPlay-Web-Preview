@@ -40,7 +40,7 @@ import java.util.Locale;
  * The TV home, drawn by Android: three big cards (live TV, movies, series) with drawings, "continue watching"
  * below, and the account, search, refresh, settings and the clock on top. The page sends what it shows.
  */
-final class HomeScreen extends FrameLayout {
+final class HomeScreen extends FrameLayout implements HomeUi {
 
     interface Host {
         void js(String code);
@@ -187,7 +187,7 @@ final class HomeScreen extends FrameLayout {
     }
 
     /** New content from the page. */
-    void update(String json) {
+    @Override public void update(String json) {
         JSONObject j;
         try { j = new JSONObject(json); } catch (Exception e) { return; }
         if (j.optJSONObject("L") != null) L = j.optJSONObject("L");
@@ -232,7 +232,7 @@ final class HomeScreen extends FrameLayout {
     }
 
     /** Back on the home: focus the card that was opened. */
-    void focusMain() {
+    @Override public void focusMain() {
         View f = findFocus();
         if (f == null || f == this) card[Math.max(0, Math.min(2, lastCard))].requestFocus();
         else f.requestFocus();

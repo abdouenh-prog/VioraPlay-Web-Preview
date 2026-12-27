@@ -1609,7 +1609,7 @@ function go(id,tab){
  if(id==='live'&&natLiveOn()){openNativeLive();return}
  if((id==='movies'||id==='series')&&natVodOn(id==='movies'?'movie':'series')){openNativeVod(id==='movies'?'movie':'series');return}
  // TV app: an empty list stays on the Android home with a message (no web page behind it)
- if(natHomeOn()&&['live','movies','series','favs'].includes(id)){toast(t(id==='live'?'noCh':id==='movies'?'noMovies':id==='series'&&T[S.lang].noSeries?'noSeries':'noResults'));return}
+ if(natHomeOn()&&['live','movies','series','favs'].includes(id)&&(isTvApp()||(id==='live'?!live.some(visible):id==='movies'?!byType('movie').some(visible):id==='series'?!byType('series').some(visible):false))){toast(t(id==='live'?'noCh':id==='movies'?'noMovies':id==='series'&&T[S.lang].noSeries?'noSeries':'noResults'));return}
  closeCats();
  if(tab)stack=[];else if(curScreen!==id)stack.push(curScreen);
  setScreen(id);
@@ -2183,7 +2183,9 @@ window.nativeLive=(ev,id,on)=>{
  else if(ev==='close'&&curScreen==='home')renderHome();
 };
 /* ---- TV app 3.2+: the home and the "preparing your TV" screen drawn by Android ---- */
-function natHomeOn(){return natLiveOk()&&!!VioraNative.home&&localStorage.getItem('vp_natlive')!=='0'}
+function natHomeOn(){return (natLiveOk()||natPhone())&&!!VioraNative.home&&localStorage.getItem('vp_natlive')!=='0'}
+/* app 3.2+ on a phone: the home is drawn by Android too (the phone layout: a big picture, four round shortcuts) */
+function natPhone(){try{return !isTvApp()&&!!(window.VioraNative&&VioraNative.phoneUi&&VioraNative.phoneUi())}catch{return false}}
 function natLoadOk(){return natLiveOk()&&!!VioraNative.loadShow&&localStorage.getItem('vp_natlive')!=='0'}
 var natHomeVis=null;
 function natHomeSync(){
@@ -2203,12 +2205,25 @@ function natHomeSend(nL,nM,nS,dl,hl,cw){
  const j={rtl:false,col:natCols(),lang:S.lang,acct:ac,warn,ann:(CFG&&CFG.announcement||acct&&acct.announcement||''),upd:updAgo(),
   n:[nL,nM,nS],c:[t('hCh',{n:nL.toLocaleString()})+(groups.size>1?' · '+t('natCats',{n:groups.size.toLocaleString()}):''),t('hMv',{n:nM.toLocaleString()}),t('hSe',{n:nS.toLocaleString()})],
   cont:cw.map(({x,p,ep})=>({id:x.id,title:title(x),sub:ep?`S${ep.s||1} · E${ep.e||ep.n}`:progLeft(x.id),poster:x.poster||'',p:Math.round(p*1000)})),
-  L:{live:t('liveTv'),movies:t('movies'),series:t('series'),cont:t('cont'),search:t('search'),settings:t('settings'),refresh:t('refresh'),exitQ:t('exitQ'),yes:t('yes'),no:t('no'),liveTag:t('natLive')}};
+  L:{live:t('liveTv'),movies:t('movies'),series:t('series'),favs:t('favourites'),play:t('play'),cont:t('cont'),search:t('search'),settings:t('settings'),refresh:t('refresh'),exitQ:t('exitQ'),yes:t('yes'),no:t('no'),liveTag:t('natLive')}};
+ if(natPhone()){
+  /* the big picture: the panel's picks first, then the newest films and series that have a picture */
+  const seen=new Set(),fe=[];
+  for(const x of [...picks.map(id=>catalog[id]),...byType('movie').filter(x=>x.poster).sort((a,b)=>(+b.year||0)-(+a.year||0)).slice(0,40),...byType('series').filter(x=>x.poster).sort((a,b)=>(+b.year||0)-(+a.year||0)).slice(0,20)]){
+   if(!x||seen.has(x.id)||!x.poster||(x.type!=='movie'&&x.type!=='series')||!visible(x))continue;seen.add(x.id);fe.push(x);if(fe.length>=5)break}
+  j.feat=fe.map(x=>({id:x.id,t:title(x),p:x.poster,fav:favs.includes(x.id),tag:t('featured')+' · '+t(x.type==='movie'?'movies':'series'),
+   meta:[x.year,x.genre&&gname(x.genre),x.xr?'★ '+(+x.xr).toFixed(1):''].filter(Boolean).join(' · '),
+   btn:x.type==='movie'&&progOf(x.id)>0.01&&progOf(x.id)<0.95?t('resume'):t('play')}));
+  j.unread=CFG?notes().filter(x=>!seenN.includes(x.id)).length:0;
+ }
  try{VioraNative.home(JSON.stringify(j))}catch{}
  natHomeVis=null;natHomeSync();
 }
-window.nativeHome=(ev,id)=>{
- if(ev==='go'){if(id==='favs')favMode='fav';go(id,id==='search'||id==='settings'?0:1)}
+window.nativeHome=(ev,id,a)=>{
+ if(ev==='go'){if(id==='notes'){openInbox();return}if(id==='favs')favMode='fav';go(id,id==='search'||id==='settings'?0:1)}
+ else if(ev==='feat'){const x=catalog[id];if(!x)return;
+  if(a==='fav'){toggleFav(id);return}
+  if(x.type==='movie')openPlayer(x);else openItem(id)}
  else if(ev==='cont'){const x=catalog[id];if(!x)return;if((x.type==='movie'||x.type==='series')&&natVodOn(x.type))openNativeVod(x.type,id);else{const e=x.type==='series'?x.episodes.find(e=>prog[e.id]&&progOf(e.id)<0.95):null;openPlayer(e||x)}}
  else if(ev==='refresh')updateChannels();
  else if(ev==='exit'){try{VioraNative.exit()}catch{}}

@@ -113,7 +113,7 @@ public class MainActivity extends Activity {
     private AdsBridge ads;
     private LiveScreen live; // the Android live TV screen, while it is open
     private VodScreen vodS; // the Android films / series screen, while it is open
-    private HomeScreen homeS; // the Android TV home (the page still keeps the lists)
+    private FrameLayout homeS; // the Android home: the TV one or the phone one (the page still keeps the lists)
     private LoadScreen load; // "preparing your TV", while the page loads the list
     private LoginScreen loginS; // the Android sign-in screen (the page still signs in)
     private SettingsScreen setS; // the Android settings (the page keeps and applies them)
@@ -561,10 +561,17 @@ public class MainActivity extends Activity {
 
     /** The page gives the video box in CSS pixels. */
     private boolean isTv() {
+        if (isTablet()) return true; // a tablet gets the TV screens, lying down
         android.app.UiModeManager um = (android.app.UiModeManager) getSystemService(UI_MODE_SERVICE);
         if (um != null && um.getCurrentModeType() == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) return true;
         PackageManager pm = getPackageManager();
         return pm.hasSystemFeature("android.software.leanback") || !pm.hasSystemFeature("android.hardware.touchscreen");
+    }
+
+    /** A big touch screen (7 inches and more): it shows the TV screens, sideways. */
+    private boolean isTablet() {
+        return getResources().getConfiguration().smallestScreenWidthDp >= 600
+                && getPackageManager().hasSystemFeature("android.hardware.touchscreen");
     }
 
     private void setMargin(int pm) {
@@ -684,6 +691,7 @@ public class MainActivity extends Activity {
     /* phones and tablets stay upright (the layout is made for it); only the full-screen video turns sideways.
        A TV keeps its own landscape screen. */
     private int normalOrientation() {
+        if (isTablet()) return ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
         if (isTv()) return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
         return ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
     }
@@ -726,20 +734,21 @@ public class MainActivity extends Activity {
         else if (loginS != null && loginS.getVisibility() == View.VISIBLE) loginS.focusMain();
         else if (setS != null && setS.getVisibility() == View.VISIBLE) setS.focusMain();
         else if (srchS != null && srchS.getVisibility() == View.VISIBLE) srchS.focusMain();
-        else if (homeS != null && homeS.getVisibility() == View.VISIBLE) homeS.focusMain();
+        else if (homeS != null && homeS.getVisibility() == View.VISIBLE) ((HomeUi) homeS).focusMain();
         else web.requestFocus();
     }
 
     private void showHome(String json) {
         if (homeS == null) {
-            homeS = new HomeScreen(this, new HomeScreen.Host() {
+            HomeScreen.Host hh = new HomeScreen.Host() {
                 @Override public void js(String code) { MainActivity.this.js(code); }
                 @Override public void exit() { if (!enterPip()) finish(); }
-            });
+            };
+            homeS = isTv() ? new HomeScreen(this, hh) : new PhoneHome(this, hh);
             homeS.setVisibility(View.GONE);
             root.addView(homeS, root.indexOfChild(web) + 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
-        homeS.update(json);
+        ((HomeUi) homeS).update(json);
     }
 
     private void homeVisible(boolean on) {
@@ -747,7 +756,7 @@ public class MainActivity extends Activity {
         boolean was = homeS.getVisibility() == View.VISIBLE;
         homeS.setVisibility(on ? View.VISIBLE : View.GONE);
         if (live != null || vodS != null) return; // a screen above it has the keys
-        if (on && !was && load == null) homeS.focusMain();
+        if (on && !was && load == null) ((HomeUi) homeS).focusMain();
         else if (!on && was) web.requestFocus();
     }
 
@@ -885,6 +894,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
         @JavascriptInterface public String version() { return "3.2"; }
         @JavascriptInterface public boolean tv() { return isTv(); }
+        /** 3.2+: a phone gets its own Android screens (the home first). */
+        @JavascriptInterface public boolean phoneUi() { return !isTv(); }
         /* "Leave the app?" answered yes on the home screen */
         @JavascriptInterface public void exit() { ui.post(new Runnable() { @Override public void run() { if (!enterPip()) finish(); } }); }
         /* the video box as parts of the page's size: right whatever scale the page is drawn at (a TV draws it 1920 wide) */
