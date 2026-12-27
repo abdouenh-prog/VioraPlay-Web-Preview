@@ -28,12 +28,12 @@ final class PhoneSettings extends PhoneScreen {
     private final FrameLayoutBack backB;
     private static final HashMap<String, Integer> TINT = new HashMap<>();
     static {
-        TINT.put("lang", 0xFF3A62FF); TINT.put("theme", 0xFF9B59B6); TINT.put("fast", 0xFF16A085); TINT.put("auto", 0xFFE67E22);
+        TINT.put("lang", 0xFF3A62FF); TINT.put("theme", 0xFF9B59B6); TINT.put("fast", 0xFF16A085); TINT.put("auto", 0xFFE67E22); TINT.put("dec", 0xFF5D6D7E);
         TINT.put("par", 0xFFE74C5C); TINT.put("epg", 0xFFD4A017); TINT.put("notes", 0xFF2E86DE); TINT.put("link", 0xFF16A085);
         TINT.put("clear", 0xFF7F8C8D); TINT.put("help", 0xFF4A5A70); TINT.put("fb", 0xFF2E86DE); TINT.put("buy", 0xFF27AE60);
         TINT.put("priv", 0xFF4A5A70); TINT.put("about", 0xFF4A5A70);
     }
-    private static final String[] APP = {"lang", "theme", "fast", "auto"};
+    private static final String[] APP = {"lang", "theme", "fast", "auto", "dec"};
     private static final String[] CONTENT = {"par", "epg", "link", "notes", "clear"};
 
     PhoneSettings(Context c, SettingsScreen.Host host) {

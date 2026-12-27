@@ -69,6 +69,7 @@ final class Engine {
         Lang.init(c);
         Net.init(c);
         acct = obj("acct");
+        thumbs();
         cfg = obj("cfg");
         S = obj("settings");
         if (S == null) S = new JSONObject();
@@ -92,6 +93,7 @@ final class Engine {
         return l;
     }
     private void save(String k, Object v) {
+        if (k.equals("acct")) thumbs();
         SharedPreferences.Editor e = p.edit();
         if (v == null) e.remove(k);
         else if (v instanceof List) e.putString(k, new JSONArray((List<?>) v).toString());
@@ -190,17 +192,36 @@ final class Engine {
         int m = (int) num("tvm");
         if (m > 0) ui.margin(m);
         if (acct != null) {
-            loadOn = true;
-            stepsInit("");
-            pct = -1;
-            paintLoad(t("ldFirst"));
+            // the home as it was last time, at once: the kept list is read in the background meanwhile
+            // (a TV box that closed the app showed the loading screen again on every return)
+            final String lastHome = p.getString("homeJ", "");
+            final boolean quick = !lastHome.isEmpty() && plFile().exists();
+            if (quick) {
+                warming = true;
+                appOn = true;
+                screen = "home";
+                ui.home(lastHome);
+                ui.homeShow(true);
+            } else {
+                loadOn = true;
+                stepsInit("");
+                pct = -1;
+                paintLoad(t("ldFirst"));
+            }
             bg.execute(new Runnable() { @Override public void run() {
                 final Catalog k = build();
                 post(new Runnable() { @Override public void run() {
                     boolean has = !k.live.isEmpty() || !k.movies.isEmpty() || !k.series.isEmpty();
                     cat = k;
+                    warming = false;
                     if (has || acct.optBoolean("demo") && acct.optString("own").isEmpty()) { enterApp(); afterOpen(); }
-                    else { stepsInit(""); sync(null, new Done() { @Override public void done(boolean ok) { enterApp(); } }); }
+                    else {
+                        appOn = false;
+                        loadOn = true; pct = -1; paintLoad(t("ldFirst"));
+                        stepsInit(""); sync(null, new Done() { @Override public void done(boolean ok) { enterApp(); } });
+                    }
+                    Runnable w = waiting; waiting = null;
+                    if (w != null) { ui.busy(false); w.run(); }
                 } });
             } });
         } else showLogin();
@@ -319,7 +340,7 @@ final class Engine {
     private void clearAccount() {
         acct = null;
         save("acct", null); setStr("code", ""); setNum("plAt", 0);
-        plFile().delete(); xsFile().delete(); setStr("xsKey", "");
+        plFile().delete(); xsFile().delete(); setStr("xsKey", ""); p.edit().remove("homeJ").apply();
         cat = new Catalog();
     }
 
@@ -936,7 +957,9 @@ final class Engine {
             for (JSONObject n : notes()) if (!seenN.contains(n.optString("id"))) unread++;
             put(j, "unread", unread);
         }
-        ui.home(j.toString());
+        String hj = j.toString();
+        ui.home(hj);
+        if (!warming && !hj.equals(p.getString("homeJ", ""))) p.edit().putString("homeJ", hj).apply(); // shown at once next time
     }
 
     private static String join(String sep, String... parts) {
@@ -1396,6 +1419,11 @@ final class Engine {
             for (String[] e : TVM) { ec.put(o("v", e[0], "l", t(e[1]))); if (e[0].equals(cm)) cl = t(e[1]); }
             tiles.put(o("k", "tvedge", "ic", "edge", "t", t("tvEdge"), "v", cl, "ch", ec, "cur", cm));
         }
+        {
+            String dv = S.optString("dec").equals("soft") ? "soft" : "auto";
+            JSONArray dc = new JSONArray().put(o("v", "auto", "l", t("decAuto"))).put(o("v", "soft", "l", t("decSoft")));
+            tiles.put(o("k", "dec", "ic", "chip", "t", t("decT"), "v", t(dv.equals("soft") ? "decSoft" : "decAuto"), "ch", dc, "cur", dv));
+        }
         boolean an = S.optBoolean("autoNext", true);
         tiles.put(o("k", "auto", "ic", "next", "t", t("autoNext"), "v", t(an ? "natOn" : "natOff"), "on", an));
         boolean par = S.optBoolean("parental");
@@ -1430,6 +1458,7 @@ final class Engine {
             case "lang": setLang(v); break;
             case "theme": if (v != null && !v.isEmpty()) { put(S, "theme", v); saveS(); refresh(); } break;
             case "tvedge": { int m = toInt(v); setNum("tvm", m); ui.margin(m); sendSettings(); break; }
+            case "dec": put(S, "dec", "soft".equals(v) ? "soft" : "auto"); saveS(); sendSettings(); break;
             case "auto": put(S, "autoNext", !S.optBoolean("autoNext", true)); saveS(); sendSettings(); break;
             case "par": parental(); break;
             case "link": if (acct != null) ui.toast(acct.optString("own").replaceAll("(?i)(password=)[^&]*", "$1••••")); break;
@@ -1771,14 +1800,28 @@ final class Engine {
     private static final Pattern CALL = Pattern.compile("(native\\w+|openLink|Ads\\.close|Ads\\.nativeBannerFailed)\\((.*)\\)\\s*;?\\s*$", Pattern.DOTALL);
 
     /** The screens call "window.nativeX&&nativeX(a,b,c)": the name and its arguments (JSON values) are read here. */
-    void call(String code) {
+    /** small pictures from our server for an activated device (its daily key comes with the account check) */
+    private void thumbs() {
+        Logos.thumbs(acct == null || acct.optBoolean("demo") ? "" : acct.optString("ikey"), deviceId(), Net.api + "thumb.php");
+    }
+
+    void call(final String code) {
         Matcher m = CALL.matcher(code);
         if (!m.find()) return;
-        String fn = m.group(1);
+        final String fn = m.group(1);
         JSONArray a;
         try { a = new JSONArray("[" + m.group(2) + "]"); } catch (Exception e) { a = new JSONArray(); }
+        if (warming && fn.equals("nativeHome")) {
+            // the list is still being read (a second or two): the last press waits for it
+            final JSONArray fa = a;
+            waiting = new Runnable() { @Override public void run() { try { dispatch(fn, fa); } catch (Exception ignored) { } } };
+            ui.busy(true);
+            return;
+        }
         try { dispatch(fn, a); } catch (Exception ignored) { }
     }
+    private boolean warming;
+    private Runnable waiting;
 
     private void dispatch(String fn, JSONArray a) {
         switch (fn) {

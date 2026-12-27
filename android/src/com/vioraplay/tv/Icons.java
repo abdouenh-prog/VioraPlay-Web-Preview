@@ -34,6 +34,7 @@ final class Icons {
         DATA.put("size", "M4 18L9 6l5 12M5.8 14h6.4M15 18l3-7 3 7M15.9 16h4.2");
         DATA.put("edge", "M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4" + rect(8.5f, 8.5f, 7, 7, 1));
         DATA.put("bolt", "M13 2L5 13h6l-1 9 8-11h-6z");
+        DATA.put("chip", rect(7, 7, 10, 10, 1.5f) + "M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4");
         DATA.put("next", "M5 5v14l9-7zM18 5v14");
         DATA.put("cal", rect(3.5f, 5, 17, 15, 2) + "M3.5 10h17M8 3v4M16 3v4M8 14h3");
         DATA.put("lock", rect(5, 10.5f, 14, 10, 2) + "M8 10.5V7a4 4 0 0 1 8 0v3.5M12 14.5v2.5");

@@ -21,4 +21,4 @@ q('UPDATE devices SET last_seen=?, ip=?, app_version=COALESCE(?, app_version), f
 device_model_save((string)$d['device_id'], $b);
 try { backup_maybe(); } catch (Throwable $e) {}
 if ($ver !== '' && version_compare($ver, (string)cfg()['app_version'], '>')) setting_set('app_version', $ver);
-json_out(account_payload($d, $code) + ['config' => app_config($d, $code)]);
+json_out(account_payload($d, $code) + ['ikey' => thumb_key((string)$d['device_id']), 'config' => app_config($d, $code)]);

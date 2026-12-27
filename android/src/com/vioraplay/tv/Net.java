@@ -91,7 +91,7 @@ final class Net {
 
     interface Prog { void on(long n, long total); }
 
-    private static HttpURLConnection open(String url, int connectMs, int readMs) throws Exception {
+    static HttpURLConnection open(String url, int connectMs, int readMs) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         if (c instanceof HttpsURLConnection && ours != null && ourHost.equalsIgnoreCase(c.getURL().getHost()))
             ((HttpsURLConnection) c).setSSLSocketFactory(ours);

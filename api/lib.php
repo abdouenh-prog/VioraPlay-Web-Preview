@@ -429,6 +429,45 @@ function find_balance(array $j): ?float {
 }
 
 /** Signature for img.php links, so it cannot be used to fetch arbitrary addresses. */
+/* small pictures for the app (thumb.php): a key per activated device and day, given with the account check */
+function thumb_key(string $dev, int $day = -1): string { if ($day < 0) $day = intdiv(time(), 86400); return substr(hash_hmac('sha256', 'thumb|' . strtoupper($dev) . '|' . $day, SETUP_KEY), 0, 20); }
+function thumb_key_ok(string $dev, string $k): bool { $d = intdiv(time(), 86400); return $k !== '' && (hash_equals(thumb_key($dev, $d), $k) || hash_equals(thumb_key($dev, $d - 1), $k)); }
+/** a picture from a public host: [mime, bytes] or null. Redirects are checked again; only raster images. */
+function fetch_image(string $u): ?array {
+  $body = ''; $big = false; $code = 0; $at = $u;
+  for ($hop = 0; $hop < 4; $hop++) {
+    $p = parse_url($at);
+    $scheme = strtolower((string)($p['scheme'] ?? ''));
+    if (!in_array($scheme, ['http', 'https'], true)) return null;
+    $host = strtolower((string)($p['host'] ?? ''));
+    if ($host === '') return null;
+    $port = (int)($p['port'] ?? ($scheme === 'https' ? 443 : 80));
+    $ip = filter_var($host, FILTER_VALIDATE_IP) ? $host : gethostbyname($host);
+    if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return null;
+    $body = ''; $big = false; $loc = '';
+    $ch = curl_init($at);
+    curl_setopt_array($ch, [
+      CURLOPT_RESOLVE => ["$host:$port:$ip"], CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 8, CURLOPT_CONNECTTIMEOUT => 4,
+      CURLOPT_USERAGENT => 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36',
+      CURLOPT_REFERER => $scheme . '://' . $host . '/',
+      CURLOPT_HTTPHEADER => ['Accept: image/webp,image/apng,image/*,*/*;q=0.8'],
+      CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+      CURLOPT_HEADERFUNCTION => function ($ch, $h) use (&$loc) { if (stripos($h, 'Location:') === 0) $loc = trim(substr($h, 9)); return strlen($h); },
+      CURLOPT_WRITEFUNCTION => function ($ch, $c) use (&$body, &$big) { $body .= $c; if (strlen($body) > 4194304) { $big = true; return 0; } return strlen($c); },
+    ]);
+    curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+    if ($code >= 300 && $code < 400 && $loc !== '') {
+      if (!preg_match('#^https?://#i', $loc)) $loc = $scheme . '://' . $host . ($port !== ($scheme === 'https' ? 443 : 80) ? ':' . $port : '') . ($loc[0] === '/' ? $loc : '/' . $loc);
+      $at = $loc; continue;
+    }
+    break;
+  }
+  $info = $big || $code !== 200 ? false : @getimagesizefromstring($body);
+  if (!$info || !preg_match('#^image/(png|jpeg|gif|webp|bmp|x-ms-bmp)$#', (string)$info['mime'])) return null;
+  return [(string)$info['mime'], $body, (int)$info[0], (int)$info[1]];
+}
 function img_sig(string $u): string { return substr(hash_hmac('sha256', $u, 'img|' . SETUP_KEY), 0, 24); }
 function request_https(): bool {
   return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https' || (int)($_SERVER['SERVER_PORT'] ?? 0) === 443;

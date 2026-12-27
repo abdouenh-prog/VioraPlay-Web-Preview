@@ -171,6 +171,25 @@ public class MainActivity extends Activity implements Engine.Ui {
         DefaultExtractorsFactory ex = new DefaultExtractorsFactory()
                 .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES | DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS);
         DefaultRenderersFactory rf = new DefaultRenderersFactory(this).setEnableDecoderFallback(true);
+        if (engine != null && "soft".equals(engine.S.optString("dec"))) {
+            // "Compatible" (Settings): for a box whose own video chip freezes or paints green, the phone's
+            // software decoders are tried first, and frames are given to the decoder the simple way.
+            rf.forceDisableMediaCodecAsynchronousQueueing();
+            rf.setMediaCodecSelector(new androidx.media3.exoplayer.mediacodec.MediaCodecSelector() {
+                @Override public java.util.List<androidx.media3.exoplayer.mediacodec.MediaCodecInfo> getDecoderInfos(String mime, boolean secure, boolean tunneling)
+                        throws androidx.media3.exoplayer.mediacodec.MediaCodecUtil.DecoderQueryException {
+                    java.util.List<androidx.media3.exoplayer.mediacodec.MediaCodecInfo> l = new java.util.ArrayList<>(
+                            androidx.media3.exoplayer.mediacodec.MediaCodecSelector.DEFAULT.getDecoderInfos(mime, secure, tunneling));
+                    if (mime != null && mime.startsWith("video/")) {
+                        java.util.List<androidx.media3.exoplayer.mediacodec.MediaCodecInfo> sw = new java.util.ArrayList<>(), hw = new java.util.ArrayList<>();
+                        for (androidx.media3.exoplayer.mediacodec.MediaCodecInfo i : l) (i.softwareOnly ? sw : hw).add(i);
+                        sw.addAll(hw);
+                        return sw;
+                    }
+                    return l;
+                }
+            });
+        }
         // Start after 0.7 s of video instead of 2.5 s (and 1.5 s after a stall): channels open faster.
         // The video kept ahead has a size cap: a TV box with little memory froze after a few minutes of a
         // high-quality stream when 50 s of it were held.
@@ -199,7 +218,11 @@ public class MainActivity extends Activity implements Engine.Ui {
         player.setVideoSurfaceView(surface);
         player.addListener(new Player.Listener() {
             @Override public void onPlaybackStateChanged(int state) {
+                if (state == Player.STATE_BUFFERING && seenReady) { ui.removeCallbacks(stall); ui.postDelayed(stall, 15000); }
+                else ui.removeCallbacks(stall);
                 if (state == Player.STATE_READY) {
+                    seenReady = true;
+                    ui.removeCallbacks(steady); ui.postDelayed(steady, 30000);
                     ui.postDelayed(openShutter, 1500); // a stream with sound only never shows a frame
                     if (live != null) live.onReady();
                     if (vodS != null) vodS.onReady();
@@ -207,7 +230,10 @@ public class MainActivity extends Activity implements Engine.Ui {
             }
             @Override public void onPlayWhenReadyChanged(boolean play, int reason) { updatePip(); }
             @Override public void onRenderedFirstFrame() { ui.removeCallbacks(openShutter); shutter.setVisibility(View.GONE); }
-            @Override public void onPlayerError(PlaybackException e) { if (live != null) live.failed(); else if (vodS != null) vodS.failed(); }
+            @Override public void onPlayerError(PlaybackException e) {
+                if (reconnect(e)) return;
+                if (live != null) live.failed(); else if (vodS != null) vodS.failed();
+            }
             @Override public void onCues(CueGroup cg) {
                 StringBuilder sb = new StringBuilder();
                 for (Cue c : cg.cues) if (c.text != null) { if (sb.length() > 0) sb.append('\n'); sb.append(c.text); }
@@ -220,6 +246,35 @@ public class MainActivity extends Activity implements Engine.Ui {
     }
 
     private int playSeq;
+
+    /* ---- the stream broke after it had played (a short cut of the line or of the internet): it is opened
+       again quietly, up to 6 times, before the error is shown. A channel that never started is not retried here. */
+    private boolean seenReady;
+    private int retries;
+    private final Runnable steady = new Runnable() { @Override public void run() { retries = 0; } }; // played 30 s: a fresh count
+    private final Runnable stall = new Runnable() { @Override public void run() {
+        // waiting for data 15 s without an error (a dead connection): treated like a cut
+        if (player != null && player.getPlaybackState() == Player.STATE_BUFFERING && !reconnect(null)) {
+            if (live != null) live.failed(); else if (vodS != null) vodS.failed();
+        }
+    } };
+
+    private boolean reconnect(PlaybackException e) {
+        if (player == null || !seenReady || retries >= 6) return false;
+        if (e != null && e.errorCode >= 4000 && e.errorCode < 5000) return false; // the decoder, not the line: retrying will not help
+        retries++;
+        ui.removeCallbacks(steady);
+        ui.removeCallbacks(stall);
+        final int seq = playSeq;
+        final boolean behind = e != null && e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW;
+        ui.postDelayed(new Runnable() { @Override public void run() {
+            if (seq != playSeq || player == null) return;
+            if (live != null || behind) player.seekToDefaultPosition(); // live: back to now
+            player.prepare();
+            player.setPlayWhenReady(true);
+        } }, Math.min(4000, 800L * retries));
+        return true;
+    }
 
     /** Opens an address outside the app: its own app (WhatsApp, YouTube…) or the browser. */
     @Override public void openOutside(String url) {
@@ -270,6 +325,8 @@ public class MainActivity extends Activity implements Engine.Ui {
 
     private void startUrl(String url, double startSec, boolean forceHls) {
         ensurePlayer();
+        seenReady = false; retries = 0;
+        ui.removeCallbacks(steady); ui.removeCallbacks(stall);
         ui.removeCallbacks(openShutter);
         shutter.setVisibility(live == null ? View.VISIBLE : View.GONE); // films and episodes; live keeps quick switching
         MediaItem.Builder b = new MediaItem.Builder().setUri(Uri.parse(url));
@@ -291,6 +348,8 @@ public class MainActivity extends Activity implements Engine.Ui {
      *  and a kept decoder and buffer leave too little memory for the lists. A new one starts in a moment. */
     private void releasePlayer() {
         Diag.at("left the player");
+        seenReady = false;
+        ui.removeCallbacks(steady); ui.removeCallbacks(stall);
         gateGo = null;
         playSeq++;
         if (player == null) return;
