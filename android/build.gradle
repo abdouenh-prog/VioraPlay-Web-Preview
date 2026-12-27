@@ -12,7 +12,6 @@ android {
         targetSdk 34
         versionCode 23
         versionName '3.2'
-        ndk { abiFilters 'armeabi-v7a', 'arm64-v8a' } // phones and TV boxes (VLC is native code)
         // AdMob needs its app id inside the app (it is public, not a secret). The owner's AdMob App ID; a valid one in the panel replaces it at build time.
         manifestPlaceholders = [admobAppId: (project.findProperty('admobAppId') ?: 'ca-app-pub-5084411583380760~2598587910')]
     }
@@ -26,6 +25,9 @@ android {
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
     lint { abortOnError false; checkReleaseBuilds false }
     packagingOptions { jniLibs { useLegacyPackaging true } } // the native player packed small in the APK
+    // two files, each with only its own part of the video player (VLC is native code):
+    // armeabi-v7a for every TV and TV box (and older phones), arm64-v8a for phones
+    splits { abi { enable true; reset(); include 'armeabi-v7a', 'arm64-v8a'; universalApk false } }
 }
 dependencies {
     implementation 'org.videolan.android:libvlc-all:3.6.5' // the video player (VLC): channels and films

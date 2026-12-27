@@ -15,38 +15,25 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
-/** Channel logos: small copies kept in memory and on disk, loaded four at a time. */
+/** Logos and posters, straight from the provider: small copies kept in memory and on disk, six loaded at a time,
+ *  the newest asked first (the ones on the screen now), and those scrolled past are skipped. */
 final class Logos {
     private static LruCache<String, Bitmap> mem;
     private static ExecutorService pool;
     private static boolean light;
     private static final Handler ui = new Handler(Looper.getMainLooper());
     private static File dir;
-    private static volatile String tKey = "", tDev = "", tUrl = "";
-
-    static void thumbs(String key, String dev, String url) { tKey = key == null ? "" : key; tDev = dev; tUrl = url; }
-
-    /** a small copy made by our server (less to download and decode), or null to load the picture itself */
-    private static byte[] small(String url, int px) {
-        String k = tKey;
-        if (k.isEmpty() || !url.matches("(?i)^https?://.+") || url.startsWith(Net.site)) return null;
-        HttpURLConnection c = null;
-        try {
-            String q = tUrl + "?w=" + Math.min(480, Math.max(64, px)) + "&d=" + java.net.URLEncoder.encode(tDev, "UTF-8") + "&k=" + k + "&u=" + java.net.URLEncoder.encode(url, "UTF-8");
-            c = Net.open(q, 5000, 9000);
-            if (c.getResponseCode() != 200) return null;
-            return read(c.getInputStream());
-        } catch (Throwable e) { return null; }
-        finally { if (c != null) c.disconnect(); }
-    }
-
     static void init(Context c) {
         if (mem != null) return;
         light = Device.light(c);
-        // a TV box with little memory: a smaller store of pictures, two loaded at a time
-        pool = Executors.newFixedThreadPool(light ? 2 : 4);
+        // newest first: when the list moves fast, the pictures now on the screen don't wait behind the ones passed
+        java.util.concurrent.BlockingQueue<Runnable> q = new java.util.concurrent.LinkedBlockingDeque<Runnable>() {
+            @Override public boolean offer(Runnable r) { return offerFirst(r); }
+        };
+        java.util.concurrent.ThreadPoolExecutor ex = new java.util.concurrent.ThreadPoolExecutor(6, 6, 30, java.util.concurrent.TimeUnit.SECONDS, q);
+        ex.allowCoreThreadTimeOut(true);
+        pool = ex;
         int kb = (int) (Runtime.getRuntime().maxMemory() / 1024 / (light ? 16 : 10));
         mem = new LruCache<String, Bitmap>(kb) {
             @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount() / 1024; }
@@ -81,7 +68,6 @@ final class Logos {
         try {
             byte[] data;
             if (f.exists()) data = read(new java.io.FileInputStream(f));
-            else if ((data = small(url, px)) != null && data.length > 0) { }
             else {
                 HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                 c.setConnectTimeout(6000); c.setReadTimeout(8000); c.setInstanceFollowRedirects(true);

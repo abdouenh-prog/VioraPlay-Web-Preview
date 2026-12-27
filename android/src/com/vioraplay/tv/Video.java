@@ -72,6 +72,19 @@ final class Video {
         v.setLayoutParams(new android.widget.FrameLayout.LayoutParams(w, h, android.view.Gravity.CENTER));
     }
 
+    /** VLC made ready a moment after the app opens, off the screen's thread, so the first channel starts at once. */
+    static void warm(final Context c) {
+        if ("robolectric".equals(android.os.Build.FINGERPRINT)) return; // tests on a computer: no native player there
+        final Context a = c.getApplicationContext();
+        Thread t = new Thread(new Runnable() { @Override public void run() {
+            try { Thread.sleep(1500); } catch (InterruptedException ignored) { }
+            lib(a);
+        } }, "vlc-warm");
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.setDaemon(true);
+        t.start();
+    }
+
     private static synchronized LibVLC lib(Context c) {
         if (vlc != null || broken) return vlc;
         try {

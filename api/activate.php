@@ -63,4 +63,4 @@ try {
 device_model_save($devId, $b);
 $device = q('SELECT * FROM devices WHERE device_id=?', [$devId])->fetch();
 [, , $device, $code] = access_state($device);
-json_out(account_payload($device, $code) + ['ikey' => thumb_key((string)$device['device_id']), 'config' => app_config($device, $code)]);
+json_out(account_payload($device, $code) + ['config' => app_config($device, $code)]);

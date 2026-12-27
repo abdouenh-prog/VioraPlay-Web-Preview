@@ -34,7 +34,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK=$(find android/build/outputs/apk -name '*.apk' | head -1)
-          [ -n "$APK" ] && cp "$APK" VioraPlay-unsigned.apk
+          # two files: the TV one (armeabi-v7a) and the phone one (arm64-v8a)
+          TV=$(find android/build/outputs/apk -name '*armeabi-v7a*.apk' | head -1)
+          PH=$(find android/build/outputs/apk -name '*arm64-v8a*.apk' | head -1)
+          [ -n "$TV" ] && cp "$TV" VioraPlay-TV-unsigned.apk
+          [ -n "$PH" ] && cp "$PH" VioraPlay-Phone-unsigned.apk
           gh release create "apk-${{ github.run_number }}" --draft --target "${{ github.sha }}" \
-            -t "APK build ${{ github.run_number }}" -n "${{ job.status }}" android/build.log $( [ -f VioraPlay-unsigned.apk ] && echo VioraPlay-unsigned.apk )
+            -t "APK build ${{ github.run_number }}" -n "${{ job.status }}" android/build.log $(ls VioraPlay-*-unsigned.apk 2>/dev/null)

@@ -69,7 +69,6 @@ final class Engine {
         Lang.init(c);
         Net.init(c);
         acct = obj("acct");
-        thumbs();
         cfg = obj("cfg");
         S = obj("settings");
         if (S == null) S = new JSONObject();
@@ -93,7 +92,6 @@ final class Engine {
         return l;
     }
     private void save(String k, Object v) {
-        if (k.equals("acct")) thumbs();
         SharedPreferences.Editor e = p.edit();
         if (v == null) e.remove(k);
         else if (v instanceof List) e.putString(k, new JSONArray((List<?>) v).toString());
@@ -1820,11 +1818,6 @@ final class Engine {
     private static final Pattern CALL = Pattern.compile("(native\\w+|openLink|Ads\\.close|Ads\\.nativeBannerFailed)\\((.*)\\)\\s*;?\\s*$", Pattern.DOTALL);
 
     /** The screens call "window.nativeX&&nativeX(a,b,c)": the name and its arguments (JSON values) are read here. */
-    /** small pictures from our server for an activated device (its daily key comes with the account check) */
-    private void thumbs() {
-        Logos.thumbs(acct == null || acct.optBoolean("demo") ? "" : acct.optString("ikey"), deviceId(), Net.api + "thumb.php");
-    }
-
     void call(final String code) {
         Matcher m = CALL.matcher(code);
         if (!m.find()) return;

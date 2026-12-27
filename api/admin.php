@@ -261,11 +261,12 @@ case 'settings':
   if ($role !== 'super') $c['trial']['api_key'] = mask($c['trial']['api_key']);
   if ($role === 'super' && $c['fcm_sa'] !== '') { $sa = json_decode($c['fcm_sa'], true); $c['fcm_sa'] = '•••• ' . ($sa['client_email'] ?? 'saved'); }
   $apk = is_file(apk_path()) ? ['size' => filesize(apk_path()), 'at' => (int)setting('apk_at', '0'), 'dl' => (int)setting('apk_dl', '0')] : null;
+  $apkPh = is_file(apk_path('phone')) && apk_ver('phone') !== '' ? ['ver' => apk_ver('phone'), 'size' => filesize(apk_path('phone')), 'at' => (int)setting('apk_at_phone', '0'), 'dl' => (int)setting('apk_dl_phone', '0')] : null;
   // which app version each device runs (the Android app reports "app 1.4")
   $vers = [];
   foreach (q("SELECT platform, COUNT(*) AS n FROM devices WHERE platform LIKE 'app %' AND last_seen>? GROUP BY platform", [time() - 30 * 86400])->fetchAll() as $r) $vers[substr($r['platform'], 4)] = (int)$r['n'];
   uksort($vers, function ($a, $b) { return version_compare($b, $a); });
-  json_out(['ok' => true, 'settings' => $c, 'onesignal' => fcm_ready(), 'fcm' => fcm_ready(), 'apk' => $apk, 'app_versions' => $vers,
+  json_out(['ok' => true, 'settings' => $c, 'onesignal' => fcm_ready(), 'fcm' => fcm_ready(), 'apk' => $apk, 'apk_phone' => $apkPh, 'app_versions' => $vers,
     'backups' => $role === 'super' ? backup_list() : [], 'backup_at' => (int)setting('backup_at', '0')]);
 
 case 'settings_save':
@@ -593,13 +594,19 @@ case 'apk_upload':
   $head = (string)file_get_contents($tmp, false, null, 0, 4);
   $tail = (string)file_get_contents($tmp, false, null, max(0, $n - 300000));
   if ($n < 10000 || $head !== "PK\x03\x04" || strpos($tail, 'AndroidManifest.xml') === false) { @unlink($tmp); fail('bad_apk'); }
-  rename($tmp, apk_path());
-  setting_set('apk_ver', $ver); setting_set('apk_at', (string)time()); setting_set('apk_dl', '0');
-  $log('apk_upload', $ver);
-  json_out(['ok' => true, 'size' => $n]);
+  // which of the two it is, read from the file itself: only 64-bit video parts → the phone file; else the TV file
+  $cd = (string)file_get_contents($tmp, false, null, max(0, $n - 2097152));
+  $kind = strpos($cd, 'lib/arm64-v8a/') !== false && strpos($cd, 'lib/armeabi-v7a/') === false ? 'phone' : 'tv';
+  rename($tmp, apk_path($kind));
+  if ($kind === 'phone') { setting_set('apk_ver_phone', $ver); setting_set('apk_at_phone', (string)time()); setting_set('apk_dl_phone', '0'); }
+  else { setting_set('apk_ver', $ver); setting_set('apk_at', (string)time()); setting_set('apk_dl', '0'); }
+  $log('apk_upload', $ver . ' ' . $kind);
+  json_out(['ok' => true, 'size' => $n, 'kind' => $kind]);
 
 case 'apk_delete':
-  need('settings'); @unlink(apk_path()); setting_set('apk_ver', ''); $log('apk_delete'); json_out(['ok' => true]);
+  need('settings');
+  $kind = ($b['kind'] ?? '') === 'phone' ? 'phone' : 'tv';
+  @unlink(apk_path($kind)); setting_set($kind === 'phone' ? 'apk_ver_phone' : 'apk_ver', ''); $log('apk_delete', $kind); json_out(['ok' => true]);
 
 case 'backup_now':
   need('security'); $f = backup_now('manual'); if (!$f) fail('backup_failed', 500);

@@ -120,6 +120,7 @@ public class MainActivity extends Activity implements Engine.Ui {
         Diag.install(this);
         engine = new Engine(this);
         engine.start();
+        Video.warm(this);
         String link = getIntent().getStringExtra("link");
         if (link != null && !link.isEmpty()) engine.openLink(link);
         setupPush();
