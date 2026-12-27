@@ -111,6 +111,7 @@ public class MainActivity extends Activity {
     private boolean sentMeta, nativeFull, miniOn, inPip;
     private ViewGroup.LayoutParams boxBeforePip;
     private AdsBridge ads;
+    private LiveScreen live; // the Android live TV screen, while it is open
     private static final String PIP_ACTION = "com.vioraplay.tv.PIP_PLAY_PAUSE";
     private final BroadcastReceiver pipReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -170,7 +171,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/3.0");
+        s.setUserAgentString(s.getUserAgentString() + " VioraPlayApp/3.1");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "VioraNative");
@@ -368,12 +369,13 @@ public class MainActivity extends Activity {
             @Override public void onPlaybackStateChanged(int state) {
                 if (state == Player.STATE_BUFFERING) send("waiting");
                 else if (state == Player.STATE_READY) {
+                    if (live != null) live.onReady();
                     if (!sentMeta) { sentMeta = true; send("loadedmetadata"); send("canplay"); }
                     if (player.getPlayWhenReady()) send("playing");
                 } else if (state == Player.STATE_ENDED) send("ended");
             }
             @Override public void onPlayWhenReadyChanged(boolean play, int reason) { send(play ? "play" : "pause"); updatePip(); }
-            @Override public void onPlayerError(PlaybackException e) { send("error"); }
+            @Override public void onPlayerError(PlaybackException e) { if (live != null) live.failed(); else send("error"); }
             @Override public void onTracksChanged(Tracks tracks) { sendTracks(tracks); }
             @Override public void onCues(CueGroup cg) {
                 StringBuilder sb = new StringBuilder();
@@ -539,7 +541,7 @@ public class MainActivity extends Activity {
 
     /** Tells the page what the player is doing, in the shape of a <video> element's events. */
     private void send(String type) {
-        if (player == null || web == null) return;
+        if (player == null || web == null || live != null) return; // the Android live screen handles its own video
         long d = player.getDuration();
         boolean live = player.isCurrentMediaItemLive() || d == C.TIME_UNSET;
         int st = player.getPlaybackState();
@@ -687,6 +689,29 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void openLiveScreen(String cfg) {
+        if (live != null) return;
+        stopVideo();
+        live = new LiveScreen(this, new LiveScreen.Host() {
+            @Override public void play(String url) { playUrl(url, 0); }
+            @Override public void stop() { playSeq++; if (player != null) { player.stop(); player.clearMediaItems(); } }
+            @Override public void js(String code) { MainActivity.this.js(code); }
+            @Override public void fitVideo() { fitSurface(); }
+            @Override public void closed() {
+                if (live == null) return;
+                root.removeView(live);
+                live = null;
+                ViewGroup p = (ViewGroup) videoBox.getParent();
+                if (p != null) p.removeView(videoBox);
+                videoBox.setVisibility(View.GONE);
+                root.addView(videoBox, 0, new FrameLayout.LayoutParams(0, 0));
+                web.requestFocus();
+                MainActivity.this.js("window.nativeLive&&nativeLive('close','',0)");
+            }
+        }, videoBox, cfg);
+        root.addView(live, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
     /** Called from the page's JavaScript (on a background thread: everything is passed to the UI thread). */
     public class Bridge {
         @JavascriptInterface public void play(final String url, final double start) { ui.post(new Runnable() { @Override public void run() { playUrl(url, start); } }); }
@@ -702,7 +727,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void track(final int g, final int i) { ui.post(new Runnable() { @Override public void run() { selectTrack(g, i); } }); }
         @JavascriptInterface public void subsOff() { ui.post(new Runnable() { @Override public void run() { subtitlesOff(); } }); }
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
-        @JavascriptInterface public String version() { return "3.0"; }
+        @JavascriptInterface public String version() { return "3.1"; }
         @JavascriptInterface public boolean tv() { return isTv(); }
         /* "Leave the app?" answered yes on the home screen */
         @JavascriptInterface public void exit() { ui.post(new Runnable() { @Override public void run() { if (!enterPip()) finish(); } }); }
@@ -711,6 +736,10 @@ public class MainActivity extends Activity {
         /* a TV that cuts the picture's edges: the page and the video move in by this much (thousandths of the screen) */
         @JavascriptInterface public void margin(final int pm) { ui.post(new Runnable() { @Override public void run() { setMargin(pm); } }); }
         @JavascriptInterface public boolean nf() { return true; }
+        /* the Android live TV screen: the page sends the channels once (kept in a file), then opens it */
+        @JavascriptInterface public String liveVer() { return LiveScreen.ver(MainActivity.this); }
+        @JavascriptInterface public void liveData(String ver, String data) { LiveScreen.save(MainActivity.this, ver, data); }
+        @JavascriptInterface public void openLive(final String cfg) { ui.post(new Runnable() { @Override public void run() { openLiveScreen(cfg); } }); }
     }
 
     /* ---------------- window ---------------- */
@@ -892,6 +921,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (fullView != null) { leaveFull(); return; }
+        if (live != null) { live.close(); return; }
         // Let the page close a pop-up, leave full screen or go back a screen first; leave the app only from home.
         web.evaluateJavascript("(window.appBack&&appBack())?1:0", new ValueCallback<String>() {
             @Override
@@ -931,7 +961,11 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onResume() { super.onResume(); web.onResume(); }
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+        if (live != null && player != null && player.getMediaItemCount() > 0) player.setPlayWhenReady(true); // back in the live screen: the channel goes on
+    }
 
     @Override
     protected void onDestroy() {
