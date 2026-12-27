@@ -704,6 +704,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String pushToken() { return getSharedPreferences("push", MODE_PRIVATE).getString("token", ""); }
         @JavascriptInterface public String version() { return "3.0"; }
         @JavascriptInterface public boolean tv() { return isTv(); }
+        /* "Leave the app?" answered yes on the home screen */
+        @JavascriptInterface public void exit() { ui.post(new Runnable() { @Override public void run() { if (!enterPip()) finish(); } }); }
         /* the video box as parts of the page's size: right whatever scale the page is drawn at (a TV draws it 1920 wide) */
         @JavascriptInterface public void rectF(final float x, final float y, final float w, final float h) { ui.post(new Runnable() { @Override public void run() { placeF(x, y, w, h); } }); }
         /* a TV that cuts the picture's edges: the page and the video move in by this much (thousandths of the screen) */
