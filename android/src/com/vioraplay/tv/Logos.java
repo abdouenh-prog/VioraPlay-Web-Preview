@@ -75,7 +75,7 @@ final class Logos {
             if (b == null) return null;
             if (!f.exists()) { // keep the small copy, not the original file
                 FileOutputStream out = new FileOutputStream(f);
-                b.compress(Bitmap.CompressFormat.PNG, 100, out);
+                b.compress(b.hasAlpha() ? Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG, b.hasAlpha() ? 100 : 88, out); // posters: smaller as JPEG
                 out.close();
             }
             return b;

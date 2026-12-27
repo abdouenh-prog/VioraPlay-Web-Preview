@@ -698,9 +698,7 @@ final class LiveScreen extends FrameLayout {
             cnt.setPadding(px(8), 0, 0, 0);
             row.addView(cnt, new LinearLayout.LayoutParams(-2, -2));
             row.setLayoutParams(new RecyclerView.LayoutParams(-1, px(38)));
-            row.setOnFocusChangeListener(new OnFocusChangeListener() { @Override public void onFocusChange(View v, boolean has) {
-                if (has) catFocused(catList.getChildAdapterPosition(v));
-            } });
+            // the channels change only when OK is pressed on a category (moving through the list does not)
             row.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) {
                 int pos = catList.getChildAdapterPosition(v);
                 search.setText(""); showCat(pos); focusChannel(0);
