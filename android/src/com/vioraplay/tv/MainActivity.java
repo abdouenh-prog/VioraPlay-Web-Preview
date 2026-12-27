@@ -111,7 +111,7 @@ public class MainActivity extends Activity {
     private boolean sentMeta, nativeFull, miniOn, inPip;
     private ViewGroup.LayoutParams boxBeforePip;
     private AdsBridge ads;
-    private LiveScreen live; // the Android live TV screen, while it is open
+    private LiveBase live; // the Android live TV screen (TV or phone), while it is open
     private VodScreen vodS; // the Android films / series screen, while it is open
     private FrameLayout homeS; // the Android home: the TV one or the phone one (the page still keeps the lists)
     private LoadScreen load; // "preparing your TV", while the page loads the list
@@ -683,6 +683,7 @@ public class MainActivity extends Activity {
             if (boxBeforePip != null) videoBox.setLayoutParams(boxBeforePip);
             web.setVisibility(View.VISIBLE);
             if (!miniOn) { web.bringToFront(); if (ads != null) ads.front(); }
+            if (live != null) { live.bringToFront(); if (live instanceof PhoneLive) ((PhoneLive) live).afterPip(); }
             js("window.placeVideo&&placeVideo()");
         }
         videoBox.post(new Runnable() { @Override public void run() { fitSurface(); } });
@@ -708,6 +709,7 @@ public class MainActivity extends Activity {
     private void openLiveScreen(String cfg) {
         if (live != null) return;
         stopVideo();
+        if (!isTv()) { openPhoneLive(cfg); return; }
         live = new LiveScreen(this, new LiveScreen.Host() {
             @Override public void play(String url) { playUrl(url, 0); }
             @Override public void stop() { playSeq++; if (player != null) { player.stop(); player.clearMediaItems(); } }
@@ -726,6 +728,37 @@ public class MainActivity extends Activity {
             }
         }, videoBox, cfg);
         root.addView(live, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    /** The phone's live TV screen: the same list and player, a layout for the hand (and full screen sideways). */
+    private void openPhoneLive(String cfg) {
+        live = new PhoneLive(this, new PhoneLive.Host() {
+            @Override public void play(String url) { playUrl(url, 0); }
+            @Override public void stop() { playSeq++; if (player != null) { player.stop(); player.clearMediaItems(); } }
+            @Override public void js(String code) { MainActivity.this.js(code); }
+            @Override public void fitVideo() { fitSurface(); }
+            @Override public void orient(int how) {
+                setRequestedOrientation(how == 1 ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        : how == 2 ? ActivityInfo.SCREEN_ORIENTATION_USER : normalOrientation());
+            }
+            @Override public void pauseToggle() { if (player != null) player.setPlayWhenReady(!player.getPlayWhenReady()); }
+            @Override public boolean paused() { return player != null && !player.getPlayWhenReady(); }
+            @Override public boolean pip() { return enterPip(); }
+            @Override public void closed() {
+                if (live == null) return;
+                root.removeView(live);
+                live = null;
+                ViewGroup p = (ViewGroup) videoBox.getParent();
+                if (p != null) p.removeView(videoBox);
+                videoBox.setVisibility(View.GONE);
+                root.addView(videoBox, 0, new FrameLayout.LayoutParams(0, 0));
+                setRequestedOrientation(normalOrientation());
+                focusBack();
+                MainActivity.this.js("window.nativeLive&&nativeLive('close','',0)");
+            }
+        }, videoBox, cfg);
+        root.addView(live, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        live.requestFocus();
     }
 
     /** After an Android screen closes: the home if it shows, else the page. */
@@ -1116,7 +1149,7 @@ public class MainActivity extends Activity {
         if (fullView != null) { leaveFull(); return; }
         if (load != null) return; // the list is being prepared
         if (sheet != null && sheet.shown()) { sheet.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK)); return; }
-        if (live != null) { live.close(); return; }
+        if (live != null) { if (live instanceof PhoneLive) ((PhoneLive) live).back(); else live.close(); return; }
         if (vodS != null) { vodS.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK)); return; }
         if (srchS != null && srchS.getVisibility() == View.VISIBLE) { srchS.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK)); return; }
         if (setS != null && setS.getVisibility() == View.VISIBLE) { setS.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK)); return; }

@@ -50,7 +50,7 @@ import java.util.Map;
  * OK plays a channel in the picture, OK again shows it full screen; up/down there change the channel;
  * the number keys jump to a channel; a long OK adds it to the favourites.
  */
-final class LiveScreen extends FrameLayout {
+final class LiveScreen extends LiveBase {
 
     interface Host {
         void play(String url);
@@ -89,7 +89,7 @@ final class LiveScreen extends FrameLayout {
 
     static String ver(Context c) { return c.getSharedPreferences("live", Context.MODE_PRIVATE).getString("ver", ""); }
 
-    private static Data load(Context c) {
+    static Data load(Context c) {
         synchronized (lock) { if (data != null) return data; }
         try {
             File f = file(c);
@@ -105,7 +105,7 @@ final class LiveScreen extends FrameLayout {
         } catch (Throwable e) { return null; }
     }
 
-    private static Data parse(String text) {
+    static Data parse(String text) {
         Data d = new Data();
         String[] lines = TextUtils.isEmpty(text) ? new String[0] : text.split("\n");
         int n = lines.length;
@@ -440,8 +440,8 @@ final class LiveScreen extends FrameLayout {
     private final Runnable slow = new Runnable() { @Override public void run() { failed(); } };
 
     /** Called by the activity when the player shows a picture, waits, or fails. */
-    void onReady() { ui.removeCallbacks(slow); msg.setVisibility(GONE); }
-    void failed() {
+    @Override void onReady() { ui.removeCallbacks(slow); msg.setVisibility(GONE); }
+    @Override void failed() {
         ui.removeCallbacks(slow);
         if (tryUrls != null && tryAt + 1 < tryUrls.length) { tryAt++; startTry(); return; }
         host.stop();
@@ -452,7 +452,7 @@ final class LiveScreen extends FrameLayout {
     }
 
     /** The same channel in the other format (Xtream .ts / .m3u8), tried when the first does not start. */
-    private static String[] tries(String url) {
+    static String[] tries(String url) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?i)^(https?://[^?#]+?/\\d+)\\.ts(\\?[^#]*)?$").matcher(url);
         if (m.find()) return new String[]{url, m.group(1) + ".m3u8" + (m.group(2) == null ? "" : m.group(2))};
         m = java.util.regex.Pattern.compile("(?i)^(https?://[^?#]+?/\\d+)\\.m3u8(\\?[^#]*)?$").matcher(url);
@@ -665,7 +665,7 @@ final class LiveScreen extends FrameLayout {
         if (im != null) im.hideSoftInputFromWindow(search.getWindowToken(), 0);
     }
 
-    void close() {
+    @Override void close() {
         ui.removeCallbacksAndMessages(null);
         host.stop();
         removeView(videoBox);
