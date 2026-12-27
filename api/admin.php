@@ -40,7 +40,8 @@ function sign_in(array $r): void {
   q('UPDATE admins SET last_login=? WHERE id=?', [time(), $r['id']]);
 }
 function me_payload(array $r): array {
-  return ['ok' => true, 'admin' => $r['username'], 'role' => $r['role'], 'email' => $r['email'], 'csrf' => $_SESSION['csrf'], 'app_name' => cfg()['app_name'], 'trial_days' => cfg_int('trial_days')];
+  return ['ok' => true, 'admin' => $r['username'], 'role' => $r['role'], 'email' => $r['email'], 'csrf' => $_SESSION['csrf'], 'app_name' => cfg()['app_name'], 'trial_days' => cfg_int('trial_days'),
+    'season' => ['theme' => (string)cfg()['season_theme'], 'from' => (string)cfg()['season_from'], 'to' => (string)cfg()['season_to']]];
 }
 
 switch ($a) {
@@ -384,7 +385,7 @@ case 'settings_save':
       if (in_array($k, ['trial_days', 'act_limit', 'online_window'], true)) $v = (string)max(1, min(100000, (int)$v));
       if (in_array($k, ['cust_devices', 'cust_per_day', 'cust_per_browser'], true)) $v = (string)max(1, min(20, (int)$v));
       if ($k === 'privacy_mode') $v = $v === 'url' ? 'url' : 'text';
-      if ($k === 'season_theme' && !in_array($v, ['none', 'ramadan', 'newyear'], true)) $v = 'none';
+      if ($k === 'season_theme' && !in_array($v, ['none', 'ramadan', 'newyear', 'halloween'], true)) $v = 'none';
       if (in_array($k, ['season_from', 'season_to'], true) && $v !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) fail('bad_date');
       setting_set($k, $v);
     }
