@@ -3018,7 +3018,7 @@ const Ads={
   return `<iframe class="${cls}" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms" referrerpolicy="no-referrer-when-downgrade" scrolling="no" srcdoc="${esc(doc)}"></iframe>`},
  showWeb(){
   const a=this.cfg(),w=this.web();let left=Math.max(3,a.duration||15),skip=Math.min(left,Math.max(0,a.skip_after||0));
-  const el=$('adFull');el.classList.remove('hidden');
+  const el=$('adFull');el.classList.remove('hidden');try{window.VioraNative&&VioraNative.adFront&&VioraNative.adFront(true)}catch{}
   el.innerHTML=`<div class="adtop"><span id="adLeft"></span><button id="adSkip" onclick="Ads.close()"></button></div>
    <div class="adbox">${w.full_code?this.frame(w.full_code,'adfr full'):''}<div class="row"><span class="adtag">${t('ad')}</span><b></b>${w.link?`<button class="btn gold" style="min-height:40px" onclick="openLink('${esc(w.link).replace(/'/g,'%27')}')">${ic('ext')}${t('open')}</button>`:''}</div></div>`;
   const draw=()=>{$('adLeft').textContent=`${t('ad')} · ${left}`;const b=$('adSkip');b.disabled=skip>0;b.textContent=skip>0?t('skipIn',{n:skip}):t('skip');b.style.opacity=skip>0?.6:1};
@@ -3053,7 +3053,7 @@ const Ads={
  showHouse(){
   const a=this.cfg(),h=this.house(),x=h[Math.floor(Math.random()*h.length)];
   let left=Math.max(3,a.duration||15),skip=Math.min(left,Math.max(0,a.skip_after||0));
-  const el=$('adFull');el.classList.remove('hidden');
+  const el=$('adFull');el.classList.remove('hidden');try{window.VioraNative&&VioraNative.adFront&&VioraNative.adFront(true)}catch{}
   el.innerHTML=`<div class="adtop"><span id="adLeft"></span><button id="adSkip" onclick="Ads.close()"></button></div>
    <div class="adbox"><img class="img" src="${esc(x.img)}" data-o="${esc(x.img0&&x.img0!==x.img?x.img0:'')}" alt="" onerror="if(this.dataset.o){this.src=this.dataset.o;this.dataset.o=''}else{${x.title?'this.remove()':'Ads.close()'}}" ${x.link?`onclick="openLink('${esc(x.link).replace(/'/g,'%27')}')" style="cursor:pointer"`:''}>
    <div class="row"><span class="adtag">${t('ad')}</span><b>${esc(x.title||'')}</b>${x.link?`<button class="btn gold" style="min-height:40px" onclick="openLink('${esc(x.link).replace(/'/g,'%27')}')">${ic('ext')}${t('open')}</button>`:''}</div></div>`;
@@ -3061,10 +3061,13 @@ const Ads={
   draw();clearInterval(this.tick);
   this.tick=setInterval(()=>{left--;skip=Math.max(0,skip-1);if(left<=0)return this.close();draw()},1000);
  },
- close(){clearInterval(this.tick);$('adFull').classList.add('hidden');$('adFull').innerHTML='';const cb=this.closeCb;this.closeCb=null;if(cb)cb()},
+ close(){clearInterval(this.tick);if(!$('adFull').classList.contains('hidden'))try{window.VioraNative&&VioraNative.adFront&&VioraNative.adFront(false)}catch{}$('adFull').classList.add('hidden');$('adFull').innerHTML='';const cb=this.closeCb;this.closeCb=null;if(cb)cb()},
+ /* your own ads as the strip on the Android screens (the page's strip is hidden under them) */
+ natHouse(list){if(this.native()&&VioraAds.houseBanner)try{VioraAds.houseBanner(JSON.stringify((list||[]).map(x=>({img:x.img||'',title:x.title||'',link:x.link||''}))))}catch{}},
  banner(){
   const a=this.cfg(),el=$('adBan');
   const off=()=>{el.classList.add('off');$('app').classList.remove('hasban')};
+  this.natHouse([]);
   clearInterval(this.banT);
   if(!a||!a.banner||!this.inHours()){off();if(this.native()&&VioraAds.hideBanner)try{VioraAds.hideBanner()}catch{}return}
   if(this.native()&&VioraAds.hideBanner&&!a.networks.some(n=>n.net!=='house'&&n.net!=='web'&&n.banner&&!this.banFail[n.net]))try{VioraAds.hideBanner()}catch{}
@@ -3074,7 +3077,7 @@ const Ads={
    if(n.net==='house'&&this.house().length){
     el.classList.remove('web');const h=this.house();let i=Math.floor(Math.random()*h.length);
     const draw=()=>{const x=h[i++%h.length];el.innerHTML=`<img src="${esc(x.img)}" alt="" onerror="this.style.visibility='hidden'"><b>${esc(x.title||'')}</b><span class="adtag">${t('ad')}</span>`;el.onclick=()=>x.link&&openLink(x.link)};
-    draw();el.classList.remove('off');$('app').classList.add('hasban');if(h.length>1)this.banT=setInterval(draw,30000);return;
+    draw();el.classList.remove('off');$('app').classList.add('hasban');if(h.length>1)this.banT=setInterval(draw,30000);this.natHouse(h);return;
    }
   }
   off();
@@ -3088,9 +3091,16 @@ const Ads={
   const wait=Math.max(0,this.t0+(a.first_delay||0)*1000-Date.now())+400;
   this.openT=setTimeout(()=>{if(curScreen!=='player'&&!$('app').classList.contains('hidden')&&this.canShow())this.full()},wait);
  },
- stop(){clearTimeout(this.openT);clearInterval(this.banT);$('adBan').classList.add('off');$('app').classList.remove('hasban');if(this.native()&&VioraAds.hideBanner)try{VioraAds.hideBanner()}catch{}}
+ stop(){clearTimeout(this.openT);clearInterval(this.banT);this.natHouse([]);$('adBan').classList.add('off');$('app').classList.remove('hasban');if(this.native()&&VioraAds.hideBanner)try{VioraAds.hideBanner()}catch{}}
 };
 window.onVioraAdClosed=()=>Ads.close();
+/* the Android screens ask before a channel, film or episode starts: a full-screen ad first, or go */
+window.nativeAdGate=(place,seq)=>{
+ const VN=window.VioraNative,go=()=>{try{VN.adGo(seq)}catch{}};
+ if(!Ads.wants(place))return go();
+ try{VN.adWait(seq)}catch{}
+ Ads.full(go);
+};
 
 /* ================= TMDB details (poster, rating, overview) ================= */
 /* Movie & series details: TMDB first (story in the app's language, cast with photos, director, trailer);

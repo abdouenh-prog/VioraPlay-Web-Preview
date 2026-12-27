@@ -8,7 +8,16 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import org.json.JSONArray;
 
 import org.json.JSONObject;
 
@@ -42,6 +51,7 @@ public class AdsBridge {
     public interface Host {
         void runJs(String code);
         void beforeFullAd(); // pause the video, so leaving for the ad does not open the small window
+        void barChanged();   // the strip appeared or went: the Android screens make room for it
     }
 
     private final Activity act;
@@ -58,6 +68,11 @@ public class AdsBridge {
     private View banner;
     private String bannerKey = "";
     private boolean barWanted = true, inPip;
+    private boolean overNative, natHide, bannerReady; // over the Android screens: a black strip at the very bottom
+    private LinearLayout houseV;                      // your own ad as a banner, for the Android screens
+    private JSONArray houseList = new JSONArray();
+    private int houseI;
+    private final Runnable houseNext = new Runnable() { @Override public void run() { drawHouse(); if (houseList.length() > 1) ui.postDelayed(this, 30000); } };
 
     public AdsBridge(Activity act, FrameLayout root, Host host) { this.act = act; this.root = root; this.host = host; }
 
@@ -177,16 +192,114 @@ public class AdsBridge {
     private void ensureBar() {
         if (bar != null) return;
         bar = new FrameLayout(act);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        lp.bottomMargin = dp(84); // just above the page's bottom menu
-        root.addView(bar, lp);
+        bar.setVisibility(View.GONE);
+        root.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        placeBar();
+    }
+
+    /** Over the page: just above its bottom menu. Over the Android screens: a full-width strip at the bottom, drawn above them. */
+    private void placeBar() {
+        if (bar == null) return;
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) bar.getLayoutParams();
+        lp.width = overNative ? ViewGroup.LayoutParams.MATCH_PARENT : ViewGroup.LayoutParams.WRAP_CONTENT;
+        lp.bottomMargin = overNative ? 0 : dp(84);
+        bar.setLayoutParams(lp);
+        bar.setBackgroundColor(overNative ? Color.BLACK : Color.TRANSPARENT);
+        bar.setPadding(0, overNative ? dp(3) : 0, 0, overNative ? dp(3) : 0);
+        bar.setTranslationZ(overNative ? dp(30) : 0);
     }
 
     private void applyBar() {
         if (bar == null) return;
-        boolean on = banner != null && barWanted && !inPip;
+        boolean house = overNative && banner == null && houseV != null;
+        if (houseV != null) houseV.setVisibility(house ? View.VISIBLE : View.GONE);
+        boolean has = (banner != null && bannerReady) || house || (!overNative && banner != null);
+        boolean on = has && !inPip && (overNative ? !natHide : barWanted);
+        boolean was = bar.getVisibility() == View.VISIBLE;
         bar.setVisibility(on ? View.VISIBLE : View.GONE);
         if (on) bar.bringToFront();
+        if (was != on) host.barChanged();
+    }
+
+    /** Called by the activity: whether an Android screen is in front, and whether it wants no strip (a video plays big). */
+    void setNative(boolean over, boolean hide) {
+        if (over == overNative && hide == natHide) return;
+        boolean moved = over != overNative;
+        overNative = over; natHide = hide;
+        if (moved) placeBar();
+        applyBar();
+    }
+
+    /** The strip's height when it shows over the Android screens, else 0. */
+    int nativeBarHeight() {
+        if (bar == null || !overNative || bar.getVisibility() != View.VISIBLE) return 0;
+        return bar.getHeight() > 0 ? bar.getHeight() : dp(56);
+    }
+
+    /* ---------------- your own ads as a banner on the Android screens ---------------- */
+
+    @JavascriptInterface public void houseBanner(final String json) {
+        ui.post(new Runnable() { @Override public void run() {
+            JSONArray a;
+            try { a = new JSONArray(json == null ? "[]" : json); } catch (Exception e) { a = new JSONArray(); }
+            houseList = a;
+            ui.removeCallbacks(houseNext);
+            if (a.length() == 0) {
+                if (houseV != null && bar != null) bar.removeView(houseV);
+                houseV = null;
+                applyBar();
+                return;
+            }
+            ensureBar();
+            if (houseV == null) {
+                houseV = new LinearLayout(act);
+                houseV.setOrientation(LinearLayout.HORIZONTAL);
+                houseV.setGravity(Gravity.CENTER_VERTICAL);
+                GradientDrawable g = new GradientDrawable(); g.setColor(0xFF1C1C24); g.setCornerRadius(dp(10));
+                houseV.setBackground(g);
+                houseV.setClipToOutline(true);
+                houseV.setPadding(0, 0, dp(10), 0);
+                bar.addView(houseV, new FrameLayout.LayoutParams(dp(340), dp(54), Gravity.CENTER_HORIZONTAL));
+            }
+            houseI = (int) (Math.random() * a.length());
+            houseNext.run();
+            applyBar();
+        } });
+    }
+
+    private void drawHouse() {
+        if (houseV == null || houseList.length() == 0) return;
+        final JSONObject x = houseList.optJSONObject(houseI++ % houseList.length());
+        if (x == null) return;
+        houseV.removeAllViews();
+        Logos.init(act);
+        ImageView iv = new ImageView(act);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        houseV.addView(iv, new LinearLayout.LayoutParams(dp(96), ViewGroup.LayoutParams.MATCH_PARENT));
+        Logos.show(iv, x.optString("img"), dp(96));
+        TextView tt = new TextView(act);
+        tt.setText(x.optString("title"));
+        tt.setTextColor(Color.WHITE);
+        tt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        tt.setTypeface(Typeface.DEFAULT_BOLD);
+        tt.setSingleLine(true);
+        tt.setEllipsize(TextUtils.TruncateAt.END);
+        tt.setPadding(dp(12), 0, dp(8), 0);
+        houseV.addView(tt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView tag = new TextView(act);
+        tag.setText("Ad");
+        tag.setTextColor(0xFF1A1200);
+        tag.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        tag.setTypeface(Typeface.DEFAULT_BOLD);
+        tag.setPadding(dp(7), dp(2), dp(7), dp(2));
+        GradientDrawable tg = new GradientDrawable(); tg.setColor(0xFFF2C14E); tg.setCornerRadius(dp(6));
+        tag.setBackground(tg);
+        houseV.addView(tag);
+        final String link = x.optString("link");
+        houseV.setOnClickListener(link.isEmpty() ? null : new View.OnClickListener() { @Override public void onClick(View v) {
+            host.runJs("window.openLink&&openLink(" + JSONObject.quote(link) + ")");
+        } });
+        houseV.setClickable(!link.isEmpty());
     }
 
     private void dropBanner() {
@@ -199,6 +312,7 @@ public class AdsBridge {
             banner = null;
         }
         bannerKey = "";
+        bannerReady = false;
         host.runJs("document.documentElement.classList.remove('natban')");
     }
 
@@ -211,6 +325,7 @@ public class AdsBridge {
 
     private void bannerShown() {
         ui.post(new Runnable() { @Override public void run() {
+            bannerReady = true;
             applyBar();
             host.runJs("document.documentElement.classList.add('natban')");
         } });
@@ -225,7 +340,7 @@ public class AdsBridge {
         final String key = net + "|" + unit;
         ui.post(new Runnable() { @Override public void run() {
             if (key.equals(bannerKey) && banner != null) { applyBar(); return; }
-            dropBanner(); ensureBar(); bannerKey = key;
+            dropBanner(); ensureBar(); bannerKey = key; bannerReady = false;
             try {
                 if (net.equals("admob")) {
                     startAdmob();
@@ -237,7 +352,7 @@ public class AdsBridge {
                         @Override public void onAdFailedToLoad(LoadAdError e) { bannerFailed(net); }
                     });
                     banner = v;
-                    bar.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                    bar.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
                     applyBar();
                     v.loadAd(new AdRequest.Builder().build());
                 } else {
@@ -248,7 +363,7 @@ public class AdsBridge {
                         @Override public void onBannerFailedToLoad(BannerView b, BannerErrorInfo e) { bannerFailed(net); }
                     });
                     banner = v;
-                    bar.addView(v, new FrameLayout.LayoutParams(dp(320), dp(50)));
+                    bar.addView(v, new FrameLayout.LayoutParams(dp(320), dp(50), Gravity.CENTER_HORIZONTAL));
                     applyBar();
                     v.load();
                 }
@@ -272,5 +387,5 @@ public class AdsBridge {
     /** Keeps the banner above the page when the page is brought to the front. */
     void front() { applyBar(); }
 
-    void destroy() { dropBanner(); }
+    void destroy() { ui.removeCallbacks(houseNext); dropBanner(); }
 }

@@ -188,7 +188,9 @@ public class MainActivity extends Activity {
                 if (player != null && player.getPlayWhenReady()) player.setPlayWhenReady(false);
                 updatePip();
             }
+            @Override public void barChanged() { adLayout(); }
         });
+        root.getViewTreeObserver().addOnGlobalLayoutListener(this::adLayout);
         web.addJavascriptInterface(ads, "VioraAds");
 
         // Files (the app update) are downloaded by the phone's browser, which then offers to install them.
@@ -721,13 +723,59 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* ---------- ads on the Android screens ---------- */
+    private Runnable gateGo;          // the play that waits for the page's answer (an ad first, or not)
+    private int gateSeq;
+    private long gateAt;
+    private boolean gateWaiting, natFull;
+
+    /** Before a channel, film or episode starts on an Android screen, the page may show a full-screen ad
+     *  (it decides: the panel's moments, how often, ad-free codes). Quick retries and zapping within 15 s go straight on. */
+    private void gated(String place, Runnable go) {
+        if (gateGo != null) { gateGo = go; return; } // still waiting: play the newest choice afterwards
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - gateAt < 15000) { go.run(); return; }
+        gateAt = now;
+        final int seq = ++gateSeq;
+        gateGo = go; gateWaiting = false;
+        js("window.nativeAdGate?nativeAdGate('" + place + "'," + seq + "):VioraNative.adGo(" + seq + ")");
+        ui.postDelayed(new Runnable() { @Override public void run() { if (seq == gateSeq && !gateWaiting) adGo(seq); } }, 3000);
+    }
+
+    private void adGo(int seq) {
+        if (seq != gateSeq || gateGo == null) return;
+        Runnable r = gateGo; gateGo = null; gateWaiting = false;
+        gateAt = android.os.SystemClock.elapsedRealtime();
+        if (live != null || vodS != null) r.run();
+    }
+
+    private static boolean shown(View v) { return v != null && v.getVisibility() == View.VISIBLE; }
+
+    /** The ad strip over the Android screens: on the home and the lists, not over a video playing big, settings or search.
+     *  On a TV only the home has room for it. The screen below gets room so the strip covers nothing. */
+    private void adLayout() {
+        if (ads == null) return;
+        View top = vodS != null ? vodS : live != null ? live : shown(homeS) ? homeS : null;
+        boolean cover = load != null || shown(loginS) || shown(setS) || shown(srchS);
+        boolean over = top != null || cover;
+        boolean hide = cover || top == null || natFull || miniOn || inPip || (isTv() && top != homeS);
+        ads.setNative(over, hide);
+        int m = ads.nativeBarHeight();
+        for (View v : new View[]{homeS, live, vodS}) {
+            if (v == null || !(v.getLayoutParams() instanceof FrameLayout.LayoutParams)) continue;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
+            int want = v == top ? m : 0;
+            if (lp.bottomMargin != want) { lp.bottomMargin = want; v.setLayoutParams(lp); }
+        }
+    }
+
     private void openLiveScreen(String cfg) {
         if (live != null) return;
         stopVideo();
         if (!isTv()) { openPhoneLive(cfg); return; }
         live = new LiveScreen(this, new LiveScreen.Host() {
-            @Override public void play(String url) { playUrl(url, 0); }
-            @Override public void stop() { playSeq++; if (player != null) { player.stop(); player.clearMediaItems(); } }
+            @Override public void play(final String url) { gated("channel", new Runnable() { @Override public void run() { playUrl(url, 0); } }); }
+            @Override public void stop() { gateGo = null; playSeq++; if (player != null) { player.stop(); player.clearMediaItems(); } }
             @Override public void js(String code) { MainActivity.this.js(code); }
             @Override public void fitVideo() { fitSurface(); }
             @Override public void closed() {
@@ -746,10 +794,10 @@ public class MainActivity extends Activity {
     }
 
     /** The phone's films / series screen: the same lists, details and player, made for the hand. */
-    private void openPhoneVod(String kind, String cfg) {
+    private void openPhoneVod(final String kind, String cfg) {
         vodS = new PhoneVod(this, new PhoneVod.Host() {
-            @Override public void play(String url, double start) { playUrl(url, start); }
-            @Override public void stop() {
+            @Override public void play(final String url, final double start) { gated(kind.equals("movie") ? "vod" : "episode", new Runnable() { @Override public void run() { playUrl(url, start); } }); }
+            @Override public void stop() { gateGo = null;
                 playSeq++;
                 if (player != null) { player.stop(); player.clearMediaItems(); }
             }
@@ -760,7 +808,7 @@ public class MainActivity extends Activity {
             @Override public boolean playing() { return player != null && player.getPlayWhenReady(); }
             @Override public void js(String code) { MainActivity.this.js(code); }
             @Override public void fitVideo() { fitSurface(); }
-            @Override public void orient(int how) { setRequestedOrientation(how == 1 ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : normalOrientation()); }
+            @Override public void orient(int how) { natFull = how == 1; adLayout(); setRequestedOrientation(how == 1 ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : normalOrientation()); }
             @Override public boolean pip() { return enterPip(); }
             @Override public void closed() {
                 if (vodS == null) return;
@@ -782,11 +830,12 @@ public class MainActivity extends Activity {
     /** The phone's live TV screen: the same list and player, a layout for the hand (and full screen sideways). */
     private void openPhoneLive(String cfg) {
         live = new PhoneLive(this, new PhoneLive.Host() {
-            @Override public void play(String url) { playUrl(url, 0); }
-            @Override public void stop() { playSeq++; if (player != null) { player.stop(); player.clearMediaItems(); } }
+            @Override public void play(final String url) { gated("channel", new Runnable() { @Override public void run() { playUrl(url, 0); } }); }
+            @Override public void stop() { gateGo = null; playSeq++; if (player != null) { player.stop(); player.clearMediaItems(); } }
             @Override public void js(String code) { MainActivity.this.js(code); }
             @Override public void fitVideo() { fitSurface(); }
             @Override public void orient(int how) {
+                natFull = how == 1; adLayout();
                 setRequestedOrientation(how == 1 ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                         : how == 2 ? ActivityInfo.SCREEN_ORIENTATION_USER : normalOrientation());
             }
@@ -934,13 +983,13 @@ public class MainActivity extends Activity {
         focusBack();
     }
 
-    private void openVodScreen(String kind, String cfg) {
+    private void openVodScreen(final String kind, String cfg) {
         if (vodS != null || live != null) return;
         stopVideo();
         if (!isTv()) { openPhoneVod(kind, cfg); return; }
         vodS = new VodScreen(this, new VodScreen.Host() {
-            @Override public void play(String url, double start) { playUrl(url, start); }
-            @Override public void stop() { playSeq++; if (player != null) { player.stop(); player.clearMediaItems(); } }
+            @Override public void play(final String url, final double start) { gated(kind.equals("movie") ? "vod" : "episode", new Runnable() { @Override public void run() { playUrl(url, start); } }); }
+            @Override public void stop() { gateGo = null; playSeq++; if (player != null) { player.stop(); player.clearMediaItems(); } }
             @Override public void toggle() { if (player != null) { if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare(); player.setPlayWhenReady(!player.getPlayWhenReady()); } }
             @Override public void seek(long ms) { if (player != null) player.seekTo(ms); }
             @Override public long pos() { return player == null ? 0 : Math.max(0, player.getCurrentPosition()); }
@@ -966,6 +1015,16 @@ public class MainActivity extends Activity {
     /** Called from the page's JavaScript (on a background thread: everything is passed to the UI thread). */
     public class Bridge {
         @JavascriptInterface public void play(final String url, final double start) { ui.post(new Runnable() { @Override public void run() { playUrl(url, start); } }); }
+        /** The page shows a full-screen ad before this play: wait for adGo, and hold the old picture. */
+        @JavascriptInterface public void adWait(final int seq) { ui.post(new Runnable() { @Override public void run() {
+            if (seq != gateSeq) return; gateWaiting = true; if (player != null) player.setPlayWhenReady(false);
+        } }); }
+        @JavascriptInterface public void adGo(final int seq) { ui.post(new Runnable() { @Override public void run() { MainActivity.this.adGo(seq); } }); }
+        /** Your own full-screen ad is drawn by the page: lift the page above the Android screens while it shows. */
+        @JavascriptInterface public void adFront(final boolean on) { ui.post(new Runnable() { @Override public void run() {
+            web.setTranslationZ(on ? 60 * getResources().getDisplayMetrics().density : 0);
+            if (on) web.requestFocus(); else focusBack();
+        } }); }
         @JavascriptInterface public void pause() { ui.post(new Runnable() { @Override public void run() { if (player != null) player.setPlayWhenReady(false); } }); }
         @JavascriptInterface public void resume() { ui.post(new Runnable() { @Override public void run() { if (player != null) { if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare(); player.setPlayWhenReady(true); } } }); }
         @JavascriptInterface public void stop() { ui.post(new Runnable() { @Override public void run() { stopVideo(); } }); }
