@@ -34,17 +34,15 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * The TV search, drawn by Android: a keyboard for the remote on the left (the box above it also opens the
- * TV's own keyboard), and the results on the right in rows: movies, series, channels. The page searches;
- * this screen sends what is typed and shows what comes back.
+ * The TV search, drawn by Android: one box at the top (OK opens the TV's own keyboard) and the results
+ * under it in rows: movies, series, channels. The page searches; this screen sends what is typed and
+ * shows what comes back.
  */
 final class SearchScreen extends FrameLayout {
 
     interface Host {
         void js(String code);
     }
-
-    private static final String KEYS = "abcdefghijklmnopqrstuvwxyz1234567890";
 
     private final Host host;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -53,11 +51,12 @@ final class SearchScreen extends FrameLayout {
     private int bg, panel, panel2, line, ink, muted, acc, on;
     private String lang = "en";
 
-    private final TextView title, clockT, clockD, hint;
+    private final TextView title, clockT, clockD;
     private final View backB;
     private final Icons.View24 backIc;
     private final EditText field;
-    private final ArrayList<View> keys = new ArrayList<>(); // 36 letters and digits, then space, delete, clear
+    private final View clearB;
+    private final Icons.View24 clearIc;
     private final LinearLayout results;
     private final ScrollView scroll;
     /** the rows of results, each a list of items that take the focus */
@@ -108,88 +107,54 @@ final class SearchScreen extends FrameLayout {
         clockD.setPadding(0, px(3), 0, 0);
         clk.addView(clockD);
 
-        LinearLayout body = new LinearLayout(c);
-        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, 0, 1);
-        bl.bottomMargin = px(18);
-        col.addView(body, bl);
-
-        /* left: the box and the keyboard */
-        LinearLayout kb = new LinearLayout(c);
-        kb.setOrientation(LinearLayout.VERTICAL);
-        body.addView(kb, new LinearLayout.LayoutParams(px(286), -1));
+        /* the box (OK opens the TV's keyboard) and a button that empties it */
+        LinearLayout bar = new LinearLayout(c);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        col.addView(bar, new LinearLayout.LayoutParams(-1, px(48)));
         FrameLayout fw = new FrameLayout(c);
-        kb.addView(fw, new LinearLayout.LayoutParams(-1, px(46)));
+        bar.addView(fw, new LinearLayout.LayoutParams(0, -1, 1));
         field = new EditText(c);
         field.setSingleLine(true);
         field.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(15));
-        field.setPaddingRelative(px(40), 0, px(14), 0);
+        field.setPaddingRelative(px(44), 0, px(16), 0);
         field.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         field.setShowSoftInputOnFocus(false);
         field.setTypeface(Typeface.DEFAULT_BOLD);
         field.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence a, int b, int x, int y) { }
             public void onTextChanged(CharSequence a, int b, int x, int y) { }
-            public void afterTextChanged(Editable e) { if (!muteWatch) { ui.removeCallbacks(doSend); ui.postDelayed(doSend, 350); } }
+            public void afterTextChanged(Editable e) {
+                clearB.setVisibility(e.length() > 0 ? VISIBLE : GONE);
+                if (!muteWatch) { ui.removeCallbacks(doSend); ui.postDelayed(doSend, 350); }
+            }
         });
         field.setOnEditorActionListener(new TextView.OnEditorActionListener() {
-            @Override public boolean onEditorAction(TextView v, int a, KeyEvent e) { hideKeys(); if (!rows.isEmpty() && !rows.get(0).isEmpty()) focusRow(0, 0); else keys.get(0).requestFocus(); return true; }
+            @Override public boolean onEditorAction(TextView v, int a, KeyEvent e) { hideKeys(); if (!rows.isEmpty() && !rows.get(0).isEmpty()) focusRow(0, 0); return true; }
         });
         fw.addView(field, new LayoutParams(-1, -1));
         Icons.View24 si = new Icons.View24(c, "search", Color.WHITE);
         si.setTag("sic");
-        LayoutParams sil = new LayoutParams(px(18), px(18), Gravity.CENTER_VERTICAL | Gravity.START);
-        sil.setMarginStart(px(14));
+        LayoutParams sil = new LayoutParams(px(20), px(20), Gravity.CENTER_VERTICAL | Gravity.START);
+        sil.setMarginStart(px(15));
         fw.addView(si, sil);
+        FrameLayout cb = new FrameLayout(c);
+        cb.setFocusable(true);
+        cb.setClickable(true);
+        cb.setVisibility(GONE);
+        clearIc = new Icons.View24(c, "close", Color.WHITE);
+        cb.addView(clearIc, new LayoutParams(px(18), px(18), Gravity.CENTER));
+        cb.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { setQuery(""); field.requestFocus(); } });
+        clearB = cb;
+        LinearLayout.LayoutParams cbl = new LinearLayout.LayoutParams(px(48), px(48));
+        cbl.setMarginStart(px(10));
+        bar.addView(cb, cbl);
 
-        LinearLayout grid = new LinearLayout(c);
-        grid.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, -2);
-        gl.topMargin = px(12);
-        kb.addView(grid, gl);
-        for (int r = 0; r < 6; r++) {
-            LinearLayout row = new LinearLayout(c);
-            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, px(38));
-            if (r > 0) rl.topMargin = px(6);
-            grid.addView(row, rl);
-            for (int k = 0; k < 6; k++) {
-                final char ch = KEYS.charAt(r * 6 + k);
-                TextView key = keyView(String.valueOf(ch).toUpperCase(Locale.ROOT));
-                key.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { type(String.valueOf(ch)); } });
-                LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(0, -1, 1);
-                if (k > 0) kl.setMarginStart(px(6));
-                row.addView(key, kl);
-                keys.add(key);
-            }
-        }
-        LinearLayout last = new LinearLayout(c);
-        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, px(38));
-        ll.topMargin = px(6);
-        grid.addView(last, ll);
-        TextView sp = keyView("␣");
-        sp.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { type(" "); } });
-        last.addView(sp, new LinearLayout.LayoutParams(0, -1, 2));
-        TextView del = keyView("⌫");
-        del.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { backspace(); } });
-        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(0, -1, 2);
-        dl.setMarginStart(px(6));
-        last.addView(del, dl);
-        TextView clr = keyView("Clear");
-        clr.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { setQuery(""); } });
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -1, 2);
-        cl.setMarginStart(px(6));
-        last.addView(clr, cl);
-        keys.add(sp); keys.add(del); keys.add(clr);
-        hint = text(c, "", 11, Color.WHITE, false);
-        hint.setPadding(px(2), px(12), px(2), 0);
-        kb.addView(hint, new LinearLayout.LayoutParams(-1, -2));
-
-        /* right: the results */
+        /* the results */
         scroll = new ScrollView(c);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setClipToPadding(false);
-        LinearLayout.LayoutParams scl = new LinearLayout.LayoutParams(0, -1, 1);
-        scl.setMarginStart(px(24));
-        body.addView(scroll, scl);
+        scroll.setPadding(0, px(10), 0, px(8));
+        col.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         results = new LinearLayout(c);
         results.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(results, new LayoutParams(-1, -2));
@@ -206,9 +171,7 @@ final class SearchScreen extends FrameLayout {
         lang = j.optString("lang", "en");
         colors(j.optJSONObject("col"));
         title.setText(s("title", "Search"));
-        field.setHint(s("ph", "Movies, series, channels…"));
-        hint.setText(s("hint", "Use the keys, or press OK on the box for the TV keyboard."));
-        ((TextView) keys.get(38)).setText(s("clear", "Clear"));
+        field.setHint(s("ph", "Press OK to search movies, series, channels"));
         String q = j.optString("q", "");
         // results for an older query (still typing): keep waiting for the newer ones
         if (!q.equals(field.getText().toString().trim())) { paint(); return; }
@@ -229,7 +192,7 @@ final class SearchScreen extends FrameLayout {
         View v = lastOpen;
         lastOpen = null;
         if (v != null && v.isAttachedToWindow() && isIn(v, results)) { v.requestFocus(); return; }
-        keys.get(0).requestFocus();
+        field.requestFocus();
     }
 
     private void build(JSONObject j) {
@@ -245,7 +208,7 @@ final class SearchScreen extends FrameLayout {
                 for (int i = 0; i < rc.length(); i++) {
                     final String r = rc.optString(i);
                     TextView chip = chip(r);
-                    chip.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { setQuery(r); keys.get(0).requestFocus(); } });
+                    chip.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { setQuery(r); } });
                     add(row, chip, items, -2, px(36));
                 }
                 TextView clear = chip(s("clearRecent", "Clear"));
@@ -286,7 +249,7 @@ final class SearchScreen extends FrameLayout {
         LinearLayout row = hrow(items);
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.optJSONObject(i);
-            if (o != null) add(row, poster(o), items, px(74), -2);
+            if (o != null) add(row, poster(o), items, px(66), -2);
         }
         return 1;
     }
@@ -337,7 +300,7 @@ final class SearchScreen extends FrameLayout {
         if (!p.isEmpty()) Logos.show(im, p, px(100));
         final View ring = new View(getContext());
         art.addView(ring, new LayoutParams(-1, -1));
-        v.addView(art, new LinearLayout.LayoutParams(-1, px(104)));
+        v.addView(art, new LinearLayout.LayoutParams(-1, px(94)));
         TextView t = text(getContext(), o.optString("t"), 11, ink, true);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
@@ -442,36 +405,29 @@ final class SearchScreen extends FrameLayout {
     }
 
     private void move(View f, int dir) {
-        int ki = keys.indexOf(f);
         if (f == backB) { if (dir == FOCUS_DOWN) field.requestFocus(); return; }
         if (f == field) {
             if (dir == FOCUS_UP) backB.requestFocus();
-            else if (dir == FOCUS_DOWN) keys.get(0).requestFocus();
-            else if (dir == FOCUS_RIGHT && !rows.isEmpty()) focusRow(0, 0);
-            else if (dir == FOCUS_LEFT || dir == FOCUS_RIGHT) {
-                int s = field.getSelectionStart();
-                field.setSelection(Math.max(0, Math.min(field.length(), s + (dir == FOCUS_LEFT ? -1 : 1))));
+            else if (dir == FOCUS_DOWN) { if (!rows.isEmpty()) focusRow(0, 0); }
+            else if (dir == FOCUS_RIGHT && field.getSelectionStart() >= field.length() && clearB.getVisibility() == VISIBLE) clearB.requestFocus();
+            else {
+                int sel = field.getSelectionStart();
+                field.setSelection(Math.max(0, Math.min(field.length(), sel + (dir == FOCUS_LEFT ? -1 : 1))));
             }
             return;
         }
-        if (ki >= 0) {
-            int r = ki < 36 ? ki / 6 : 6, c = ki < 36 ? ki % 6 : (ki - 36) * 2; // the last row: three wide keys
-            if (dir == FOCUS_UP) { if (r == 0) field.requestFocus(); else keys.get(r == 6 ? 30 + Math.min(5, c) : (r - 1) * 6 + c).requestFocus(); }
-            else if (dir == FOCUS_DOWN) { if (r == 5) keys.get(36 + Math.min(2, c / 2)).requestFocus(); else if (r < 5) keys.get((r + 1) * 6 + c).requestFocus(); }
-            else if (dir == FOCUS_LEFT) { if (r < 6 && c > 0) keys.get(ki - 1).requestFocus(); else if (r == 6 && ki > 36) keys.get(ki - 1).requestFocus(); }
-            else {
-                boolean edge = r < 6 ? c == 5 : ki == 38;
-                if (!edge) keys.get(ki + 1).requestFocus();
-                else if (!rows.isEmpty()) focusRow(Math.min(rows.size() - 1, r * rows.size() / 7), 0);
-            }
+        if (f == clearB) {
+            if (dir == FOCUS_LEFT) field.requestFocus();
+            else if (dir == FOCUS_UP) backB.requestFocus();
+            else if (dir == FOCUS_DOWN && !rows.isEmpty()) focusRow(0, 0);
             return;
         }
         for (int r = 0; r < rows.size(); r++) {
             int i = rows.get(r).indexOf(f);
             if (i < 0) continue;
-            if (dir == FOCUS_LEFT) { if (i > 0) focusRow(r, i - 1); else keys.get(Math.min(5, r * 2) * 6 + 5).requestFocus(); }
+            if (dir == FOCUS_LEFT) { if (i > 0) focusRow(r, i - 1); }
             else if (dir == FOCUS_RIGHT) { if (i + 1 < rows.get(r).size()) focusRow(r, i + 1); }
-            else if (dir == FOCUS_UP) { if (r > 0) focusRow(r - 1, closest(r, i, r - 1)); else backB.requestFocus(); }
+            else if (dir == FOCUS_UP) { if (r > 0) focusRow(r - 1, closest(r, i, r - 1)); else field.requestFocus(); }
             else if (r + 1 < rows.size()) focusRow(r + 1, closest(r, i, r + 1));
             return;
         }
@@ -563,7 +519,6 @@ final class SearchScreen extends FrameLayout {
         title.setTextColor(ink);
         clockT.setTextColor(ink);
         clockD.setTextColor(muted);
-        hint.setTextColor(muted);
         StateListDrawable fs = new StateListDrawable();
         fs.addState(new int[]{android.R.attr.state_focused}, box(panel2, acc, 14, 2));
         fs.addState(new int[]{}, box(panel, line, 14, 1.5f));
@@ -572,25 +527,14 @@ final class SearchScreen extends FrameLayout {
         field.setHintTextColor(muted);
         View si = ((View) field.getParent()).findViewWithTag("sic");
         if (si instanceof Icons.View24) ((Icons.View24) si).color(acc);
-        for (View k : keys) styleKey((TextView) k);
+        StateListDrawable cs = new StateListDrawable();
+        cs.addState(new int[]{android.R.attr.state_focused}, box(acc, 0, 14, 0));
+        cs.addState(new int[]{}, box(panel, line, 14, 1.5f));
+        clearB.setBackground(cs);
+        clearIc.color(clearB.isFocused() ? on : muted);
+        clearB.setOnFocusChangeListener(new OnFocusChangeListener() { @Override public void onFocusChange(View v, boolean f) { clearIc.color(f ? on : muted); } });
     }
 
-    private TextView keyView(String s) {
-        TextView t = text(getContext(), s, 14, ink, true);
-        t.setGravity(Gravity.CENTER);
-        t.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
-        t.setFocusable(true);
-        t.setClickable(true);
-        styleKey(t);
-        return t;
-    }
-    private void styleKey(TextView t) {
-        StateListDrawable st = new StateListDrawable();
-        st.addState(new int[]{android.R.attr.state_focused}, box(acc, 0, 9, 0));
-        st.addState(new int[]{}, box(panel, line, 9, 1));
-        t.setBackground(st);
-        t.setTextColor(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_focused}, {}}, new int[]{on, ink}));
-    }
     private TextView chip(String s) {
         TextView t = text(getContext(), s, 12.5f, ink, true);
         t.setGravity(Gravity.CENTER);

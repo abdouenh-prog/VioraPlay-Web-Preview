@@ -45,6 +45,7 @@ final class Icons {
         DATA.put("info", circle(12, 12, 9) + "M12 11v6M12 7.5v0.01");
         DATA.put("user", circle(12, 8.5f, 4) + "M4.5 20c1.4-3.8 4.2-5.5 7.5-5.5s6.1 1.7 7.5 5.5");
         DATA.put("out", "M12 3v8M6.4 6.4a8 8 0 1 0 11.2 0");
+        DATA.put("close", "M6 6l12 12M18 6L6 18");
         DATA.put("back", "M15 5l-7 7 7 7");
         DATA.put("chev", "M9 6l6 6-6 6");
         DATA.put("play", circle(12, 12, 9) + "M10 8.5v7l5.5-3.5z");
