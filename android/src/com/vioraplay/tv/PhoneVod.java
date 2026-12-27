@@ -486,6 +486,7 @@ final class PhoneVod extends VodBase {
         gl.topMargin = px(52);
         vidLayer.addView(gestT, gl);
         ctl.setOnTouchListener(touch);
+        vidLayer.setOnTouchListener(touch); // once the buttons fade out the tap lands here: it brings them back
         pState.bringToFront();
 
         /* ================= choices from the bottom ================= */
@@ -1390,10 +1391,10 @@ final class PhoneVod extends VodBase {
         FrameLayout pic = (FrameLayout) card.getChildAt(0);
         String name = t.get(row, 1);
         int[] pal = {0xFF3A62FF, 0xFFF39C12, 0xFF9B59B6, 0xFF16A085, 0xFFE74C3C, 0xFF2E86C1, 0xFFAD1457, 0xFF27AE60};
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{pal[Math.abs(name.hashCode()) % pal.length], 0xFF0B0F2A});
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{(pal[Math.abs(name.hashCode()) % pal.length] & 0x00FFFFFF) | 0x33000000, 0xFF151A3A});
         g.setCornerRadius(px(10));
         pic.setBackground(g);
-        ((TextView) pic.getChildAt(0)).setText(name);
+        ((TextView) pic.getChildAt(0)).setText(""); // no title painted on the box while the poster loads
         ImageView iv = (ImageView) pic.getChildAt(1);
         iv.setImageDrawable(null);
         String p = t.get(row, 3);

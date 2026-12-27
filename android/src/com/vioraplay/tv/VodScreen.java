@@ -963,7 +963,7 @@ final class VodScreen extends VodBase {
             int r = shown[i];
             FrameLayout pw = (FrameLayout) card.getChildAt(0);
             String nm = t.get(r, 1);
-            ((TextView) pw.getChildAt(0)).setText(nm);
+            ((TextView) pw.getChildAt(0)).setText(t.get(r, 3).isEmpty() ? nm : ""); // the title only when there is no poster at all
             Logos.show((ImageView) pw.getChildAt(1), t.get(r, 3), px(100));
             Integer pm = contPm.get(t.get(r, 0));
             Bar pb = (Bar) pw.getChildAt(2);
@@ -1005,7 +1005,7 @@ final class VodScreen extends VodBase {
         }
         @Override public void onBindViewHolder(RecyclerView.ViewHolder h, int i) {
             FrameLayout pw = (FrameLayout) ((FrameLayout) h.itemView).getChildAt(0);
-            ((TextView) pw.getChildAt(0)).setText(t.get(more[i], 1));
+            ((TextView) pw.getChildAt(0)).setText(t.get(more[i], 3).isEmpty() ? t.get(more[i], 1) : "");
             Logos.show((ImageView) pw.getChildAt(1), t.get(more[i], 3), px(100));
         }
     }

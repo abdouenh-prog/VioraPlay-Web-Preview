@@ -50,7 +50,9 @@ final class Sheet extends FrameLayout {
     Sheet(Context c, Host host) {
         super(c);
         this.host = host;
-        u = c.getResources().getDisplayMetrics().widthPixels / 960f;
+        android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        // a TV: sized to the 960-wide screen; a phone held upright: the window takes most of its width
+        u = dm.widthPixels < dm.heightPixels ? dm.widthPixels / 440f : dm.widthPixels / 960f;
         setBackgroundColor(Color.argb(175, 0, 0, 0));
         setClickable(true);
         setVisibility(GONE);

@@ -491,10 +491,23 @@ final class LiveScreen extends LiveBase {
 
     private void showOsd() {
         if (playing < 0) return;
-        osd.setText((playing + 1) + "   " + d.name[playing]);
+        // OK or any key: the channel's card (LIVE, number, name, its group and the time)
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder();
+        b.append(" \u25CF LIVE ");
+        b.setSpan(new android.text.style.BackgroundColorSpan(0xFFE53950), 0, b.length(), 0);
+        b.setSpan(new android.text.style.RelativeSizeSpan(0.7f), 0, b.length(), 0);
+        b.append("   ").append(String.valueOf(playing + 1)).append("   ").append(d.name[playing]);
+        int g0 = b.length();
+        b.append("\n").append(d.group[playing]).append("   \u00B7   ")
+         .append(new java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(new java.util.Date()));
+        b.setSpan(new android.text.style.RelativeSizeSpan(0.72f), g0, b.length(), 0);
+        b.setSpan(new android.text.style.ForegroundColorSpan(0xFFBFC6E8), g0, b.length(), 0);
+        b.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.NORMAL), g0, b.length(), 0);
+        osd.setText(b);
+        osd.setLineSpacing(px(6), 1f);
         osd.setVisibility(VISIBLE);
         ui.removeCallbacks(hideOsd);
-        ui.postDelayed(hideOsd, 3500);
+        ui.postDelayed(hideOsd, 5000);
     }
     private final Runnable hideOsd = new Runnable() { @Override public void run() { osd.setVisibility(GONE); } };
 

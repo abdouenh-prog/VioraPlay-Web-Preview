@@ -1,9 +1,12 @@
 # VioraPlayer
 
-IPTV web app (installable on the phone home screen) with a real activation system and a control panel.
+IPTV player: an Android app (phone and TV, `android/`) with a real activation system and a control panel.
 
 ```
-index.html, config.js, sw.js, manifest.webmanifest, icon.svg   ← the app
+android/                                                        ← the app (Android: phone, TV, tablet)
+download/                                                       ← the download page (the APK)
+my/                                                             ← the customer page (own M3U / Xtream)
+index.html                                                      ← sends visitors to download/
 admin/index.html                                                ← control panel
 api/                                                            ← PHP + SQLite server
 push/OneSignalSDKWorker.js                                      ← web push worker (only used with OneSignal)
@@ -16,10 +19,7 @@ push/OneSignalSDKWorker.js                                      ← web push wor
 3. ارفع كل الملفات إلى الاستضافة (مثلاً إلى `public_html/`).
 4. افتح `https://موقعك/admin/` وأدخل مفتاح الإعداد، واختر اسم مستخدم وكلمة مرور للمدير.
 5. من **أكواد القوائم** أنشئ كوداً وضع فيه رابط M3U أو بيانات Xtream.
-6. افتح `https://موقعك/` على الهاتف، أدخل الكود واضغط تفعيل. ثم من Safari: مشاركة ← إضافة إلى الشاشة الرئيسية.
-
-إذا كان التطبيق مستضافاً في مكان آخر (مثل GitHub Pages)، ضع عنوان الخادم في `config.js`:
-`window.VIORA_API = 'https://موقعك/api/';`
+6. حمّل التطبيق من `https://موقعك/download/`، أدخل الكود واضغط تفعيل.
 
 ## Setup (English)
 
@@ -28,9 +28,7 @@ push/OneSignalSDKWorker.js                                      ← web push wor
 3. Upload everything (e.g. into `public_html/`).
 4. Open `https://your-site/admin/`, enter the setup key, create the admin login.
 5. Create a code under **Playlist codes** with an M3U URL or Xtream login.
-6. Open `https://your-site/` on the phone, enter the code, Activate, then Add to Home Screen.
-
-If the app is hosted elsewhere, set `window.VIORA_API` in `config.js` to the full `https://your-site/api/` address.
+6. Install the app from `https://your-site/download/`, enter the code, Activate.
 
 ## لوحة التحكم
 

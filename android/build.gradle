@@ -15,7 +15,7 @@ android {
         // AdMob needs its app id inside the app (it is public, not a secret). The owner's AdMob App ID; a valid one in the panel replaces it at build time.
         manifestPlaceholders = [admobAppId: (project.findProperty('admobAppId') ?: 'ca-app-pub-5084411583380760~2598587910')]
     }
-    sourceSets { main { manifest.srcFile 'AndroidManifest.xml'; java.srcDirs = ['src']; res.srcDirs = ['res'] } }
+    sourceSets { main { manifest.srcFile 'AndroidManifest.xml'; java.srcDirs = ['src']; res.srcDirs = ['res']; assets.srcDirs = ['assets'] } }
     buildTypes {
         release {
             minifyEnabled true
@@ -33,4 +33,5 @@ dependencies {
     implementation 'com.google.firebase:firebase-messaging'
     implementation 'com.google.android.gms:play-services-ads:23.6.0'
     implementation 'com.unity3d.ads:unity-ads:4.12.5'
+    implementation 'com.google.zxing:core:3.5.3' // the QR code on the TV sign-in screen
 }

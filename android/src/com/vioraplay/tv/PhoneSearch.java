@@ -35,6 +35,8 @@ final class PhoneSearch extends PhoneScreen {
     private final TextView[] chip = new TextView[4];
     private int kind; // 0 all, 1 channels, 2 movies, 3 series
     private JSONObject last;
+    private boolean fav; // the favourites: the same lists, without the search box
+    private final TextView favT;
     private final Runnable sendQ = new Runnable() { @Override public void run() { send("q", field.getText().toString().trim()); } };
 
     PhoneSearch(Context c, SearchScreen.Host host) {
@@ -56,6 +58,11 @@ final class PhoneSearch extends PhoneScreen {
         LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(0, px(46), 1);
         fl.leftMargin = px(10);
         top.addView(findBox, fl);
+        favT = text(c, "", 20, ink, true);
+        favT.setPadding(px(14), 0, 0, 0);
+        favT.setVisibility(GONE);
+        top.addView(favT, new LinearLayout.LayoutParams(0, px(46), 1));
+        favT.setGravity(Gravity.CENTER_VERTICAL);
         findIc = new Icons.View24(c, "search", muted);
         findBox.addView(findIc, new LinearLayout.LayoutParams(px(18), px(18)));
         field = new EditText(c);
@@ -126,14 +133,21 @@ final class PhoneSearch extends PhoneScreen {
         paintFind();
         String[] names = {s("all", "All"), s("channels", "Channels"), s("movies", "Movies"), s("series", "Series")};
         for (int i = 0; i < 4; i++) chip[i].setText(names[i]);
+        boolean wasFav = fav;
+        fav = j.optBoolean("fav");
+        favT.setTextColor(ink);
+        favT.setText(s("title", ""));
+        favT.setVisibility(fav ? VISIBLE : GONE);
+        findBox.setVisibility(fav ? GONE : VISIBLE);
+        if (fav != wasFav) { kind = 0; hideKeys(); }
         String q = j.optString("q", "");
-        if (!q.equals(field.getText().toString().trim())) { paintChips(); return; } // an older answer: wait for the newer one
+        if (!fav && !q.equals(field.getText().toString().trim())) { paintChips(); return; } // an older answer: wait for the newer one
         last = j;
         build();
     }
 
     @Override void focusMain() {
-        if (field.getText().length() == 0) showKeys(field); else requestFocus();
+        if (!fav && field.getText().length() == 0) showKeys(field); else requestFocus();
     }
 
     private void setKind(int k) {
@@ -160,7 +174,7 @@ final class PhoneSearch extends PhoneScreen {
         Context c = getContext();
         JSONObject j = last;
         if (j == null) return;
-        boolean empty = j.optString("q", "").isEmpty();
+        boolean empty = !fav && j.optString("q", "").isEmpty();
         chips.setVisibility(empty ? GONE : VISIBLE);
         if (empty) { recent(c, j); return; }
         JSONArray ch = j.optJSONArray("ch"), mv = j.optJSONArray("mv"), se = j.optJSONArray("se");
@@ -335,6 +349,7 @@ final class PhoneSearch extends PhoneScreen {
         ft.setPadding(px(9), 0, px(9), px(10));
         art.addView(ft, new LayoutParams(-1, -1));
         String p = o.optString("p");
+        if (!p.isEmpty()) ft.setText(""); // no title painted on the box while the poster loads
         if (!p.isEmpty()) {
             ImageView iv = new ImageView(c);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);

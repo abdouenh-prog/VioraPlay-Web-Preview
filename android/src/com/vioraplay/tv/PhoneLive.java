@@ -544,9 +544,21 @@ final class PhoneLive extends LiveBase {
                     | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
             else a.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
         }
+        if (!f) {
+            // turning back upright takes a moment: hide the picture until it fits its box again (no big flash)
+            videoBox.setAlpha(0);
+            ui.removeCallbacks(settle);
+            ui.postDelayed(settle, 700);
+        }
         placeVideo();
         showCtl();
     }
+    private final Runnable settle = new Runnable() { @Override public void run() {
+        if (videoBox.getParent() != PhoneLive.this) return;
+        placeVideo();
+        host.fitVideo();
+        videoBox.animate().alpha(1).setDuration(160).start();
+    } };
 
     boolean isFull() { return full; }
 
@@ -706,7 +718,10 @@ final class PhoneLive extends LiveBase {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
-        post(new Runnable() { @Override public void run() { if (videoBox.getParent() == PhoneLive.this) placeVideo(); } });
+        post(new Runnable() { @Override public void run() {
+            if (videoBox.getParent() != PhoneLive.this) return;
+            if (videoBox.getAlpha() < 1 && !full) { ui.removeCallbacks(settle); ui.postDelayed(settle, 60); } else placeVideo();
+        } });
     }
 
     private void hideKeys() {

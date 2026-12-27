@@ -63,7 +63,8 @@ final class SearchScreen extends NatScreen {
     private final ArrayList<ArrayList<View>> rows = new ArrayList<>();
     private final ArrayList<HorizontalScrollView> rowScroll = new ArrayList<>();
     private String shownQ = "";
-    private boolean muteWatch;
+    private boolean muteWatch, fav; // fav: the favourites, the same rows without the search box
+    private LinearLayout bar;
 
     SearchScreen(Context c, Host host) {
         super(c);
@@ -108,7 +109,7 @@ final class SearchScreen extends NatScreen {
         clk.addView(clockD);
 
         /* the box (OK opens the TV's keyboard) and a button that empties it */
-        LinearLayout bar = new LinearLayout(c);
+        bar = new LinearLayout(c);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         col.addView(bar, new LinearLayout.LayoutParams(-1, px(48)));
         FrameLayout fw = new FrameLayout(c);
@@ -172,10 +173,12 @@ final class SearchScreen extends NatScreen {
         colors(j.optJSONObject("col"));
         title.setText(s("title", "Search"));
         field.setHint(s("ph", "Press OK to search movies, series, channels"));
+        fav = j.optBoolean("fav");
+        bar.setVisibility(fav ? GONE : VISIBLE);
         String q = j.optString("q", "");
         // results for an older query (still typing): keep waiting for the newer ones
-        if (!q.equals(field.getText().toString().trim())) { paint(); return; }
-        shownQ = q;
+        if (!fav && !q.equals(field.getText().toString().trim())) { paint(); return; }
+        shownQ = fav ? "*" : q;
         View f = findFocus();
         boolean inResults = f != null && isIn(f, results);
         build(j);
@@ -192,6 +195,7 @@ final class SearchScreen extends NatScreen {
         View v = lastOpen;
         lastOpen = null;
         if (v != null && v.isAttachedToWindow() && isIn(v, results)) { v.requestFocus(); return; }
+        if (fav) { if (!rows.isEmpty()) focusRow(0, 0); else backB.requestFocus(); return; }
         field.requestFocus();
     }
 
