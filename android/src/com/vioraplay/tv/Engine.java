@@ -192,7 +192,10 @@ final class Engine {
         if (acct != null) {
             // the home as it was last time, at once: the kept list is read in the background meanwhile
             // (a TV box that closed the app showed the loading screen again on every return)
-            final String lastHome = p.getString("homeJ", "");
+            String hj = p.getString("homeJ", "");
+            try { if (!hj.isEmpty() && new JSONObject(hj).optInt("total") <= 0) { hj = ""; p.edit().remove("homeJ").apply(); } } // an empty one kept before
+            catch (Exception e) { hj = ""; }
+            final String lastHome = hj;
             final boolean quick = !lastHome.isEmpty() && plFile().exists();
             if (quick) {
                 warming = true;
@@ -955,9 +958,11 @@ final class Engine {
             for (JSONObject n : notes()) if (!seenN.contains(n.optString("id"))) unread++;
             put(j, "unread", unread);
         }
+        put(j, "total", nL + nM + nS);
         String hj = j.toString();
         ui.home(hj);
-        if (!warming && !hj.equals(p.getString("homeJ", ""))) p.edit().putString("homeJ", hj).apply(); // shown at once next time
+        // kept to be shown at once next time; never an empty one (a list still loading would show 0 channels)
+        if (!warming && nL + nM + nS > 0 && !hj.equals(p.getString("homeJ", ""))) p.edit().putString("homeJ", hj).apply();
     }
 
     private static String join(String sep, String... parts) {
