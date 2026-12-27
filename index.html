@@ -730,7 +730,7 @@ html.nfs .pbox,.pbox:fullscreen{container-type:inline-size}
  #player.vodp:not(.hidden){padding:0;gap:0}
  #player.vodp .pcol{display:block}
  #player.vodp .pbox{position:fixed;inset:0;width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;border:0;z-index:5}
- #player.vodp .pinfo,#player.vodp #pEpg,#player.vodp #pList,#player.vodp .sec,#player.vodp .pb[aria-label="Fullscreen"]{display:none!important}
+ #player.vodp .pinfo,#player.vodp #pEpg,#player.vodp .pb[aria-label="Fullscreen"]{display:none!important}
  /* a film's page on one screen: the picture behind, everything on it at the left, nothing to scroll */
  #details{max-width:none}
  #details .dh{position:fixed;inset:0;height:100vh;border-radius:0;z-index:0}
@@ -754,13 +754,15 @@ html.nfs .pbox,.pbox:fullscreen{container-type:inline-size}
  #details .epr .tx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 /* Android TV: lighter drawing so long lists move quickly with the remote */
+#player.vodp #pList,#player.vodp .sec{display:none!important}
 html.tvd *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html.tvd .clist .cr{content-visibility:auto;contain-intrinsic-size:auto 66px}
 html.tvd .cr,html.tvd .lci,html.tvd .vc{transition:none!important}
 html.tvd .cr:focus,html.tvd .cr:focus-visible{outline:none;background:var(--panel2);box-shadow:inset 0 0 0 3px var(--acc)}
 #details .epr:focus-visible{outline:none}#details .epr:focus-visible .th{box-shadow:0 0 0 3px #b9a2ff}
 #details .pp:focus-visible{outline:none}
-@media (min-width:900px) and (max-height:620px){.hwrap{height:auto}.hcard,.hcard.big{min-height:420px}}
+@media (min-width:900px){#home .hextra{display:none}.hwrap{min-height:0}}
+@media (min-width:900px) and (max-height:620px){.hwrap{height:calc(100vh - 80px);padding-top:12px;padding-bottom:16px}.hhd{padding-top:12px}.hcard h2,.hcard.big h2{font-size:28px}.hcard .art,.hcard.big .art{padding-bottom:90px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -1125,7 +1127,9 @@ const gname=g=>T.en['g_'+g]?t('g_'+g):g;
 const isAdult=x=>/adult|xxx|18\+|erotic|nsfw/i.test(x.group||'');
 const visible=x=>!(S.parental&&isAdult(x));
 let picks=[];
-const byType=ty=>Object.values(catalog).filter(x=>x.type===ty);
+/* the films, series or channels of the list, worked out once per list (the list can hold 100,000+ titles) */
+let catV=0;const btC={};
+const byType=ty=>{const c=btC[ty];if(c&&c.cat===catalog&&c.v===catV)return c.l;const l=Object.values(catalog).filter(x=>x.type===ty);btC[ty]={cat:catalog,v:catV,l};return l};
 
 /* ================= Account & playlist ================= */
 const API=String(window.VIORA_API||'api/').replace(/\/?$/,'/');
@@ -1189,7 +1193,8 @@ async function stepsDone(){
  const m=byType('movie').length,se=byType('series').length,w=()=>new Promise(r=>setTimeout(r,170));
  {const x=ldSteps.find(z=>z.k==='acct');if(x&&x.st!=='d'){let h='';try{if(acct&&acct.own)h=new URL(acct.own).hostname}catch{}stepSet('acct','d',h)}}setRing(Math.max(ldPct,80));stepSet('live','d',t('stCh',{n:live.length.toLocaleString()}));await w();
  setRing(90);stepSet('movie','d',m?t('stMv',{n:m.toLocaleString()}):t('stNone'));await w();
- setRing(100);stepSet('series','d',se?t('stSe',{n:se.toLocaleString()}):t('stNone'));await w();
+ let se2=se;if(!se2&&acct&&xtCreds&&xtCreds()){stepSet('series','n',t('stLoading'));await Promise.race([loadXtSeries(),new Promise(r=>setTimeout(r,25000))]);se2=byType('series').length}
+ setRing(100);stepSet('series','d',se2?t('stSe',{n:se2.toLocaleString()}):t('stNone'));await w();
 }
 const tick=()=>new Promise(r=>setTimeout(r,40));
 // only the free demo shows the built-in sample channels, movies and series; a customer's own link shows just their list
@@ -1204,14 +1209,31 @@ const PL={
  async del(k){const d=await this.open();if(!d)return;try{d.transaction('kv','readwrite').objectStore('kv').delete(k)}catch{}}
 };
 const unpack=c=>c.map(([name,group,logo,url])=>({name,group,logo,url}));
+const CUT=4e6,clean=v=>String(v||'').replace(/[\u0001\u0002]/g,'');
+async function saveRemote(list){
+ const txt=list.map(x=>[clean(x.name),clean(x.group),clean(x.logo),clean(x.url)].join('\u0001')).join('\u0002'),n=Math.ceil(txt.length/CUT)||1;
+ let ok=true;for(let i=0;i<n&&ok;i++)ok=await PL.set('rm'+i,txt.slice(i*CUT,(i+1)*CUT));
+ if(ok)ok=await PL.set('rmMeta',{n,len:txt.length,at:Date.now()});
+ if(ok)PL.del('remote');else await PL.set('remote',list.map(x=>[x.name,x.group,x.logo,x.url]));
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
+ return ok;
+}
+async function readRemote(){
+ const m=await PL.get('rmMeta');if(!m||!m.n)return null;
+ const parts=await Promise.all(Array.from({length:m.n},(_,i)=>PL.get('rm'+i)));if(parts.some(p=>typeof p!=='string'))return null;
+ const txt=parts.join('');if(txt.length!==m.len)return null;
+ return txt.split('\u0002').map(r=>{const [name,group,logo,url]=r.split('\u0001');return {name,group,logo,url}});
+}
+function dropRemote(){PL.del('remote');PL.del('rmMeta')}
 async function loadSaved(){
+ {const r=await readRemote();if(r&&r.length){remote=r;return true}}
  const c=await PL.get('remote');if(c&&c.length){remote=unpack(c);return true}
  try{const o=JSON.parse(localStorage.getItem('vp_remote')||'null');if(o&&o.length){remote=unpack(o);PL.set('remote',o);localStorage.removeItem('vp_remote');return true}}catch{}
  return false;
 }
 function cachedRemote(){return remote&&remote.length?remote:null}
 function loadLive(){
- catalog={};if(isDemo())buildVod();
+ catalog={};catV++;if(isDemo())buildVod();
  const base=remote&&remote.length?remote:cachedRemote()||(isDemo()?DEMO_LIVE.map(([n,g,u])=>({name:n,group:g,url:u})):[]);
  const loc=[],img=u=>/^https?:\/\//i.test(u||'')?u:'';picks=[];
  /* local movies and series from the panel: added to the catalog with their story, episodes and category */
@@ -1292,7 +1314,7 @@ async function syncPlaylist(quiet,kind){
  if(kind){const fresh=list.filter(e=>kindOfUrl(e.url)===kind);if(!fresh.length&&(remote||[]).some(e=>kindOfUrl(e.url)===kind))return false;list=[...(remote||[]).filter(e=>kindOfUrl(e.url)!==kind),...fresh]}
  if(loadUi){showLoad(t('ldReady'),t('ldCount',{n:list.length.toLocaleString()}));await tick()}
  remote=list;
- await PL.set('remote',list.map(x=>[x.name,x.group,x.logo,x.url]));if(!kind){store.set('plAt',Date.now());['live','movie','series'].forEach(k=>store.del('plAt_'+k))}
+ await saveRemote(list);if(!kind){store.set('plAt',Date.now());['live','movie','series'].forEach(k=>store.del('plAt_'+k))}
  loadLive();refresh();
  if(loadUi)await stepsDone();
  if(!quiet)toast(t('loaded',{n:live.length.toLocaleString()}));
@@ -1310,7 +1332,7 @@ async function checkAccount(){
  if(real){acct={...acct,...a};store.set('acct',acct)}
  if(!$('app').classList.contains('hidden'))refresh();
 }
-function clearAccount(){acct=null;remote=null;store.del('acct');store.del('code');store.del('plAt');PL.del('remote');try{localStorage.removeItem('vp_remote')}catch{}}
+function clearAccount(){acct=null;remote=null;store.del('acct');store.del('code');store.del('plAt');dropRemote();try{localStorage.removeItem('vp_remote')}catch{}}
 function revoked(err){
  stopVideo();clearAccount();Ads.stop();
  $('app').classList.add('hidden');$('login').classList.remove('hidden');showPane('actPane');
@@ -1342,7 +1364,7 @@ async function doTrial(phone){
  if(r.down||!r.j){hideLoad();closeSheet();showActErr(t('serverDown'),1);return}
  if(!r.j.ok){hideLoad();closeSheet();if(r.j.error==='trial_used'||r.j.error==='already_active'){store.set('trialUsed',1);paintLogin()}showActErr(t('err_'+r.j.error)||r.j.error,0,['trial_used','trial_limit','trial_unavailable','trial_off'].includes(r.j.error));return}
  closeSheet();store.set('trialUsed',1);stepSet('acct','d',r.j.expires_at?t('stDays',{n:Math.max(1,Math.ceil((r.j.expires_at*1000-Date.now())/864e5))}):'');
- const {config,trial,...a}=r.j;if(config)applyConfig(config);acct={...a,demo:false,trial:true};store.set('acct',acct);store.set('code','');remote=null;PL.del('remote');try{localStorage.removeItem('vp_remote')}catch{}
+ const {config,trial,...a}=r.j;if(config)applyConfig(config);acct={...a,demo:false,trial:true};store.set('acct',acct);store.set('code','');remote=null;dropRemote();try{localStorage.removeItem('vp_remote')}catch{}
  await syncPlaylist(true);
  enterApp();toast(t('trialOk'));
 }
@@ -1434,7 +1456,7 @@ async function startDemo(){
 
 /* ================= State ================= */
 let favs=store.get('favs',[]),hist=store.get('history',[]),prog=store.get('prog',{}),recentQ=store.get('recentQ',[]);
-let liveState={cat:'all',q:'',limit:300},vod={movie:{cat:'all',q:''},series:{cat:'all',q:''}},favTab='live',favMode='fav';
+let liveState={cat:'all',q:'',limit:document.documentElement.classList.contains('tvd')?120:300},vod={movie:{cat:'all',q:''},series:{cat:'all',q:''}},favTab='live',favMode='fav';
 let curScreen='home',stack=[],cur=null;
 const isFav=id=>favs.includes(id);
 const favId=x=>x?(x.parent||x.id):'';
@@ -1462,7 +1484,7 @@ async function activate(byDevice){
  if(r.down||!r.j){hideLoad();b.disabled=false;b.textContent=label;showActErr(t('serverDown'),1);return}
  if(!r.j.ok){hideLoad();b.disabled=false;b.textContent=label;showActErr((t('err_'+r.j.error)||r.j.error)+(byDevice&&r.j.error==='device_unknown'?' '+deviceId():''));return}
  if(byDevice){loadUi=true;stepsInit('code');showLoad(t('ldConnect'),t('ldWait'))}
- const {config,...a}=r.j;if(config)applyConfig(config);acct={...a,demo:false};store.set('acct',acct);store.set('code',c);stepSet('acct','d',daysLeft()==null?t('stUnl'):t('stDays',{n:daysLeft()}));remote=null;PL.del('remote');try{localStorage.removeItem('vp_remote')}catch{}
+ const {config,...a}=r.j;if(config)applyConfig(config);acct={...a,demo:false};store.set('acct',acct);store.set('code',c);stepSet('acct','d',daysLeft()==null?t('stUnl'):t('stDays',{n:daysLeft()}));remote=null;dropRemote();try{localStorage.removeItem('vp_remote')}catch{}
  const ok=await syncPlaylist(true);
  b.disabled=false;b.textContent=label;
  enterApp();
@@ -1519,7 +1541,7 @@ async function refreshKind(kind){
  // otherwise the whole list is read, but only this section is replaced
  if(!entries){const ok=await syncPlaylist(true,kind);if(ok){store.set('plAt_'+kind,Date.now());toast(t('updKind',{w:t(nameOf),n:countKind(kind).toLocaleString()}))}else toast(t('updFail'));return ok}
  remote=[...(remote||[]).filter(e=>kindOfUrl(e.url)!==kind),...entries];
- await PL.set('remote',remote.map(x=>[x.name,x.group,x.logo,x.url]));store.set('plAt_'+kind,Date.now());
+ await saveRemote(remote);store.set('plAt_'+kind,Date.now());
  loadLive();refresh();toast(t('updKind',{w:t(nameOf),n:countKind(kind).toLocaleString()}));return true;
 }
 const countKind=k=>k==='live'?live.length:byType(k).length;
@@ -1529,7 +1551,7 @@ function addXtSeries(){
  for(const s of xtSer.list||[]){
   if(!s||s.series_id==null)continue;const id='xs-'+s.series_id;
   const yr=String(s.releaseDate||s.release_date||s.year||'').slice(0,4);
-  catalog[id]=catalog[id]||{id,type:'series',en:String(s.name||'').trim()||'Series',genre:cm[s.category_id]||'Series',year:/^\d{4}$/.test(yr)?yr:'',poster:/^https?:/i.test(s.cover||'')?s.cover:'',url:'',episodes:[],pl:1,xt:+s.series_id,at:(parseInt(s.last_modified||s.added)||0)*1000,de:s.plot||'',da:s.plot||'',xr:parseFloat(s.rating)||0};
+  catV++;catalog[id]=catalog[id]||{id,type:'series',en:String(s.name||'').trim()||'Series',genre:cm[s.category_id]||'Series',year:/^\d{4}$/.test(yr)?yr:'',poster:/^https?:/i.test(s.cover||'')?s.cover:'',url:'',episodes:[],pl:1,xt:+s.series_id,at:(parseInt(s.last_modified||s.added)||0)*1000,de:s.plot||'',da:s.plot||'',xr:parseFloat(s.rating)||0};
  }
 }
 async function loadXtSeries(force){
@@ -1705,7 +1727,7 @@ function renderHome(){
  const card=(k,go2,name,cnt,big)=>`<button class="hcard${big?' big':''}" style="background:${H.bg[k]}" onclick="go('${go2}',1)"><span class="art">${H.art[k]()}</span><span class="cnt">${cnt}</span><h2>${esc(name)}</h2><span class="upd">${esc(updAgo(KIND[k]))}</span><span class="rf" role="button" tabindex="-1" aria-label="${esc(t('refresh'))}" style="background:${H.rf[k]}" onclick="hRefresh(event,this,'${KIND[k]}')">${ic('refresh')}</span></button>`;
  $('hBadge').innerHTML=homeBadge();
  const movies=byType('movie').filter(visible),series=byType('series').filter(visible);
- const f=catalog['m-the-last-horizon']||movies[0],slides=homeSlides(f,movies,series);
+ const slides=[]; // the slider is off
  const pk=picks.map(id=>catalog[id]).filter(x=>x&&visible(x));
  const quick=[['favs','heart','#ff7a9a','favourites'],['recent','hist','#7cc4ff','recentT'],['search','search','var(--acc)','search']];
  const qb=([k,i,c,l])=>`<button onclick="${k==='recent'?"favMode='recent';go('favs')":k==='favs'?"favMode='fav';go('favs')":"go('search')"}"><span style="color:${c}">${ic(i)}</span>${t(l)}</button>`;
@@ -1730,7 +1752,7 @@ function linkItem(url,ttl,img){
  const id='x-'+url.split('').reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7).toString(36);
  const live=/\/live\/|\.(m3u8?|ts)(\?|$)|[?&](type|output)=m3u/i.test(url)&&!/\/(movie|series)\//i.test(url);
  let name=ttl;if(!name)try{name=decodeURIComponent(new URL(url).pathname.split('/').pop()).replace(/\.[a-z0-9]{2,4}$/i,'')||new URL(url).host}catch{name=url}
- return catalog[id]=catalog[id]||{id,type:live?'live':'movie',name,en:name,ar:name,url,poster:img||'',group:'',year:'',genre:'',dur:'',ext:1};
+ catV++;return catalog[id]=catalog[id]||{id,type:live?'live':'movie',name,en:name,ar:name,url,poster:img||'',group:'',year:'',genre:'',dur:'',ext:1};
 }
 function findTarget(q){
  q=String(q||'').trim();if(!q)return null;if(/^(https?|rtmps?|rtsp):\/\//i.test(q))return WEB_PAGE.test(q)&&!VIDEO_SITE(q)?{link:q}:{stream:q};
@@ -1838,7 +1860,7 @@ function liveCats(cur,fn){
   it('fav',t('favourites'),'heart','#ff7a9a',favs.filter(id=>catalog[id]&&catalog[id].type==='live').length)+it('recent',t('recentCh'),'hist','#7cc4ff',hist.filter(id=>catalog[id]&&catalog[id].type==='live').length)+'<div class="lsep"></div>'+
   it('all',t('all'),'tv','var(--acc)',live.length)+groups.map(g=>{const [i,c]=catLook(g);return it(g,g,i,c,cnt[g])}).join('');
 }
-function setLiveCat(k){liveState.cat=k;liveState.limit=300;renderLive();const l=$('liveList');if(l)l.scrollTop=0}
+function setLiveCat(k){liveState.cat=k;liveState.limit=isTvApp()?120:300;renderLive();const l=$('liveList');if(l)l.scrollTop=0}
 function renderLive(onlyList){
  if(!onlyList){
   const groups=liveGroups.filter(g=>!(S.parental&&isAdult({group:g})));
@@ -1858,7 +1880,7 @@ function renderLive(onlyList){
  document.querySelector('#live .ihd h1 span').textContent=isWide()?cn:t('liveTv');
  const curId=mini&&pItem?pItem.id:'';
  $('liveList').innerHTML=(list.slice(0,liveState.limit).map(x=>row(x,curId)).join('')||`<div class="empty">${t('noResults')}</div>`)+
-  (list.length>liveState.limit?`<button class="btn wide more" onclick="liveState.limit+=300;renderLive(true)">${t('loadMore')}</button>`:'');
+  (list.length>liveState.limit?`<button class="btn wide more" onclick="liveState.limit+=isTvApp()?120:300;renderLive(true)">${t('loadMore')}</button>`:'');
  epgWatch($('liveList'));
  if(!prevId||!catalog[prevId]||!list.some(x=>x.id===prevId))prevId=list[0]?list[0].id:null;
  if(isWide())paintPrev();
@@ -1903,10 +1925,14 @@ async function loadVodDates(force){
 }
 function vodSearch(ty){const pre=ty==='movie'?'movie':'series',b=$(pre+'Sb');b.classList.toggle('hidden');if(!b.classList.contains('hidden'))setTimeout(()=>$(pre+'Q').focus(),50);else if(vod[ty].q){vod[ty].q='';$(pre+'Q').value='';renderVod(ty)}}
 function setVodCat(ty,k){vod[ty].cat=k;vod[ty].limit=60;renderVod(ty);scrollTo({top:0,behavior:'smooth'})}
+const vodM={};
+function vodMemo(ty){
+ const k=catV+'|'+!!S.parental,m=vodM[ty];if(m&&m.k===k&&m.cat===catalog)return m;
+ const all=byType(ty).filter(visible),cnt={};all.forEach(x=>cnt[x.genre]=(cnt[x.genre]||0)+1);
+ let yr=null;return vodM[ty]={k,cat:catalog,all,cnt,genres:Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]),byYear:()=>yr||(yr=[...all].sort((a,b)=>(b.year||0)-(a.year||0)))};
+}
 function renderVod(ty,onlyGrid){
- const st=vod[ty],pre=ty==='movie'?'movie':'series',all=byType(ty).filter(visible);
- const cnt={};all.forEach(x=>cnt[x.genre]=(cnt[x.genre]||0)+1);
- const genres=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+ const st=vod[ty],pre=ty==='movie'?'movie':'series',vm=vodMemo(ty),all=vm.all,cnt=vm.cnt,genres=vm.genres;
  $(pre+'Count').textContent=t(ty==='movie'?'hMv':'hSe',{n:all.length.toLocaleString()});
  if(!onlyGrid){
   if(!['all',...genres].includes(st.cat))st.cat='all';
@@ -1917,7 +1943,7 @@ function renderVod(ty,onlyGrid){
   $(pre+'Pills').innerHTML=`<button class="pill catdd" onclick="openCats('${ty}',this)">${ic('grid')}<span>${esc(st.cat==='all'?t('all'):gname(st.cat))}</span><i class="ddc">${ic('chev')}</i></button>`;
  }
  let list=st.cat==='all'?all:all.filter(x=>x.genre===st.cat);
- if(st.cat==='all'&&!list.some(x=>x.pl))list=[...list].sort((a,b)=>(b.year||0)-(a.year||0));
+ if(st.cat==='all'&&!list.some(x=>x.pl))list=vm.byYear();
  const q=st.q.trim().toLowerCase();
  if(q)list=list.filter(x=>[x.en,x.ar,gname(x.genre)].some(s=>s&&s.toLowerCase().includes(q)));
  const lim=st.limit||60;
@@ -2174,7 +2200,7 @@ function renderPlayerInfo(){
  if(lv&&isWide())$('pCats').innerHTML=liveCats(x.group,'pCatPick');
  // the whole list in its own order (a page of 200 around the current one), so nothing moves or vanishes
  const i=Math.max(0,pi),from=Math.floor(i/200)*200;
- const list=x.ext?[]:pPool.slice(from,from+200);
+ const list=x.ext||!lv?[]:pPool.slice(from,from+200); // films and episodes: no list beside or under them
  $('pListTitle').textContent=x.ext?'':t(lv?'moreCh':'upNext');
  const key=(pPool[0]&&pPool[0].id)+'|'+pPool.length+'|'+from,pl=$('pList');
  if(pl.dataset.key===key){pl.querySelectorAll('.cr').forEach((r,k)=>r.classList.toggle('cur',list[k]&&list[k].id===x.id));return}

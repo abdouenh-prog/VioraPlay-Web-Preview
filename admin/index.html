@@ -947,7 +947,7 @@ window.delStaff=async id=>{await api('staff_delete',{id}).catch(()=>{});toast(t(
 
 /* ================= settings ================= */
 let setCache=null,setSec='app',oneSignalOk=false,setX={};
-const SECS=[['app','phone','#6cb8ff'],['slider','slides','#ff9f5a'],['trial','gift','#ff7ab6'],['access','users','#5fdc8f'],['prot','shield','#a78bfa'],['ads','ad','#f2c14e'],['apk','android','#7ddc5f'],['int','puzzle','#5fdc8f'],['sec','key','#ff8a7a']];
+const SECS=[['app','phone','#6cb8ff'],['trial','gift','#ff7ab6'],['access','users','#5fdc8f'],['prot','shield','#a78bfa'],['ads','ad','#f2c14e'],['apk','android','#7ddc5f'],['int','puzzle','#5fdc8f'],['sec','key','#ff8a7a']];
 async function renderSettings(){
  $('view').innerHTML=intro('gear',t('setT'),t('setD'))+`<div class="sets"><div class="side"><div class="cap">${t('sections')}</div>${SECS.map(([k,i,c])=>`<button class="${setSec===k?'on':''}" style="--c:${c}" onclick="setSec='${k}';renderSettings()"><span class="si">${ic(i)}</span><span><b>${t('s_'+k)}</b><small>${t('s_'+k+'D')}</small></span></button>`).join('')}</div><div id="spanel"><div class="card"><div class="empty">…</div></div></div></div>`;
  const j=await api('settings').catch(()=>null);if(!j||view!=='settings')return;setCache=j.settings;oneSignalOk=j.onesignal;setX=j;drawSettings();
