@@ -837,7 +837,7 @@ final class PhoneLive extends LiveBase {
             TextView name = (TextView) row.getChildAt(0);
             name.setText(g.equals("all") ? s("all", "All") : g);
             name.setTextColor(sel ? acc : ink);
-            name.setTypeface(sel ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            name.setTypeface(Fonts.of(sel));
             int[] a = g.equals("all") ? null : d.groups.get(g);
             ((TextView) row.getChildAt(1)).setText(String.format(Locale.US, "%,d", g.equals("all") ? d.n : a == null ? 0 : a.length));
             row.getChildAt(2).setVisibility(sel ? VISIBLE : INVISIBLE);
@@ -914,7 +914,7 @@ final class PhoneLive extends LiveBase {
     }
 
     private EditText field(Context c, String hint) {
-        EditText e = new EditText(c);
+        EditText e = Fonts.tv(new EditText(c));
         e.setSingleLine(true);
         e.setHint(hint);
         e.setHintTextColor(muted);
@@ -934,11 +934,11 @@ final class PhoneLive extends LiveBase {
         catch (Exception e) { return Color.parseColor(def); }
     }
     private TextView text(Context c, String s, float size, int color, boolean bold) {
-        TextView t = new TextView(c);
+        TextView t = Fonts.tv(new TextView(c));
         t.setText(s);
         t.setTextColor(color);
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(size));
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        if (bold) t.setTypeface(Fonts.bold());
         t.setIncludeFontPadding(false);
         t.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
         return t;

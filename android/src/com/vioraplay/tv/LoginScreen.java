@@ -161,7 +161,7 @@ final class LoginScreen extends NatScreen {
             brow.addView(b, bl);
             box[i] = b;
         }
-        codeIn = new EditText(c);
+        codeIn = Fonts.tv(new EditText(c));
         codeIn.setBackground(null);
         codeIn.setTextColor(Color.TRANSPARENT);
         codeIn.setCursorVisible(false);
@@ -253,7 +253,7 @@ final class LoginScreen extends NatScreen {
         ((LinearLayout.LayoutParams) passIn.getLayoutParams()).weight = 1;
         ((LinearLayout.LayoutParams) passIn.getLayoutParams()).setMarginStart(px(10));
         passIn.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        passIn.setTypeface(Typeface.DEFAULT);
+        passIn.setTypeface(Fonts.reg());
         ownLoadB = button(c, "", true);
         LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(-1, px(46));
         ol.topMargin = px(16);
@@ -614,7 +614,7 @@ final class LoginScreen extends NatScreen {
         return t;
     }
     private EditText field(Context c, LinearLayout parent, boolean ltr) {
-        EditText e = new EditText(c);
+        EditText e = Fonts.tv(new EditText(c));
         e.setSingleLine(true);
         e.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(13.5f));
         e.setPadding(px(14), 0, px(14), 0);
@@ -655,11 +655,11 @@ final class LoginScreen extends NatScreen {
         catch (Exception e) { return Color.parseColor(def); }
     }
     private TextView text(Context c, String s, float size, int color, boolean bold) {
-        TextView t = new TextView(c);
+        TextView t = Fonts.tv(new TextView(c));
         t.setText(s);
         t.setTextColor(color);
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(size));
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        if (bold) t.setTypeface(Fonts.bold());
         t.setIncludeFontPadding(false);
         t.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
         return t;

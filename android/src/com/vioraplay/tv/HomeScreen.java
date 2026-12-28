@@ -589,11 +589,11 @@ final class HomeScreen extends FrameLayout implements HomeUi {
         catch (Exception e) { return Color.parseColor(def); }
     }
     private TextView text(Context c, String s, float size, int color, boolean bold) {
-        TextView t = new TextView(c);
+        TextView t = Fonts.tv(new TextView(c));
         t.setText(s);
         t.setTextColor(color);
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(size));
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        if (bold) t.setTypeface(Fonts.bold());
         t.setIncludeFontPadding(false);
         t.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
         return t;

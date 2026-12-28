@@ -863,6 +863,13 @@ final class PhoneVod extends VodBase {
         }
     }
 
+    /** an episode's length: "48 د", "48 min", "48m" */
+    private String mins(double secs) {
+        String u = s("mShort", "min").trim();
+        long m = Math.max(1, Math.round(secs / 60));
+        return u.equals("m") ? m + "m" : m + " " + u;
+    }
+
     private String left(double t, double d) {
         int m = (int) Math.max(1, Math.round((d - t) / 60));
         return s("left", "{n} min left").replace("{n}", String.valueOf(m));
@@ -890,50 +897,82 @@ final class PhoneVod extends VodBase {
         fillEps(epBox, s);
     }
 
+    /** The episodes as rows: each with its picture from the provider (a plain tile when there is none), its number,
+     *  its length and how much of it was watched; the one to go on with stands out. */
     private void fillEps(LinearLayout box, final int s) {
         box.removeAllViews();
         Context c = getContext();
+        int[] res = resumeEp();
         for (int e = 0; e < epN(s); e++) {
             final int ei = e;
             JSONObject ep = ep(s, e);
             boolean now = mode == 2 && s == playSeason && e == playEp;
+            boolean mark = now || mode != 2 && res[2] == 1 && s == res[0] && e == res[1];
+            int no = ep.optInt("e", e + 1);
             LinearLayout row = new LinearLayout(c);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(px(18), px(10), px(14), px(10));
+            row.setPadding(px(12), px(8), px(12), px(8));
             row.setClickable(true);
-            row.setBackgroundColor(now ? (acc & 0x00FFFFFF) | 0x14000000 : 0);
-            TextView no = text(c, String.valueOf(ep.optInt("e", e + 1)), 14, now ? on : ink, true);
-            no.setGravity(Gravity.CENTER);
-            no.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
-            no.setBackground(box(now ? acc : panel2, now ? 0 : line, 10, now ? 0 : 1));
-            row.addView(no, new LinearLayout.LayoutParams(px(42), px(42)));
+            row.setBackground(mark ? box((acc & 0x00FFFFFF) | 0x16000000, 0, 14, 0) : null);
+
+            // the picture
+            FrameLayout th = new FrameLayout(c);
+            th.setBackground(box(0xFF232A33, 0, 10, 0));
+            th.setClipToOutline(true);
+            String img = ep.optString("img");
+            if (!img.isEmpty()) {
+                ImageView iv = new ImageView(c);
+                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                th.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+                Logos.show(iv, img, px(132));
+            } else {
+                Icons.View24 ph = new Icons.View24(c, "tri", 0x55FFFFFF);
+                ph.fill(true);
+                th.addView(ph, new FrameLayout.LayoutParams(px(22), px(22), Gravity.CENTER));
+            }
+            double tt = ep.optDouble("t", 0), dd = ep.optDouble("d", 0);
+            if (dd <= 0) dd = ep.optInt("len");
+            if (mark) {
+                FrameLayout pl = new FrameLayout(c);
+                pl.setBackground(box(0xAA000000, 0, 14, 0));
+                Icons.View24 pi = new Icons.View24(c, "tri", Color.WHITE);
+                pi.fill(true);
+                pl.addView(pi, new FrameLayout.LayoutParams(px(12), px(12), Gravity.CENTER));
+                th.addView(pl, new FrameLayout.LayoutParams(px(28), px(28), Gravity.CENTER));
+            }
+            TextView badge = text(c, String.valueOf(no), 11, Color.WHITE, true);
+            badge.setPadding(px(6), 0, px(6), 0);
+            badge.setBackground(box(0xB3000000, 0, 6, 0));
+            FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
+            bp.setMargins(px(5), px(5), px(5), px(6));
+            th.addView(badge, bp);
+            if (tt > 5 && dd > 0) {
+                Bar b = new Bar(c, false);
+                b.set((float) (tt / dd));
+                th.addView(b, new FrameLayout.LayoutParams(-1, px(3), Gravity.BOTTOM));
+            }
+            row.addView(th, new LinearLayout.LayoutParams(px(132), px(74)));
+
+            // the name, the length, where it stopped
             LinearLayout tx = new LinearLayout(c);
             tx.setOrientation(LinearLayout.VERTICAL);
-            tx.setPadding(px(12), 0, px(8), 0);
+            tx.setPadding(px(12), 0, px(4), 0);
             row.addView(tx, new LinearLayout.LayoutParams(0, -2, 1));
             String et = ep.optString("title");
-            TextView nm = text(c, et.isEmpty() ? s("episode", "Episode {n}").replace("{n}", String.valueOf(ep.optInt("e", e + 1))) : et, 14, now ? acc : ink, true);
-            nm.setSingleLine(true);
+            TextView nm = text(c, et.isEmpty() ? s("episode", "Episode {n}").replace("{n}", String.valueOf(no)) : et, 14.5f, now ? acc : ink, true);
+            nm.setMaxLines(2);
             nm.setEllipsize(TextUtils.TruncateAt.END);
             tx.addView(nm);
-            double tt = ep.optDouble("t", 0), dd = ep.optDouble("d", 0);
-            if (dd > 0) {
-                TextView sub = text(c, tt > 5 ? left(tt, dd) : Math.round(dd / 60) + " min", 11.5f, muted, false);
-                sub.setPadding(0, px(4), 0, 0);
-                tx.addView(sub);
-                if (tt > 5) {
-                    Bar b = new Bar(c, false);
-                    b.set((float) (tt / dd));
-                    LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, px(3));
-                    bl.topMargin = px(6);
-                    tx.addView(b, bl);
-                }
+            String sub = tt > 5 && dd > 0 ? left(tt, dd) : dd > 0 ? mins(dd) : "";
+            if (!sub.isEmpty()) {
+                TextView su = text(c, sub, 12, mark ? acc : muted, false);
+                su.setPadding(0, px(4), 0, 0);
+                tx.addView(su);
             }
-            Icons.View24 pi = new Icons.View24(c, "tri", now ? acc : muted);
-            pi.fill(true);
-            row.addView(pi, new LinearLayout.LayoutParams(px(16), px(16)));
             row.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { playEpisode(s, ei); } });
-            box.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
+            rl.setMargins(px(6), px(2), px(6), px(2));
+            box.addView(row, rl);
         }
     }
 
@@ -1481,7 +1520,7 @@ final class PhoneVod extends VodBase {
             TextView name = (TextView) row.getChildAt(0);
             name.setText(pickLabels[k]);
             name.setTextColor(sel ? acc : ink);
-            name.setTypeface(sel ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            name.setTypeface(Fonts.of(sel));
             ((TextView) row.getChildAt(1)).setText(pickCounts == null ? "" : pickCounts[k]);
             row.getChildAt(2).setVisibility(sel ? VISIBLE : INVISIBLE);
         }
@@ -1585,7 +1624,7 @@ final class PhoneVod extends VodBase {
     }
 
     private EditText field(Context c, String hint) {
-        EditText e = new EditText(c);
+        EditText e = Fonts.tv(new EditText(c));
         e.setSingleLine(true);
         e.setHint(hint);
         e.setHintTextColor(muted);
@@ -1614,11 +1653,11 @@ final class PhoneVod extends VodBase {
         catch (Exception e) { return Color.parseColor(def); }
     }
     private TextView text(Context c, String s, float size, int color, boolean bold) {
-        TextView x = new TextView(c);
+        TextView x = Fonts.tv(new TextView(c));
         x.setText(s);
         x.setTextColor(color);
         x.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(size));
-        if (bold) x.setTypeface(Typeface.DEFAULT_BOLD);
+        if (bold) x.setTypeface(Fonts.bold());
         x.setIncludeFontPadding(false);
         x.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
         return x;

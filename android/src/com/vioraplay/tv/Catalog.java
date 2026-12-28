@@ -25,7 +25,9 @@ final class Catalog {
 
     static final class Item {
         String id, name, group = "", logo = "", url = "", year = "", plot = "";
+        String img = "";   // an episode's own picture (from the provider)
         int type, s, e, n, xt;
+        int secs;          // an episode's length, when the provider gives it
         float rating;
         long at;
         Item parent;
@@ -91,6 +93,7 @@ final class Catalog {
             Matcher m = SE.matcher(name);
             Item e = new Item();
             e.type = EPISODE; e.id = "e-" + hash(url); e.parent = s; e.name = name; e.url = url;
+            if (lg != null && !lg.isEmpty() && !lg.equals(s.logo)) e.img = lg; // its own picture, not the series cover
             e.n = s.eps.size() + 1;
             if (m.find()) { e.s = Integer.parseInt(m.group(1)); e.e = Integer.parseInt(m.group(2)); } else { e.s = 1; e.e = e.n; }
             s.eps.add(e); byId.put(e.id, e);

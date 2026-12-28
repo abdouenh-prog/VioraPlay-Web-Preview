@@ -139,7 +139,7 @@ final class Sheet extends FrameLayout {
         JSONObject in = j.optJSONObject("input");
         if (in != null) {
             final String kind = in.optString("kind", "text");
-            input = new EditText(c);
+            input = Fonts.tv(new EditText(c));
             input.setTextColor(ink);
             input.setHintTextColor(muted);
             input.setHint(in.optString("ph", ""));
@@ -159,7 +159,7 @@ final class Sheet extends FrameLayout {
                 input.setGravity(Gravity.CENTER);
                 input.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
                 input.setLetterSpacing(0.6f);
-                input.setTypeface(Typeface.DEFAULT_BOLD);
+                input.setTypeface(Fonts.bold());
                 h = px(54);
             } else if (kind.equals("tel")) {
                 input.setInputType(InputType.TYPE_CLASS_PHONE);
@@ -343,11 +343,11 @@ final class Sheet extends FrameLayout {
         catch (Exception e) { return Color.parseColor(def); }
     }
     private TextView text(String s, float size, int color, boolean bold) {
-        TextView t = new TextView(getContext());
+        TextView t = Fonts.tv(new TextView(getContext()));
         t.setText(s);
         t.setTextColor(color);
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(size));
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        if (bold) t.setTypeface(Fonts.bold());
         t.setIncludeFontPadding(false);
         t.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
         return t;

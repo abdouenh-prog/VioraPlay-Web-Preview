@@ -826,6 +826,13 @@ final class Engine {
                             ep.name = e.optString("title").trim().replaceFirst("(?i)^.*?S\\d+\\s*E\\d+\\s*[-–:]?\\s*", "").trim();
                             String ext = e.optString("container_extension", "mp4").replaceAll("[^a-zA-Z0-9]", "");
                             ep.url = cr[0] + "/series/" + enc(cr[1]) + "/" + enc(cr[2]) + "/" + e.optString("id") + "." + (ext.isEmpty() ? "mp4" : ext);
+                            JSONObject ei = e.optJSONObject("info");
+                            if (ei != null) {
+                                String im = ei.optString("movie_image");
+                                if (im.matches("(?i)^https?://.+")) ep.img = im;
+                                ep.secs = ei.optInt("duration_secs");
+                                if (ep.secs <= 0) ep.secs = hms(ei.optString("duration"));
+                            }
                             eps.add(ep);
                         }
                     }
@@ -842,6 +849,13 @@ final class Engine {
                 after.run();
             } });
         } });
+    }
+    /** "01:02:03" (or "45:10", minutes and seconds) in seconds */
+    static int hms(String s) {
+        if (s == null || !s.matches("\\d{1,2}(:\\d{1,2}){1,2}")) return 0;
+        int v = 0;
+        for (String p : s.split(":")) v = v * 60 + Integer.parseInt(p);
+        return v;
     }
     static int toInt(String s) { try { return (int) Double.parseDouble(s.trim()); } catch (Exception e) { return 0; } }
 
@@ -1132,7 +1146,7 @@ final class Engine {
                 "none", t("noResults"), "cast", t("cast"), "director", t(mv ? "director" : "creator"), "season", t("season", "n", "{n}"), "episode", t("episode", "n", "{n}"),
                 "episodes", t("episodes"), "more", t("natMore"), "recentS", t("recentT"), "cats", t("natCatsT"), "catsN", t("natCatsN"), "findCat", t("natFindCat"),
                 "titles", t(mv ? "pvMovies" : "pvSeries"), "sort", t("pvSort"), "sortNew", t("pvNew"), "sortAz", t("pvAz"), "sortRate", t("pvRate"), "sortYear", t("pvYear"),
-                "left", t("minLeft", "n", "{n}"), "contS", t("pvCont"), "fromStart", t("pvStart"), "seasons", t("pvSeasons"), "subs", t("pvSubs"), "audio", t("pvAudio"),
+                "left", t("minLeft", "n", "{n}"), "mShort", t("mShort"), "contS", t("pvCont"), "fromStart", t("pvStart"), "seasons", t("pvSeasons"), "subs", t("pvSubs"), "audio", t("pvAudio"),
                 "fit", t("pvFit"), "speed", t("pvSpeed"), "off", t("pvOff"), "fitFit", t("pvFitFit"), "fitFill", t("pvFitFill"), "fitStretch", t("pvFitStr"),
                 "normal", t("pvNormal"), "noTracks", t("pvOne"));
         ui.openVod(ty, o("favs", idsOf(favs, type), "recent", idsOf(hist, type), "cont", cont, "open", openId == null ? "" : openId, "play", autoPlay ? 1 : 0,
@@ -1296,7 +1310,7 @@ final class Engine {
                     if (nm != null) for (int i = 0; i < nm.length(); i++) if (nm.optJSONObject(i).optInt("n") == e.e) { tt = nm.optJSONObject(i).optString("name"); break; }
                     if (tt.isEmpty() && e.id.startsWith("xe-") && !e.name.isEmpty()) tt = e.name;
                     JSONObject pr = prog.optJSONObject(e.id);
-                    eps.put(o("id", e.id, "e", e.e, "title", tt, "url", e.url, "t", pr == null ? 0 : pr.optDouble("t"), "d", pr == null ? 0 : pr.optDouble("d")));
+                    eps.put(o("id", e.id, "e", e.e, "title", tt, "url", e.url, "t", pr == null ? 0 : pr.optDouble("t"), "d", pr == null ? 0 : pr.optDouble("d"), "img", e.img, "len", e.secs));
                 }
                 seasons.put(o("s", en.getKey(), "eps", eps));
             }
@@ -1523,7 +1537,7 @@ final class Engine {
                 : hd.equals("about") ? cfg.optString("about") : hd.equals("contact") ? cfg.optString("contact") : "";
         if (hd.equals("contact") && own.isEmpty() && link) { openLink(sup); return; }
         String txt = !own.isEmpty() ? own : hd.equals("contact") && !sup.isEmpty() ? sup : t(def);
-        if (hd.equals("about")) txt += "\n\nVideo: VLC (libVLC, LGPL 2.1) — videolan.org";
+        if (hd.equals("about")) txt += "\n\nVideo: VLC (libVLC, LGPL 2.1) — videolan.org\nFont: Readex Pro (SIL Open Font License 1.1)";
         JSONArray bt = new JSONArray();
         if (hd.equals("contact") && !own.isEmpty() && link) { bt.put(o("k", "c", "l", t("contact"), "s", "p")); bt.put(o("k", "x", "l", "OK")); }
         else bt.put(o("k", "x", "l", "OK", "s", "p"));

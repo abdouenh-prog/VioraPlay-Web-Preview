@@ -114,13 +114,13 @@ final class SearchScreen extends NatScreen {
         col.addView(bar, new LinearLayout.LayoutParams(-1, px(48)));
         FrameLayout fw = new FrameLayout(c);
         bar.addView(fw, new LinearLayout.LayoutParams(0, -1, 1));
-        field = new EditText(c);
+        field = Fonts.tv(new EditText(c));
         field.setSingleLine(true);
         field.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(15));
         field.setPaddingRelative(px(44), 0, px(16), 0);
         field.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         field.setShowSoftInputOnFocus(false);
-        field.setTypeface(Typeface.DEFAULT_BOLD);
+        field.setTypeface(Fonts.bold());
         field.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence a, int b, int x, int y) { }
             public void onTextChanged(CharSequence a, int b, int x, int y) { }
@@ -570,11 +570,11 @@ final class SearchScreen extends NatScreen {
         catch (Exception e) { return Color.parseColor(def); }
     }
     private TextView text(Context c, String s, float size, int color, boolean bold) {
-        TextView t = new TextView(c);
+        TextView t = Fonts.tv(new TextView(c));
         t.setText(s);
         t.setTextColor(color);
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(size));
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        if (bold) t.setTypeface(Fonts.bold());
         t.setIncludeFontPadding(false);
         t.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
         return t;

@@ -198,7 +198,7 @@ abstract class PhoneScreen extends NatScreen {
     }
 
     EditText field(Context c, String hint, boolean pass) {
-        EditText e = new EditText(c);
+        EditText e = Fonts.tv(new EditText(c));
         e.setSingleLine(true);
         e.setHint(hint);
         e.setHintTextColor(muted);
@@ -208,17 +208,17 @@ abstract class PhoneScreen extends NatScreen {
         e.setIncludeFontPadding(false);
         e.setBackground(box(panel, line, 14, 1));
         e.setImeOptions(EditorInfo.IME_ACTION_NEXT | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        if (pass) { e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD); e.setTypeface(Typeface.DEFAULT); }
+        if (pass) { e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD); e.setTypeface(Fonts.reg()); }
         else e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         return e;
     }
 
     TextView text(Context c, String s, float size, int color, boolean bold) {
-        TextView x = new TextView(c);
+        TextView x = Fonts.tv(new TextView(c));
         x.setText(s);
         x.setTextColor(color);
         x.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(size));
-        if (bold) x.setTypeface(Typeface.DEFAULT_BOLD);
+        if (bold) x.setTypeface(Fonts.bold());
         x.setIncludeFontPadding(false);
         x.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
         return x;

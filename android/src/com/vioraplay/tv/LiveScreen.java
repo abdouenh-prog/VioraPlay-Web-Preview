@@ -200,7 +200,7 @@ final class LiveScreen extends LiveBase {
         page.addView(top, new LinearLayout.LayoutParams(-1, px(40)));
         title = text(c, s("title", "Live TV"), 21, ink, true);
         top.addView(title, new LinearLayout.LayoutParams(px(200), -2));
-        search = new EditText(c);
+        search = Fonts.tv(new EditText(c));
         search.setSingleLine(true);
         search.setHint("\uD83D\uDD0D  " + s("search", "Search channels…"));
         search.setHintTextColor(muted);
@@ -729,7 +729,7 @@ final class LiveScreen extends LiveBase {
             TextView name = (TextView) row.getChildAt(0), cnt = (TextView) row.getChildAt(1);
             name.setText(c.key.equals("fav") ? "\u2665  " + c.name : c.key.equals("recent") ? "\u21BA  " + c.name : c.name);
             name.setTextColor(sel ? acc : ink);
-            name.setTypeface(Typeface.DEFAULT, sel ? Typeface.BOLD : Typeface.NORMAL);
+            name.setTypeface(Fonts.of(sel));
             cnt.setText(String.valueOf(c.count));
             cnt.setTextColor(sel ? acc : muted);
             row.setSelected(sel);
@@ -779,7 +779,7 @@ final class LiveScreen extends LiveBase {
             TextView name = (TextView) row.getChildAt(2);
             name.setText(d.name[k]);
             name.setTextColor(cur ? acc : ink);
-            name.setTypeface(Typeface.DEFAULT, cur ? Typeface.BOLD : Typeface.NORMAL);
+            name.setTypeface(Fonts.of(cur));
             row.getChildAt(3).setVisibility(favs.contains(d.id[k]) ? VISIBLE : GONE);
             row.setSelected(cur);
         }
@@ -798,11 +798,11 @@ final class LiveScreen extends LiveBase {
     }
 
     private TextView text(Context c, String s, float size, int color, boolean bold) {
-        TextView t = new TextView(c);
+        TextView t = Fonts.tv(new TextView(c));
         t.setText(s);
         t.setTextColor(color);
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(size));
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        if (bold) t.setTypeface(Fonts.bold());
         t.setIncludeFontPadding(false);
         t.setTextAlignment(TEXT_ALIGNMENT_VIEW_START); // Latin names still start on the right in Arabic
         return t;

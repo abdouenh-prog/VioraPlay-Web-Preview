@@ -108,7 +108,7 @@ final class PhoneLogin extends PhoneScreen {
             brow.addView(b, bl);
             box[i] = b;
         }
-        codeIn = new EditText(c);
+        codeIn = Fonts.tv(new EditText(c));
         codeIn.setBackground(null);
         codeIn.setTextColor(0);
         codeIn.setCursorVisible(false);

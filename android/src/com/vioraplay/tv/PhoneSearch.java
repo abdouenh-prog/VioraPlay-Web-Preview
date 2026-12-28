@@ -65,7 +65,7 @@ final class PhoneSearch extends PhoneScreen {
         favT.setGravity(Gravity.CENTER_VERTICAL);
         findIc = new Icons.View24(c, "search", muted);
         findBox.addView(findIc, new LinearLayout.LayoutParams(px(18), px(18)));
-        field = new EditText(c);
+        field = Fonts.tv(new EditText(c));
         field.setSingleLine(true);
         field.setBackground(null);
         field.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px(15));

@@ -167,7 +167,7 @@ final class VodScreen extends VodBase {
         head = text(c, "", 12, muted, false);
         head.setPadding(0, px(3), 0, 0);
         tl.addView(head);
-        search = new EditText(c);
+        search = Fonts.tv(new EditText(c));
         search.setSingleLine(true);
         search.setHint("\uD83D\uDD0D  " + s("search", "Search…"));
         search.setHintTextColor(muted);
@@ -303,7 +303,7 @@ final class VodScreen extends VodBase {
         epList.setAdapter(epAd);
         epList.setClipToPadding(false);
         epList.setPadding(0, px(2), px(40), px(2));
-        serBox.addView(epList, new LinearLayout.LayoutParams(-1, px(96)));
+        serBox.addView(epList, new LinearLayout.LayoutParams(-1, px(152)));
 
         moreHead = text(c, s("more", "More like this"), 12.5f, muted, true);
         moreHead.setPadding(px(4), px(16), 0, px(8));
@@ -911,7 +911,7 @@ final class VodScreen extends VodBase {
             TextView name = (TextView) row.getChildAt(0), cnt = (TextView) row.getChildAt(1);
             name.setText(c.key.equals("fav") ? "\u2665  " + c.name : c.key.equals("cont") ? "\u25B6  " + c.name : c.name);
             name.setTextColor(sel ? acc : ink);
-            name.setTypeface(Typeface.DEFAULT, sel ? Typeface.BOLD : Typeface.NORMAL);
+            name.setTypeface(Fonts.of(sel));
             cnt.setText(String.valueOf(c.count));
             cnt.setTextColor(sel ? acc : muted);
             row.setSelected(sel);
@@ -1042,6 +1042,8 @@ final class VodScreen extends VodBase {
         }
     }
 
+    /** The episodes in a row: each card with its picture from the provider (a plain tile when there is none),
+     *  its number, its name and its length or what is left; the remote's choice has a green frame. */
     private final class EpAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         @Override public int getItemCount() { return epCount(seasonSel); }
         @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup p, int ty) {
@@ -1049,27 +1051,47 @@ final class VodScreen extends VodBase {
             LinearLayout card = new LinearLayout(c);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setFocusable(true);
-            card.setPadding(px(14), px(12), px(14), px(10));
+            card.setPadding(px(4), px(4), px(4), px(4));
             StateListDrawable st = new StateListDrawable();
-            st.addState(new int[]{android.R.attr.state_focused}, box((acc & 0x00FFFFFF) | 0x2E000000, acc, 12, 2));
-            st.addState(new int[]{}, box((panel & 0x00FFFFFF) | 0xE6000000, line, 12, 1));
+            st.addState(new int[]{android.R.attr.state_focused}, box((acc & 0x00FFFFFF) | 0x24000000, acc, 12, 2.5f));
+            st.addState(new int[]{}, box(0, 0, 12, 0));
             card.setBackground(st);
-            RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(px(210), -1);
-            lp.setMarginEnd(px(10));
+            RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(px(184), -1);
+            lp.setMarginEnd(px(8));
             card.setLayoutParams(lp);
-            TextView no = text(c, "", 12, acc, true);
-            card.addView(no);
-            TextView name = text(c, "", 14, ink, true);
-            name.setPadding(0, px(6), 0, 0);
-            name.setMaxLines(2);
-            name.setEllipsize(TextUtils.TruncateAt.END);
-            card.addView(name, new LinearLayout.LayoutParams(-1, 0, 1));
-            TextView left = text(c, "", 11.5f, muted, false);
-            card.addView(left);
+            FrameLayout th = new FrameLayout(c);
+            th.setBackground(box(0xFF232A33, 0, 9, 0));
+            th.setClipToOutline(true);
+            card.addView(th, new LinearLayout.LayoutParams(-1, px(99)));
+            Icons.View24 ph = new Icons.View24(c, "tri", 0x55FFFFFF);
+            ph.fill(true);
+            th.addView(ph, new FrameLayout.LayoutParams(px(22), px(22), Gravity.CENTER));        // 0: no picture
+            ImageView iv = new ImageView(c);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            th.addView(iv, new FrameLayout.LayoutParams(-1, -1));                               // 1: the picture
+            FrameLayout pl = new FrameLayout(c);
+            pl.setBackground(box(0xAA000000, 0, 15, 0));
+            Icons.View24 pi = new Icons.View24(c, "tri", Color.WHITE);
+            pi.fill(true);
+            pl.addView(pi, new FrameLayout.LayoutParams(px(13), px(13), Gravity.CENTER));
+            th.addView(pl, new FrameLayout.LayoutParams(px(30), px(30), Gravity.CENTER));        // 2: to go on with
+            TextView badge = text(c, "", 11, Color.WHITE, true);
+            badge.setPadding(px(6), 0, px(6), 0);
+            badge.setBackground(box(0xB3000000, 0, 6, 0));
+            FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
+            bp.setMargins(px(5), px(5), px(5), px(7));
+            th.addView(badge, bp);                                                              // 3: its number
             Bar pb = new Bar(c);
-            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, px(5));
-            bl.topMargin = px(6);
-            card.addView(pb, bl);
+            th.addView(pb, new FrameLayout.LayoutParams(-1, px(4), Gravity.BOTTOM));             // 4: watched
+            TextView name = text(c, "", 13.5f, ink, true);
+            name.setPadding(px(2), px(7), px(2), 0);
+            name.setSingleLine(true);
+            name.setEllipsize(TextUtils.TruncateAt.END);
+            card.addView(name);
+            TextView sub = text(c, "", 11.5f, muted, false);
+            sub.setPadding(px(2), px(2), px(2), 0);
+            sub.setSingleLine(true);
+            card.addView(sub);
             card.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) {
                 int pos = epList.getChildAdapterPosition(v);
                 if (pos >= 0) playEpisode(seasonSel, pos);
@@ -1081,15 +1103,36 @@ final class VodScreen extends VodBase {
             JSONObject ep = ep(seasonSel, i);
             if (ep == null) return;
             int en = ep.optInt("e", i + 1);
-            ((TextView) card.getChildAt(0)).setText(s("episode", "Episode {n}").replace("{n}", String.valueOf(en)));
-            String title = ep.optString("title");
-            ((TextView) card.getChildAt(1)).setText(title.isEmpty() ? "S" + seasons.get(seasonSel).optInt("s", 1) + " · E" + en : title);
+            FrameLayout th = (FrameLayout) card.getChildAt(0);
+            ImageView iv = (ImageView) th.getChildAt(1);
+            String img = ep.optString("img");
+            th.getChildAt(0).setVisibility(img.isEmpty() ? VISIBLE : GONE);
+            iv.setVisibility(img.isEmpty() ? GONE : VISIBLE);
+            if (!img.isEmpty()) Logos.show(iv, img, px(184)); else iv.setImageDrawable(null);
+            int[] res = resumeEp();
+            boolean mark = res[2] == 1 && res[0] == seasonSel && res[1] == i;
+            th.getChildAt(2).setVisibility(mark ? VISIBLE : GONE);
+            ((TextView) th.getChildAt(3)).setText(String.valueOf(en));
             double tt = ep.optDouble("t", 0), d = ep.optDouble("d", 0);
-            Bar pb = (Bar) card.getChildAt(3);
-            pb.setVisibility(tt > 5 && d > 0 ? VISIBLE : INVISIBLE);
+            if (d <= 0) d = ep.optInt("len");
+            Bar pb = (Bar) th.getChildAt(4);
+            pb.setVisibility(tt > 5 && d > 0 ? VISIBLE : GONE);
             if (d > 0) pb.set((float) (tt / d));
-            ((TextView) card.getChildAt(2)).setText(tt > 5 && d > 0 ? fmt((long) ((d - tt) * 1000)) : "");
+            String title = ep.optString("title");
+            TextView name = (TextView) card.getChildAt(1);
+            name.setText(title.isEmpty() ? s("episode", "Episode {n}").replace("{n}", String.valueOf(en)) : title);
+            name.setTextColor(mark ? acc : ink);
+            TextView sub = (TextView) card.getChildAt(2);
+            sub.setText(tt > 5 && d > 0 ? fmt((long) ((d - tt) * 1000)) : d > 0 ? mins(d) : "");
+            sub.setTextColor(mark ? acc : muted);
         }
+    }
+
+    /** an episode's length: "48 د", "48 min", "48m" */
+    private String mins(double secs) {
+        String u = s("mShort", "min").trim();
+        long m = Math.max(1, Math.round(secs / 60));
+        return u.equals("m") ? m + "m" : m + " " + u;
     }
 
     /** A thin progress bar. */
@@ -1126,11 +1169,11 @@ final class VodScreen extends VodBase {
         catch (Exception e) { return Color.parseColor(def); }
     }
     private TextView text(Context c, String s, float size, int color, boolean bold) {
-        TextView t = new TextView(c);
+        TextView t = Fonts.tv(new TextView(c));
         t.setText(s);
         t.setTextColor(color);
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(size));
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        if (bold) t.setTypeface(Fonts.bold());
         t.setIncludeFontPadding(false);
         t.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
         return t;

@@ -56,7 +56,7 @@ final class HouseAd extends FrameLayout {
         LinearLayout top = new LinearLayout(c);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(18), dp(14), dp(18), 0);
-        left = new TextView(c);
+        left = Fonts.tv(new TextView(c));
         left.setTextColor(0xFFEEF6F3);
         left.setTextSize(14);
         top.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -69,7 +69,7 @@ final class HouseAd extends FrameLayout {
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(18), 0, dp(18), dp(22));
-        TextView tag = new TextView(c);
+        TextView tag = Fonts.tv(new TextView(c));
         tag.setText(Lang.t("ad"));
         tag.setTextColor(0xFF151515);
         tag.setTextSize(12);
@@ -77,7 +77,7 @@ final class HouseAd extends FrameLayout {
         GradientDrawable tg = new GradientDrawable(); tg.setColor(0xFFF2C14E); tg.setCornerRadius(dp(6));
         tag.setBackground(tg);
         row.addView(tag);
-        TextView title = new TextView(c);
+        TextView title = Fonts.tv(new TextView(c));
         title.setText(ad.optString("title"));
         title.setTextColor(0xFFEEF6F3);
         title.setTextSize(16);
@@ -98,7 +98,7 @@ final class HouseAd extends FrameLayout {
     }
 
     private TextView button(Context c, boolean main) {
-        final TextView b = new TextView(c);
+        final TextView b = Fonts.tv(new TextView(c));
         b.setTextSize(15);
         b.setGravity(Gravity.CENTER);
         b.setPadding(dp(18), dp(9), dp(18), dp(9));

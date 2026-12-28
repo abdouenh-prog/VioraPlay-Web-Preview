@@ -80,6 +80,7 @@ public class MainActivity extends Activity implements Engine.Ui {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        Fonts.init(this); // the app's letters, before any screen is made
         setRequestedOrientation(normalOrientation());
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
