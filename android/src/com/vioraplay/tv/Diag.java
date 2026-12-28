@@ -49,13 +49,17 @@ final class Diag {
         step.delete();
         // the screen's thread answers every second; one that has not answered for 6 s is hanging
         final Handler main = new Handler(Looper.getMainLooper());
-        beat = System.currentTimeMillis();
+        // a clock that stops while the device sleeps and never jumps when the time is set
+        beat = android.os.SystemClock.uptimeMillis();
         Thread w = new Thread(new Runnable() { @Override public void run() {
             boolean told = false;
             while (true) {
-                main.post(new Runnable() { @Override public void run() { beat = System.currentTimeMillis(); } });
+                main.post(new Runnable() { @Override public void run() { beat = android.os.SystemClock.uptimeMillis(); } });
+                long t0 = android.os.SystemClock.uptimeMillis();
                 try { Thread.sleep(1000); } catch (InterruptedException e) { return; }
-                long late = System.currentTimeMillis() - beat;
+                long now = android.os.SystemClock.uptimeMillis();
+                if (now - t0 > 4000) { beat = now; continue; } // this watch itself was held up: the whole device was paused, not the screen
+                long late = now - beat;
                 if (late > 6000 && !told) {
                     told = true;
                     try { write("HUNG " + (late / 1000) + "s\n" + trace(Looper.getMainLooper().getThread().getStackTrace())); } catch (Throwable ignored) { }
