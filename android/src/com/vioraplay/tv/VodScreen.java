@@ -1056,13 +1056,13 @@ final class VodScreen extends VodBase {
             st.addState(new int[]{android.R.attr.state_focused}, box((acc & 0x00FFFFFF) | 0x24000000, acc, 12, 2.5f));
             st.addState(new int[]{}, box(0, 0, 12, 0));
             card.setBackground(st);
-            RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(px(184), -1);
+            RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(px(172), -1);
             lp.setMarginEnd(px(8));
             card.setLayoutParams(lp);
             FrameLayout th = new FrameLayout(c);
             th.setBackground(box(0xFF232A33, 0, 9, 0));
             th.setClipToOutline(true);
-            card.addView(th, new LinearLayout.LayoutParams(-1, px(99)));
+            card.addView(th, new LinearLayout.LayoutParams(-1, px(88)));
             Icons.View24 ph = new Icons.View24(c, "tri", 0x55FFFFFF);
             ph.fill(true);
             th.addView(ph, new FrameLayout.LayoutParams(px(22), px(22), Gravity.CENTER));        // 0: no picture
@@ -1108,7 +1108,7 @@ final class VodScreen extends VodBase {
             String img = ep.optString("img");
             th.getChildAt(0).setVisibility(img.isEmpty() ? VISIBLE : GONE);
             iv.setVisibility(img.isEmpty() ? GONE : VISIBLE);
-            if (!img.isEmpty()) Logos.show(iv, img, px(184)); else iv.setImageDrawable(null);
+            if (!img.isEmpty()) Logos.show(iv, img, px(172)); else iv.setImageDrawable(null);
             int[] res = resumeEp();
             boolean mark = res[2] == 1 && res[0] == seasonSel && res[1] == i;
             th.getChildAt(2).setVisibility(mark ? VISIBLE : GONE);

@@ -4,15 +4,15 @@ import android.content.Context;
 import android.graphics.Typeface;
 import android.widget.TextView;
 
-/** The app's letters: Readex Pro (Arabic and Latin, SIL Open Font License), regular and bold.
+/** The app's letters: IBM Plex Sans Arabic (Arabic and Latin, SIL Open Font License), regular and bold.
  *  Signs it does not have (★ ▶) come from the system font by themselves. */
 final class Fonts {
     private static Typeface reg = Typeface.DEFAULT, bold = Typeface.DEFAULT_BOLD;
 
     static void init(Context c) {
         try {
-            reg = Typeface.createFromAsset(c.getAssets(), "fonts/rx400.ttf");
-            bold = Typeface.createFromAsset(c.getAssets(), "fonts/rx700.ttf");
+            reg = Typeface.createFromAsset(c.getAssets(), "fonts/px400.ttf");
+            bold = Typeface.createFromAsset(c.getAssets(), "fonts/px700.ttf");
         } catch (Throwable e) { reg = Typeface.DEFAULT; bold = Typeface.DEFAULT_BOLD; }
     }
 

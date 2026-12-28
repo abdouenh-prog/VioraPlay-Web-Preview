@@ -928,6 +928,15 @@ final class Engine {
     }
 
     void sendHome() {
+        if (warming) {
+            // the lists are still being read: anything that asks for the home now (the account check, a theme)
+            // gets the kept one, still with the light passing over it, never one with 0 channels
+            String kept = p.getString("homeJ", "");
+            if (!kept.isEmpty()) {
+                try { ui.home(new JSONObject(kept).put("loading", 1).toString()); } catch (Exception ignored) { }
+                return;
+            }
+        }
         int nL = countVisible(cat.live), nM = countVisible(cat.movies), nS = countVisible(cat.series);
         String ac;
         boolean warn = false;
@@ -1539,7 +1548,7 @@ final class Engine {
                 : hd.equals("about") ? cfg.optString("about") : hd.equals("contact") ? cfg.optString("contact") : "";
         if (hd.equals("contact") && own.isEmpty() && link) { openLink(sup); return; }
         String txt = !own.isEmpty() ? own : hd.equals("contact") && !sup.isEmpty() ? sup : t(def);
-        if (hd.equals("about")) txt += "\n\nVideo: VLC (libVLC, LGPL 2.1) — videolan.org\nFont: Readex Pro (SIL Open Font License 1.1)";
+        if (hd.equals("about")) txt += "\n\nVideo: VLC (libVLC, LGPL 2.1) — videolan.org\nFont: IBM Plex Sans Arabic (SIL Open Font License 1.1)";
         JSONArray bt = new JSONArray();
         if (hd.equals("contact") && !own.isEmpty() && link) { bt.put(o("k", "c", "l", t("contact"), "s", "p")); bt.put(o("k", "x", "l", "OK")); }
         else bt.put(o("k", "x", "l", "OK", "s", "p"));

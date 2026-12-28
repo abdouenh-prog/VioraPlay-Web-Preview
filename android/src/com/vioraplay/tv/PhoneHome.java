@@ -16,6 +16,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
@@ -78,6 +79,11 @@ final class PhoneHome extends FrameLayout implements HomeUi {
         col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(col, new ScrollView.LayoutParams(-1, -2));
+        // the whole home on one screen: the big picture gives up the height the sections and
+        // "continue watching" need below it (never shorter than 290 dp, never taller than 400)
+        col.addOnLayoutChangeListener(new OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) { fitHero(); }
+        });
 
         /* the big picture */
         hero = new FrameLayout(c);
@@ -143,7 +149,7 @@ final class PhoneHome extends FrameLayout implements HomeUi {
         heroTag = text(c, "", 11, acc, true);
         heroTag.setLetterSpacing(0.09f);
         hx.addView(heroTag);
-        heroTitle = text(c, "", 28, Color.WHITE, true);
+        heroTitle = text(c, "", 25, Color.WHITE, true);
         heroTitle.setMaxLines(2);
         heroTitle.setEllipsize(TextUtils.TruncateAt.END);
         heroTitle.setPadding(0, px(5), 0, px(4));
@@ -536,4 +542,29 @@ final class PhoneHome extends FrameLayout implements HomeUi {
         if (strokeW > 0 && stroke != 0) g.setStroke(Math.max(1, px(strokeW)), stroke);
         return g;
     }
+
+    private void fitHero() {
+        int room = scroll.getHeight();
+        if (room <= 0 || hero.getHeight() <= 0) return;
+        int rest = col.getPaddingTop() + col.getPaddingBottom(); // what is under the big picture (the column itself may be stretched)
+        for (int i = 0; i < col.getChildCount(); i++) {
+            View ch = col.getChildAt(i);
+            if (ch == hero || ch.getVisibility() == GONE) continue;
+            rest += ch.getHeight();
+            if (ch.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) ch.getLayoutParams();
+                rest += m.topMargin + m.bottomMargin;
+            }
+        }
+        int want = Math.max(px(290), Math.min(px(400), room - rest));
+        if (Math.abs(want - hero.getHeight()) <= 2) return;
+        final int w = want;
+        post(new Runnable() { @Override public void run() {
+            ViewGroup.LayoutParams lp = hero.getLayoutParams();
+            if (lp.height == w) return;
+            lp.height = w;
+            hero.setLayoutParams(lp);
+        } });
+    }
+
 }
