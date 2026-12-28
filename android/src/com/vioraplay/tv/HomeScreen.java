@@ -213,7 +213,8 @@ final class HomeScreen extends FrameLayout implements HomeUi {
 
         JSONArray cn = j.optJSONArray("c");
         String[] names = {s("live", "Live TV"), s("movies", "Movies"), s("series", "Series")};
-        for (int i = 0; i < 3; i++) card[i].set(names[i], cn == null ? "" : cn.optString(i));
+        boolean loading = j.optInt("loading") == 1; // the lists are still being read: a light passes over the cards
+        for (int i = 0; i < 3; i++) { card[i].set(names[i], cn == null ? "" : cn.optString(i)); Shine.set(card[i], loading); }
 
         cont.clear();
         JSONArray ct = j.optJSONArray("cont");

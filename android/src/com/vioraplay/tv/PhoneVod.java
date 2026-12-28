@@ -99,7 +99,7 @@ final class PhoneVod extends VodBase {
     private final ImageView detBack, detPoster;
     private final TextView detTitle, detMeta, detPlot, castHead, resumeT, playBtn, startBtn, seasonChip, epCount, moreHead;
     private final LinearLayout tags, moreRow, castRow;
-    private final HorizontalScrollView moreScroll, castScroll;
+    private final HorizontalScrollView moreScroll, castScroll, epScroll;
     private final Bar resumeBar;
     private final FrameLayout detFav;
     private final Icons.View24 detFavI;
@@ -392,9 +392,15 @@ final class PhoneVod extends VodBase {
         epCount = text(c, "", 12.5f, muted, false);
         epCount.setPadding(px(12), 0, 0, 0);
         sr.addView(epCount);
+        // the episodes in one row that slides sideways: the page stays short however many there are
+        epScroll = new HorizontalScrollView(c);
+        epScroll.setHorizontalScrollBarEnabled(false);
+        epScroll.setClipToPadding(false);
+        epScroll.setPadding(px(12), px(10), px(12), px(4));
+        serBox.addView(epScroll, new LinearLayout.LayoutParams(-1, -2));
         epBox = new LinearLayout(c);
-        epBox.setOrientation(LinearLayout.VERTICAL);
-        serBox.addView(epBox, new LinearLayout.LayoutParams(-1, -2));
+        epBox.setOrientation(LinearLayout.HORIZONTAL);
+        epScroll.addView(epBox, new HorizontalScrollView.LayoutParams(-2, -2));
 
         moreHead = text(c, s("more", "More like this"), 16, ink, true);
         moreHead.setPadding(px(18), px(24), px(18), px(10));
@@ -903,17 +909,18 @@ final class PhoneVod extends VodBase {
         box.removeAllViews();
         Context c = getContext();
         int[] res = resumeEp();
+        View go = null;
         for (int e = 0; e < epN(s); e++) {
             final int ei = e;
             JSONObject ep = ep(s, e);
             boolean now = mode == 2 && s == playSeason && e == playEp;
             boolean mark = now || mode != 2 && res[2] == 1 && s == res[0] && e == res[1];
             int no = ep.optInt("e", e + 1);
-            LinearLayout row = new LinearLayout(c);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(px(12), px(8), px(12), px(8));
-            row.setClickable(true);
-            row.setBackground(mark ? box((acc & 0x00FFFFFF) | 0x16000000, 0, 14, 0) : null);
+            LinearLayout card = new LinearLayout(c);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(px(4), px(4), px(4), px(6));
+            card.setClickable(true);
+            card.setBackground(mark ? box((acc & 0x00FFFFFF) | 0x1A000000, acc, 14, 1.5f) : null);
 
             // the picture
             FrameLayout th = new FrameLayout(c);
@@ -924,7 +931,7 @@ final class PhoneVod extends VodBase {
                 ImageView iv = new ImageView(c);
                 iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 th.addView(iv, new FrameLayout.LayoutParams(-1, -1));
-                Logos.show(iv, img, px(132));
+                Logos.show(iv, img, px(152));
             } else {
                 Icons.View24 ph = new Icons.View24(c, "tri", 0x55FFFFFF);
                 ph.fill(true);
@@ -934,11 +941,11 @@ final class PhoneVod extends VodBase {
             if (dd <= 0) dd = ep.optInt("len");
             if (mark) {
                 FrameLayout pl = new FrameLayout(c);
-                pl.setBackground(box(0xAA000000, 0, 14, 0));
+                pl.setBackground(box(0xAA000000, 0, 15, 0));
                 Icons.View24 pi = new Icons.View24(c, "tri", Color.WHITE);
                 pi.fill(true);
                 pl.addView(pi, new FrameLayout.LayoutParams(px(12), px(12), Gravity.CENTER));
-                th.addView(pl, new FrameLayout.LayoutParams(px(28), px(28), Gravity.CENTER));
+                th.addView(pl, new FrameLayout.LayoutParams(px(30), px(30), Gravity.CENTER));
             }
             TextView badge = text(c, String.valueOf(no), 11, Color.WHITE, true);
             badge.setPadding(px(6), 0, px(6), 0);
@@ -951,29 +958,35 @@ final class PhoneVod extends VodBase {
                 b.set((float) (tt / dd));
                 th.addView(b, new FrameLayout.LayoutParams(-1, px(3), Gravity.BOTTOM));
             }
-            row.addView(th, new LinearLayout.LayoutParams(px(132), px(74)));
+            card.addView(th, new LinearLayout.LayoutParams(px(152), px(86)));
 
-            // the name, the length, where it stopped
-            LinearLayout tx = new LinearLayout(c);
-            tx.setOrientation(LinearLayout.VERTICAL);
-            tx.setPadding(px(12), 0, px(4), 0);
-            row.addView(tx, new LinearLayout.LayoutParams(0, -2, 1));
+            // the name, the length or what is left
             String et = ep.optString("title");
-            TextView nm = text(c, et.isEmpty() ? s("episode", "Episode {n}").replace("{n}", String.valueOf(no)) : et, 14.5f, now ? acc : ink, true);
-            nm.setMaxLines(2);
+            TextView nm = text(c, et.isEmpty() ? s("episode", "Episode {n}").replace("{n}", String.valueOf(no)) : et, 13.5f, mark ? acc : ink, true);
+            nm.setSingleLine(true);
             nm.setEllipsize(TextUtils.TruncateAt.END);
-            tx.addView(nm);
+            nm.setPadding(px(2), px(7), px(2), 0);
+            card.addView(nm, new LinearLayout.LayoutParams(px(152), -2));
             String sub = tt > 5 && dd > 0 ? left(tt, dd) : dd > 0 ? mins(dd) : "";
-            if (!sub.isEmpty()) {
-                TextView su = text(c, sub, 12, mark ? acc : muted, false);
-                su.setPadding(0, px(4), 0, 0);
-                tx.addView(su);
-            }
-            row.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { playEpisode(s, ei); } });
-            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
-            rl.setMargins(px(6), px(2), px(6), px(2));
-            box.addView(row, rl);
+            TextView su = text(c, sub, 11.5f, mark ? acc : muted, false);
+            su.setSingleLine(true);
+            su.setPadding(px(2), px(2), px(2), 0);
+            card.addView(su, new LinearLayout.LayoutParams(px(152), -2));
+            card.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { playEpisode(s, ei); } });
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
+            cl.setMarginEnd(px(8));
+            box.addView(card, cl);
+            if (mark) go = card;
         }
+        // the episode to go on with is brought into view; else the row starts at the first one
+        final View fgo = go;
+        epScroll.post(new Runnable() { @Override public void run() {
+            if (fgo != null) {
+                int x = fgo.getLeft() - px(24);
+                if (getLayoutDirection() == LAYOUT_DIRECTION_RTL) x = fgo.getRight() - epScroll.getWidth() + px(24);
+                epScroll.scrollTo(Math.max(0, x), 0);
+            } else epScroll.fullScroll(getLayoutDirection() == LAYOUT_DIRECTION_RTL ? FOCUS_RIGHT : FOCUS_LEFT);
+        } });
     }
 
     private void pickSeason() {

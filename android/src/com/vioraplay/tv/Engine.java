@@ -201,7 +201,9 @@ final class Engine {
                 warming = true;
                 appOn = true;
                 screen = "home";
-                ui.home(lastHome);
+                String shown = lastHome;
+                try { shown = new JSONObject(lastHome).put("loading", 1).toString(); } catch (Exception ignored) { }
+                ui.home(shown); // with a light passing over it until the lists are read
                 ui.homeShow(true);
             } else {
                 loadOn = true;

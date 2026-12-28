@@ -248,6 +248,8 @@ final class PhoneHome extends FrameLayout implements HomeUi {
         playB.setBackground(box(acc, 0, 13, 0));
         bellDot.setVisibility(j.optInt("unread") > 0 ? VISIBLE : GONE);
 
+        boolean loading = j.optInt("loading") == 1;
+        Shine.set(hero, loading);
         String keep = fi < feat.size() ? feat.get(fi).optString("id") : "";
         feat.clear();
         JSONArray fa = j.optJSONArray("feat");
@@ -297,6 +299,7 @@ final class PhoneHome extends FrameLayout implements HomeUi {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(112), 1);
             if (i > 0) lp.setMarginStart(px(10));
             shorts.addView(b, lp);
+            if (loading) Shine.on(b); // the lists are still being read
         }
 
         String a = j.optString("ann"), ac = j.optBoolean("warn") ? j.optString("acct") : "";
