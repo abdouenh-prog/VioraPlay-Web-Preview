@@ -15,8 +15,8 @@ import java.util.ArrayList;
 
 /**
  * The video player: VLC. Channels and films play through it (http, MPEG-TS, HLS, MKV, MP4, HEVC, AC3…).
- * One player per video: leaving a video detaches the picture first, then the player is stopped and let go
- * in the background, so the screen never waits on a stuck decoder.
+ * One player per video: leaving a video stops it in the background, then lets go of the picture and frees it,
+ * so the screen never waits on a stuck decoder.
  */
 final class Video {
     interface Events {
@@ -211,7 +211,11 @@ final class Video {
         ui.postDelayed(this, 2000);
     } };
 
-    /** let the video go: the picture is detached now, the player stops and is freed in the background */
+    /** Let the video go without the screen ever waiting on the decoder. The player is stopped in the background
+     *  while the picture is still there (a decoder that loses its picture while it runs can freeze a TV box);
+     *  the screen waits half a second at most for that, then lets go of the picture: VLC is told the picture
+     *  is gone already, so it does not wait on the screen's thread for a decoder that does not answer
+     *  (what froze some boxes when leaving a film). The player is freed in the background once the picture is let go. */
     void release() {
         ui.removeCallbacks(watch);
         final MediaPlayer p = mp;
@@ -219,13 +223,29 @@ final class Video {
         ready = false; want = false;
         if (p == null) return;
         try { p.setEventListener(null); } catch (Throwable ignored) { }
-        try { p.getVLCVout().detachViews(); } catch (Throwable ignored) { }
         Diag.begin("closing a video " + info);
+        final java.util.concurrent.CountDownLatch stopped = new java.util.concurrent.CountDownLatch(1), detached = new java.util.concurrent.CountDownLatch(1);
         new Thread(new Runnable() { @Override public void run() {
             try { p.stop(); } catch (Throwable ignored) { }
+            stopped.countDown();
+            try { detached.await(); } catch (InterruptedException ignored) { }
             try { p.release(); } catch (Throwable ignored) { }
             Diag.end();
         } }, "vlc-release").start();
+        try { stopped.await(500, java.util.concurrent.TimeUnit.MILLISECONDS); } catch (InterruptedException ignored) { }
+        noVout(p);
+        try { p.getVLCVout().detachViews(); } catch (Throwable ignored) { }
+        detached.countDown();
+    }
+
+    /** VLC, told the picture goes away, turns the video off and waits for that on the screen's thread when it
+     *  still counts a picture: the player is stopped (or stopping) here already, so it is told there is none. */
+    private static void noVout(MediaPlayer p) {
+        try {
+            java.lang.reflect.Field f = MediaPlayer.class.getDeclaredField("mVoutCount");
+            f.setAccessible(true);
+            f.setInt(p, 0);
+        } catch (Throwable ignored) { }
     }
 
     void setPlay(boolean on) {

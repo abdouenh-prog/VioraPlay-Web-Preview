@@ -432,6 +432,7 @@ public class MainActivity extends Activity implements Engine.Ui {
             @Override public void fitVideo() { fitSurface(); }
             @Override public void closed() {
                 if (live == null) return;
+                if (player != null && player.has()) releasePlayer(); // stopped before its picture goes away with the screen
                 root.removeView(live);
                 live = null;
                 ViewGroup p = (ViewGroup) videoBox.getParent();
@@ -461,6 +462,7 @@ public class MainActivity extends Activity implements Engine.Ui {
             @Override public boolean pip() { return enterPip(); }
             @Override public void closed() {
                 if (vodS == null) return;
+                if (player != null && player.has()) releasePlayer(); // stopped before its picture goes away with the screen
                 root.removeView(vodS);
                 vodS = null;
                 ViewGroup p = (ViewGroup) videoBox.getParent();
@@ -493,6 +495,7 @@ public class MainActivity extends Activity implements Engine.Ui {
             @Override public boolean pip() { return enterPip(); }
             @Override public void closed() {
                 if (live == null) return;
+                if (player != null && player.has()) releasePlayer(); // stopped before its picture goes away with the screen
                 root.removeView(live);
                 live = null;
                 ViewGroup p = (ViewGroup) videoBox.getParent();
@@ -655,6 +658,7 @@ public class MainActivity extends Activity implements Engine.Ui {
             @Override public void fitVideo() { fitSurface(); }
             @Override public void closed() {
                 if (vodS == null) return;
+                if (player != null && player.has()) releasePlayer(); // stopped before its picture goes away with the screen
                 root.removeView(vodS);
                 vodS = null;
                 ViewGroup p = (ViewGroup) videoBox.getParent();
