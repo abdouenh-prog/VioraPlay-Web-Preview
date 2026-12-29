@@ -37,8 +37,14 @@ final class Video {
     private int picW, picH;                                // the picture's shape (0: not known yet)
     private final Handler ui = new Handler(Looper.getMainLooper());
     private MediaPlayer mp;
+    /** VLC is only asked from here, one request after the other, never from the screen: a stream that does not
+     *  answer holds this thread, not the screen and the remote. Each video has its own, dropped when it goes. */
+    private java.util.concurrent.ExecutorService cmd;
     private boolean ready, live, want;
-    private long lastMove, lastTime = -1, len;
+    private volatile long lastTime = -1, len; // what VLC said last: the screen reads these, it never waits for VLC
+    private long lastMove, started;
+    /** a video that shows nothing after this long does not open: the screen says so, it does not wait for ever */
+    static final long OPEN_LIMIT = 20000;
     private String info = "";
 
     Video(Context c, android.widget.FrameLayout box, android.view.SurfaceView pic, android.view.SurfaceView subs, Events ev) {
@@ -55,8 +61,9 @@ final class Video {
     void fit() {
         int bw = box.getWidth(), bh = box.getHeight();
         if (bw <= 0 || bh <= 0) return;
-        MediaPlayer p = mp;
-        if (p != null) try { p.getVLCVout().setWindowSize(bw, bh); } catch (Throwable ignored) { }
+        final MediaPlayer p = mp;
+        final int fw = bw, fh = bh;
+        if (p != null) ask(new Runnable() { @Override public void run() { p.getVLCVout().setWindowSize(fw, fh); } });
         int w = bw, h = bh;
         if (picW > 0 && picH > 0) {
             double r = (double) picW / picH;
@@ -114,11 +121,14 @@ final class Video {
         if (l == null) { ui.post(new Runnable() { @Override public void run() { ev.error(false); } }); return; }
         live = isLive; ready = false; want = true; lastTime = -1; len = 0; info = "";
         picW = 0; picH = 0;
-        lastMove = System.currentTimeMillis();
+        lastMove = started = System.currentTimeMillis();
         try {
             final MediaPlayer p = new MediaPlayer(l);
             mp = p;
-            Media m = new Media(l, Uri.parse(url));
+            cmd = java.util.concurrent.Executors.newSingleThreadExecutor(new java.util.concurrent.ThreadFactory() {
+                @Override public Thread newThread(Runnable r) { Thread t = new Thread(r, "vlc-cmd"); t.setDaemon(true); return t; }
+            });
+            final Media m = new Media(l, Uri.parse(url));
             m.setHWDecoderEnabled(!soft, false);
             int cache = isLive ? (Device.light(c) ? 2000 : 1500) : 3000;
             m.addOption(":network-caching=" + cache);
@@ -126,8 +136,6 @@ final class Video {
             m.addOption(":http-reconnect");
             m.addOption(":http-user-agent=" + Net.PLAYER_UA);
             if (!isLive && startSec > 1) m.addOption(":start-time=" + (long) startSec);
-            p.setMedia(m);
-            m.release();
             p.setEventListener(new MediaPlayer.EventListener() {
                 @Override public void onEvent(MediaPlayer.Event e) { if (p == mp) event(p, e); }
             });
@@ -144,10 +152,14 @@ final class Video {
                     } });
                 }
             });
-            p.setAspectRatio(null);
-            p.setScale(0);
             fit();
-            p.play();
+            ask(new Runnable() { @Override public void run() {
+                p.setMedia(m);
+                m.release();
+                p.setAspectRatio(null);
+                p.setScale(0);
+                p.play();
+            } });
             ui.removeCallbacks(watch);
             ui.postDelayed(watch, 2000);
         } catch (Throwable t) {
@@ -156,26 +168,36 @@ final class Video {
         }
     }
 
+    /** a request to VLC, in the background (see cmd) */
+    private void ask(final Runnable r) {
+        java.util.concurrent.ExecutorService e = cmd;
+        if (e == null) return;
+        try { e.execute(new Runnable() { @Override public void run() { try { r.run(); } catch (Throwable ignored) { } } }); }
+        catch (Throwable ignored) { } // the video went already
+    }
+
     private void event(MediaPlayer p, MediaPlayer.Event e) {
         switch (e.type) {
             case MediaPlayer.Event.Vout:
                 if (e.getVoutCount() > 0) {
                     markReady();
                     ui.postDelayed(new Runnable() { @Override public void run() { if (p == mp) ev.firstFrame(); } }, 150);
-                    try {
-                        IMedia.VideoTrack v = p.getCurrentVideoTrack();
-                        if (v != null && v.width > 0 && v.height > 0) {
+                    ask(new Runnable() { @Override public void run() {
+                        final IMedia.VideoTrack v = p.getCurrentVideoTrack();
+                        if (v == null || v.width <= 0 || v.height <= 0) return;
+                        ui.post(new Runnable() { @Override public void run() {
+                            if (p != mp) return;
                             int w = v.sarDen > 0 && v.sarNum > 0 ? v.width * v.sarNum / v.sarDen : v.width;
                             ev.size(w, v.height);
                             info = (v.codec == null ? "" : v.codec) + " " + v.width + "x" + v.height;
-                        }
-                    } catch (Throwable ignored) { }
+                        } });
+                    } });
                 }
                 break;
             case MediaPlayer.Event.Playing:
                 lastMove = System.currentTimeMillis();
                 // a stream with sound only never makes a picture: it counts as playing after a moment
-                ui.postDelayed(new Runnable() { @Override public void run() { if (p == mp && p.isPlaying()) markReady(); } }, 1500);
+                ui.postDelayed(new Runnable() { @Override public void run() { if (p == mp && want) markReady(); } }, 1500);
                 break;
             case MediaPlayer.Event.TimeChanged:
                 long t = e.getTimeChanged();
@@ -207,7 +229,9 @@ final class Video {
     /** a stream that stopped moving for 15 s while it should play (a dead connection): a broken stream */
     private final Runnable watch = new Runnable() { @Override public void run() {
         if (mp == null) return;
-        if (want && ready && System.currentTimeMillis() - lastMove > 15000) { want = false; ev.error(true); return; }
+        long now = System.currentTimeMillis();
+        if (want && ready && now - lastMove > 15000) { want = false; ev.error(true); return; }
+        if (want && !ready && now - started > OPEN_LIMIT) { Diag.note("a video did not open in " + (OPEN_LIMIT / 1000) + " s"); want = false; ev.error(false); return; }
         ui.postDelayed(this, 2000);
     } };
 
@@ -220,7 +244,10 @@ final class Video {
         ui.removeCallbacks(watch);
         final MediaPlayer p = mp;
         mp = null;
-        ready = false; want = false;
+        ready = false; want = false; lastTime = -1; len = 0;
+        final java.util.concurrent.ExecutorService e = cmd;
+        cmd = null;
+        if (e != null) e.shutdownNow(); // requests not sent yet are dropped; one being answered ends by itself
         if (p == null) return;
         try { p.setEventListener(null); } catch (Throwable ignored) { }
         Diag.begin("closing a video " + info);
@@ -248,17 +275,26 @@ final class Video {
         } catch (Throwable ignored) { }
     }
 
-    void setPlay(boolean on) {
-        if (mp == null) return;
+    void setPlay(final boolean on) {
+        final MediaPlayer p = mp;
+        if (p == null) return;
         want = on;
         lastMove = System.currentTimeMillis();
-        try { if (on) mp.play(); else mp.pause(); } catch (Throwable ignored) { }
+        if (on && !ready) started = lastMove; // asked again: a new wait
+        ask(new Runnable() { @Override public void run() { if (on) p.play(); else p.pause(); } });
     }
     boolean wantPlay() { return mp != null && want; }
     void toggle() { setPlay(!want); }
-    long pos() { try { return mp == null ? 0 : Math.max(0, mp.getTime()); } catch (Throwable t) { return 0; } }
-    long dur() { try { return mp == null || live ? 0 : Math.max(0, mp.getLength()); } catch (Throwable t) { return 0; } }
-    void seek(long ms) { if (mp == null) return; lastMove = System.currentTimeMillis(); try { mp.setTime(Math.max(0, ms)); } catch (Throwable ignored) { } }
+    long pos() { return mp == null ? 0 : Math.max(0, lastTime); }
+    long dur() { return mp == null || live ? 0 : Math.max(0, len); }
+    void seek(long ms) {
+        final MediaPlayer p = mp;
+        if (p == null) return;
+        final long to = Math.max(0, ms);
+        lastMove = System.currentTimeMillis();
+        lastTime = to; // the bar moves at once; VLC's next time follows
+        ask(new Runnable() { @Override public void run() { p.setTime(to); } });
+    }
     boolean isReady() { return ready; }
     String info() { return info; }
 }

@@ -232,14 +232,16 @@ final class Engine {
         checkAccount();
         h.postDelayed(checker, 120000);
         later(new Runnable() { @Override public void run() { sendDiag(); } }, 8000);
+        Diag.sender(new Runnable() { @Override public void run() { sendDiag(); } });
     }
 
-    /** the report of the last hang or close, if there is one, to the panel */
+    /** the report of the last hang or close, if there is one, to the panel (from any thread: a hang is sent
+     *  from the watch's thread while the screen is stuck) */
     private void sendDiag() {
         final String r = Diag.take();
         if (r == null) return;
         final JSONObject b = o("device_id", deviceId(), "token", real() ? acct.optString("token") : "", "device_name", deviceName(), "report", r, "version", VERSION);
-        bg.execute(new Runnable() { @Override public void run() { Net.post("diag.php", b); } });
+        new Thread(new Runnable() { @Override public void run() { Net.post("diag.php", b); } }, "diag-send").start(); // its own thread: never behind the lists being read
     }
 
     private final Runnable checker = new Runnable() { @Override public void run() { checkAccount(); h.postDelayed(this, 120000); } };

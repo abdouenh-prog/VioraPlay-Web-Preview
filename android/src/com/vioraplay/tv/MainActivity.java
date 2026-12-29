@@ -745,6 +745,37 @@ public class MainActivity extends Activity implements Engine.Ui {
         if (!enterPip()) finish();
     }
 
+    /** Every remote key is noted for a hang report. A key that finds no focus, or a focus on something no longer
+     *  on the screen (a list that changed under it), would go nowhere and the app would look stuck: the focus
+     *  is given back to the screen in front first. */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        int k = e.getKeyCode();
+        if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
+            View f = getCurrentFocus();
+            boolean lost = f == null || !f.isShown();
+            Diag.key(k, f == null ? "none" : f.getClass().getSimpleName() + (f.isShown() ? "" : "(hidden)"));
+            boolean arrow = k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN || k == KeyEvent.KEYCODE_DPAD_LEFT
+                    || k == KeyEvent.KEYCODE_DPAD_RIGHT || k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER;
+            if (lost && arrow && (sheet == null || !sheet.shown())) {
+                focusBack();
+                View g = getCurrentFocus();
+                if (g == null || !g.isShown()) { View top = topScreen(); if (top != null) top.requestFocus(View.FOCUS_DOWN); g = getCurrentFocus(); }
+                if (g != null && g != f && g.isShown()) Diag.note("focus lost, given back to " + g.getClass().getSimpleName()); // the key then goes on to it
+            }
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
+    /** the screen in front (the last one shown in the window) */
+    private View topScreen() {
+        for (int i = root.getChildCount() - 1; i >= 0; i--) {
+            View v = root.getChildAt(i);
+            if (v.getVisibility() == View.VISIBLE && v != videoBox) return v;
+        }
+        return null;
+    }
+
     @Override
     public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);

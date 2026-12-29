@@ -12,14 +12,18 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Why the app hung or closed on a device: kept in a small file and sent to the panel at the next start
- * (it shows with the customers' messages). Only the device, memory and the code's place are sent.
+ * Why the app hung or closed on a device: kept in a small file and sent to the panel (it shows with the
+ * customers' messages). A hang is sent at once from the background, while the screen is still stuck; a close
+ * at the next start. Only the device, memory, the code's place, the last remote keys and steps are sent.
  */
 final class Diag {
     private static File file;
     private static Context app;
     private static volatile long beat;
     private static volatile String where = "";
+    private static volatile Runnable sender;
+    /** the last remote keys (with what had the focus) and the last notes: what led to a hang */
+    private static final java.util.ArrayDeque<String> keys = new java.util.ArrayDeque<>(), notes = new java.util.ArrayDeque<>();
 
     private Diag() { }
 
@@ -62,7 +66,9 @@ final class Diag {
                 long late = now - beat;
                 if (late > 6000 && !told) {
                     told = true;
-                    try { write("HUNG " + (late / 1000) + "s\n" + trace(Looper.getMainLooper().getThread().getStackTrace())); } catch (Throwable ignored) { }
+                    try { write("HUNG " + (late / 1000) + "s\n" + trace(Looper.getMainLooper().getThread().getStackTrace()) + others()); } catch (Throwable ignored) { }
+                    Runnable s = sender;
+                    if (s != null) try { s.run(); } catch (Throwable ignored) { } // now: the screen may never come back
                 } else if (late < 2000) told = false;
             }
         } }, "watch");
@@ -86,6 +92,35 @@ final class Diag {
     /** What the person was doing (live / film / list…), added to a report. */
     static void at(String s) { where = s; }
 
+    /** Sends the waiting report; called from the watch's own thread when the screen hangs. */
+    static void sender(Runnable r) { sender = r; }
+
+    /** a remote key, and what had the focus then */
+    static void key(int code, String focus) {
+        String k = android.view.KeyEvent.keyCodeToString(code).replace("KEYCODE_", "").replace("DPAD_", "") + "@" + focus;
+        synchronized (keys) { keys.addLast(k); while (keys.size() > 10) keys.removeFirst(); }
+    }
+
+    /** something worth knowing if a hang follows (a video that did not open, the focus given back…) */
+    static void note(String s) {
+        synchronized (notes) { notes.addLast(new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date()) + " " + s); while (notes.size() > 6) notes.removeFirst(); }
+    }
+
+    /** where the player's threads were (a stuck stream shows there) */
+    private static String others() {
+        StringBuilder b = new StringBuilder();
+        try {
+            for (java.util.Map.Entry<Thread, StackTraceElement[]> e : Thread.getAllStackTraces().entrySet()) {
+                String n = e.getKey().getName();
+                if (!n.startsWith("vlc") || e.getValue().length == 0) continue;
+                b.append("[").append(n).append("]\n");
+                StackTraceElement[] st = e.getValue();
+                b.append(trace(java.util.Arrays.copyOf(st, Math.min(st.length, 5))));
+            }
+        } catch (Throwable ignored) { }
+        return b.toString();
+    }
+
     private static String trace(StackTraceElement[] st) {
         StringBuilder b = new StringBuilder();
         int n = 0;
@@ -96,6 +131,8 @@ final class Diag {
     private static synchronized void write(String what) throws Exception {
         StringBuilder b = new StringBuilder();
         b.append(what).append("where: ").append(where).append('\n');
+        synchronized (keys) { if (!keys.isEmpty()) b.append("keys: ").append(android.text.TextUtils.join(", ", keys)).append('\n'); }
+        synchronized (notes) { for (String n : notes) b.append("note: ").append(n).append('\n'); }
         b.append("device: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(" / Android ").append(Build.VERSION.RELEASE).append('\n');
         try {
             ActivityManager am = (ActivityManager) app.getSystemService(Context.ACTIVITY_SERVICE);
