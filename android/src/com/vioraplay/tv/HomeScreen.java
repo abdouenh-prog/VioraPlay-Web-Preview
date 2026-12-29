@@ -55,8 +55,10 @@ final class HomeScreen extends FrameLayout implements HomeUi {
     private String lang = "";
 
     private final LinearLayout col, cards;
-    private final TextView acctPill, ann, clockT, clockD, contHead;
-    private final TextView[] tops = new TextView[3]; // search, refresh, settings
+    private final TextView hi, ask, ann, clockT, clockD, contHead;
+    private final FrameLayout[] tops = new FrameLayout[4]; // favourites, search, notifications, settings
+    private final Icons.View24[] topI = new Icons.View24[4];
+    private final View bellDot;
     private final Card[] card = new Card[3];
     private final RecyclerView contList;
     private final ContAdapter contAd = new ContAdapter();
@@ -92,29 +94,46 @@ final class HomeScreen extends FrameLayout implements HomeUi {
         TextView name = text(c, "VioraPlayer", 19, Color.WHITE, true);
         name.setPadding(px(9), 0, 0, 0);
         top.addView(name);
-        top.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
-        acctPill = text(c, "", 12, Color.WHITE, false);
-        acctPill.setPadding(px(13), px(7), px(13), px(7));
-        acctPill.setSingleLine(true);
-        top.addView(acctPill);
-        String[] ic = {"\u2315", "\u27F3", "\u2699"};
-        final String[] go = {"search", "refresh", "settings"};
-        for (int i = 0; i < 3; i++) {
-            TextView b = text(c, ic[i], 17, Color.WHITE, true);
-            b.setGravity(Gravity.CENTER);
-            b.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
+        LinearLayout gr = new LinearLayout(c);
+        gr.setOrientation(LinearLayout.VERTICAL);
+        gr.setPadding(px(24), 0, px(12), 0);
+        top.addView(gr, new LinearLayout.LayoutParams(0, -2, 1));
+        hi = text(c, "", 12, Color.WHITE, false);
+        hi.setSingleLine(true);
+        gr.addView(hi);
+        ask = text(c, "", 17, Color.WHITE, true);
+        ask.setSingleLine(true);
+        ask.setPadding(0, px(3), 0, 0);
+        gr.addView(ask);
+        String[] ic = {"heart", "search", "bell", "gear"};
+        final String[] go = {"favs", "search", "notes", "settings"};
+        View bd = null;
+        for (int i = 0; i < 4; i++) {
+            FrameLayout b = new FrameLayout(c);
             b.setFocusable(true);
             b.setClickable(true);
+            topI[i] = new Icons.View24(c, ic[i], i == 0 ? 0xFFFF7A8A : Color.WHITE);
+            b.addView(topI[i], new LayoutParams(px(18), px(18), Gravity.CENTER));
+            if (i == 2) {
+                bd = new View(c);
+                GradientDrawable dd = new GradientDrawable();
+                dd.setShape(GradientDrawable.OVAL);
+                dd.setColor(0xFFFF5D6C);
+                bd.setBackground(dd);
+                LayoutParams dl = new LayoutParams(px(9), px(9), Gravity.TOP | Gravity.END);
+                dl.setMargins(0, px(7), px(8), 0);
+                b.addView(bd, dl);
+            }
             final String g = go[i];
             b.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) {
-                if (g.equals("refresh")) host.js("window.nativeHome&&nativeHome('refresh','')");
-                else host.js("window.nativeHome&&nativeHome('go','" + g + "')");
+                host.js("window.nativeHome&&nativeHome('go','" + g + "')");
             } });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(36), px(36));
-            lp.setMarginStart(px(10));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(40), px(40));
+            lp.setMarginStart(px(9));
             top.addView(b, lp);
             tops[i] = b;
         }
+        bellDot = bd;
         LinearLayout clk = new LinearLayout(c);
         clk.setOrientation(LinearLayout.VERTICAL);
         clk.setGravity(Gravity.END);
@@ -144,7 +163,7 @@ final class HomeScreen extends FrameLayout implements HomeUi {
         LinearLayout.LayoutParams csl = new LinearLayout.LayoutParams(-1, 0, 1);
         csl.topMargin = px(6);
         col.addView(cards, csl);
-        float[] w = {1.25f, 1f, 1f};
+        float[] w = {1f, 1f, 1f};
         final String[] target = {"live", "movies", "series"};
         for (int i = 0; i < 3; i++) {
             card[i] = new Card(c, i);
@@ -196,25 +215,31 @@ final class HomeScreen extends FrameLayout implements HomeUi {
         setLayoutDirection(j.optBoolean("rtl") ? LAYOUT_DIRECTION_RTL : LAYOUT_DIRECTION_LTR);
         setBackgroundColor(bg);
 
-        acctPill.setText((j.optBoolean("warn") ? "\u26A0  " : "\u2713  ") + j.optString("acct"));
-        acctPill.setTextColor(j.optBoolean("warn") ? 0xFFFFB4B4 : muted);
-        acctPill.setBackground(box(panel, j.optBoolean("warn") ? 0xFFE5484D : line, 18, 1));
-        for (TextView b : tops) {
-            b.setTextColor(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_focused}, {}}, new int[]{on, muted}));
-            b.setBackground(circle());
-        }
+        GradientDrawable glow = new GradientDrawable();
+        glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        glow.setColors(new int[]{0xFF18291F, bg});
+        glow.setGradientCenter(getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 0.85f : 0.15f, 0f);
+        glow.setGradientRadius(px(620));
+        setBackground(glow);
+        hi.setText(s("hi", ""));
+        hi.setTextColor(muted);
+        ask.setText(s("ask", "What will you watch?"));
+        ask.setTextColor(ink);
+        bellDot.setVisibility(j.optInt("unread") > 0 ? VISIBLE : GONE);
+        for (FrameLayout b : tops) b.setBackground(circle());
         clockT.setTextColor(ink);
         clockD.setTextColor(muted);
-        String a = j.optString("ann");
-        ann.setText("\uD83D\uDCE2  " + a);
-        ann.setTextColor(ink);
-        ann.setBackground(box(panel, line, 10, 1));
-        ann.setVisibility(a.isEmpty() ? GONE : VISIBLE);
+        String a = j.optString("ann"), ac = j.optBoolean("warn") ? j.optString("acct") : "";
+        String msg = !ac.isEmpty() ? "\u26A0  " + ac : a.isEmpty() ? "" : "\uD83D\uDCE2  " + a;
+        ann.setText(msg);
+        ann.setTextColor(!ac.isEmpty() ? 0xFFFFB4B4 : ink);
+        ann.setBackground(box(panel, !ac.isEmpty() ? 0xFFE5484D : line, 10, 1));
+        ann.setVisibility(msg.isEmpty() ? GONE : VISIBLE);
 
         JSONArray cn = j.optJSONArray("c");
         String[] names = {s("live", "Live TV"), s("movies", "Movies"), s("series", "Series")};
         boolean loading = j.optInt("loading") == 1; // the lists are still being read: a light passes over the cards
-        for (int i = 0; i < 3; i++) { card[i].set(names[i], cn == null ? "" : cn.optString(i)); Shine.set(card[i], loading); }
+        for (int i = 0; i < 3; i++) { card[i].set(names[i], cn == null ? "" : cn.optString(i).split(" \u00B7 ")[0], j.optString("upd")); Shine.set(card[i], loading); }
 
         cont.clear();
         JSONArray ct = j.optJSONArray("cont");
@@ -274,16 +299,22 @@ final class HomeScreen extends FrameLayout implements HomeUi {
         if (!down) return super.dispatchKeyEvent(e);
         View f = findFocus();
         if ((f == null || f == this) && k >= KeyEvent.KEYCODE_DPAD_UP && k <= KeyEvent.KEYCODE_DPAD_CENTER) { card[lastCard].requestFocus(); return true; }
-        int ci = -1, ti = -1;
-        for (int i = 0; i < 3; i++) { if (f == card[i]) ci = i; if (f == tops[i]) ti = i; }
+        int ci = -1, ti = -1, ri = -1;
+        for (int i = 0; i < 3; i++) { if (f == card[i]) ci = i; if (f == card[i].ref) ri = i; }
+        for (int i = 0; i < 4; i++) if (f == tops[i]) ti = i;
         boolean inCont = f != null && f.getParent() == contList;
         if (ci >= 0) {
             if (k == toRight) { if (ci < 2) card[ci + 1].requestFocus(); return true; }
             if (k == toLeft) { if (ci > 0) card[ci - 1].requestFocus(); return true; }
             if (k == KeyEvent.KEYCODE_DPAD_UP) { lastCard = ci; tops[0].requestFocus(); return true; }
-            if (k == KeyEvent.KEYCODE_DPAD_DOWN) { lastCard = ci; if (!cont.isEmpty()) focusCont(0); return true; }
+            if (k == KeyEvent.KEYCODE_DPAD_DOWN) { lastCard = ci; card[ci].ref.requestFocus(); return true; }
+        } else if (ri >= 0) {
+            if (k == toRight) { if (ri < 2) card[ri + 1].ref.requestFocus(); return true; }
+            if (k == toLeft) { if (ri > 0) card[ri - 1].ref.requestFocus(); return true; }
+            if (k == KeyEvent.KEYCODE_DPAD_UP) { card[ri].requestFocus(); return true; }
+            if (k == KeyEvent.KEYCODE_DPAD_DOWN) { lastCard = ri; if (!cont.isEmpty()) focusCont(0); return true; }
         } else if (ti >= 0) {
-            if (k == toRight) { if (ti < 2) tops[ti + 1].requestFocus(); return true; }
+            if (k == toRight) { if (ti < 3) tops[ti + 1].requestFocus(); return true; }
             if (k == toLeft) { if (ti > 0) tops[ti - 1].requestFocus(); return true; }
             if (k == KeyEvent.KEYCODE_DPAD_UP) return true;
             if (k == KeyEvent.KEYCODE_DPAD_DOWN) { card[lastCard].requestFocus(); return true; }
@@ -357,11 +388,13 @@ final class HomeScreen extends FrameLayout implements HomeUi {
     boolean exitShown() { return exitBox.getVisibility() == VISIBLE; }
 
     /* ================= the cards ================= */
+    /** A section: its drawing, name, count with the last update, and an update button the down key reaches. */
     private final class Card extends FrameLayout {
         final int kind;
-        final TextView title, count, tag;
-        final Art art;
+        final TextView title, count;
+        final FrameLayout ref;
         final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int[][] G = {{0xFF24432C, 0xFF132219}, {0xFF45301A, 0xFF18120B}, {0xFF33286A, 0xFF15112B}};
 
         Card(Context c, int kind) {
             super(c);
@@ -369,43 +402,59 @@ final class HomeScreen extends FrameLayout implements HomeUi {
             setFocusable(true);
             setClickable(true);
             setWillNotDraw(false);
-            int[][] g = {{0xFF3A62FF, 0xFF18206B, 0xFF0E1340}, {0xFFFFB347, 0xFF8A3C12, 0xFF2B1206}, {0xFFB48CFF, 0xFF4B2A8F, 0xFF1A0F3A}};
-            GradientDrawable d = new GradientDrawable();
-            d.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-            d.setColors(g[kind]);
-            d.setGradientCenter(0.85f, 0f);
-            d.setGradientRadius(px(420));
+            int a = HomeArt.ACC[kind];
+            GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR, G[kind]);
             d.setCornerRadius(px(22));
-            d.setStroke(Math.max(1, px(1.5f)), 0x14FFFFFF);
+            d.setStroke(Math.max(1, px(1)), (a & 0x00FFFFFF) | 0x44000000);
             setBackground(d);
             setClipToOutline(true);
-            art = new Art(c, kind);
-            addView(art, new LayoutParams(-1, -1));
-            LinearLayout tx = new LinearLayout(c);
-            tx.setOrientation(LinearLayout.VERTICAL);
-            tx.setPadding(px(20), 0, px(20), px(20));
-            addView(tx, new LayoutParams(-1, -2, Gravity.BOTTOM));
-            title = text(c, "", 26, Color.WHITE, true);
+            LinearLayout v = new LinearLayout(c);
+            v.setOrientation(LinearLayout.VERTICAL);
+            v.setGravity(Gravity.CENTER_HORIZONTAL);
+            v.setPadding(px(12), px(16), px(12), px(14));
+            addView(v, new LayoutParams(-1, -1));
+            v.addView(new HomeArt(c, kind), new LinearLayout.LayoutParams(-1, 0, 1));
+            title = text(c, "", 23, Color.WHITE, true);
             title.setSingleLine(true);
-            tx.addView(title);
-            count = text(c, "", 13, 0xCCFFFFFF, false);
-            count.setPadding(0, px(6), 0, 0);
+            title.setGravity(Gravity.CENTER);
+            title.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
+            title.setPadding(0, px(8), 0, 0);
+            v.addView(title, new LinearLayout.LayoutParams(-1, -2));
+            count = text(c, "", 12.5f, a, true);
             count.setSingleLine(true);
             count.setEllipsize(TextUtils.TruncateAt.END);
-            tx.addView(count);
-            tag = text(c, "\u25CF " + "LIVE", 10, Color.WHITE, true);
-            tag.setPadding(px(8), px(4), px(8), px(4));
-            tag.setBackground(box(0xFFE5484D, 0, 7, 0));
-            tag.setVisibility(kind == 0 ? VISIBLE : GONE);
-            LayoutParams tl = new LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
-            tl.setMargins(0, 0, px(18), px(22));
-            addView(tag, tl);
+            count.setGravity(Gravity.CENTER);
+            count.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
+            count.setPadding(0, px(5), 0, 0);
+            v.addView(count, new LinearLayout.LayoutParams(-1, -2));
+            ref = new FrameLayout(c);
+            ref.setFocusable(true);
+            ref.setClickable(true);
+            ref.addView(new Icons.View24(c, "refresh", 0xFF111111), new LayoutParams(px(17), px(17), Gravity.CENTER));
+            ref.setOnFocusChangeListener(new OnFocusChangeListener() { @Override public void onFocusChange(View x, boolean f) { paintRef(f); } });
+            paintRef(false);
+            ref.setOnClickListener(new OnClickListener() { @Override public void onClick(View x) {
+                host.js("window.nativeHome&&nativeHome('refresh','')");
+            } });
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(px(46), px(30));
+            rl.topMargin = px(9);
+            v.addView(ref, rl);
         }
 
-        void set(String name, String cnt) {
+        private void paintRef(boolean f) {
+            ref.setBackground(box(HomeArt.ACC[kind], f ? Color.WHITE : 0, 12, f ? 3 : 0));
+            ref.animate().scaleX(f ? 1.12f : 1f).scaleY(f ? 1.12f : 1f).setDuration(120).start();
+        }
+
+        void set(String name, String cnt, String upd) {
             title.setText(name);
-            count.setText(cnt);
-            tag.setText("\u25CF " + s("liveTag", "LIVE"));
+            android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(cnt);
+            if (!upd.isEmpty()) {
+                int st = b.length();
+                b.append(cnt.isEmpty() ? "" : "  \u00B7  ").append(upd);
+                b.setSpan(new android.text.style.ForegroundColorSpan(0xFF8A96A3), st, b.length(), 0);
+            }
+            count.setText(b);
         }
 
         @Override protected void onFocusChanged(boolean f, int dir, android.graphics.Rect prev) {
@@ -420,87 +469,9 @@ final class HomeScreen extends FrameLayout implements HomeUi {
                 float w = px(3);
                 ring.setStyle(Paint.Style.STROKE);
                 ring.setStrokeWidth(w);
-                ring.setColor(acc);
+                ring.setColor(HomeArt.ACC[kind]);
                 c.drawRoundRect(w / 2, w / 2, getWidth() - w / 2, getHeight() - w / 2, px(22), px(22), ring);
             }
-        }
-    }
-
-    /** The drawings: a TV, a clapperboard, a film reel. */
-    private final class Art extends View {
-        final int kind;
-        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final Path path = new Path();
-        Art(Context c, int kind) { super(c); this.kind = kind; }
-
-        @Override protected void onDraw(Canvas c) {
-            float W = getWidth(), H = getHeight();
-            boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
-            float aw = Math.min(W * 0.62f, H * 0.62f * 200 / 160f);
-            float s = aw / 200f;
-            float x0 = rtl ? px(6) : W - aw - px(6), y0 = px(14);
-            c.save();
-            c.translate(x0, y0);
-            c.scale(s, s);
-            if (kind == 0) tv(c); else if (kind == 1) clap(c); else reel(c);
-            c.restore();
-        }
-
-        private void tv(Canvas c) {
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeCap(Paint.Cap.ROUND);
-            p.setStrokeWidth(5);
-            p.setColor(0xFFBCD0FF);
-            c.drawLine(80, 30, 60, 6, p);
-            c.drawLine(110, 30, 132, 4, p);
-            p.setStyle(Paint.Style.FILL);
-            p.setShader(new LinearGradient(18, 30, 182, 140, 0xFF8FB0FF, 0xFF3A52D8, Shader.TileMode.CLAMP));
-            c.drawRoundRect(new RectF(18, 30, 182, 140), 20, 20, p);
-            p.setShader(null);
-            p.setColor(0xFF0D1450);
-            c.drawRoundRect(new RectF(32, 44, 168, 126), 12, 12, p);
-            p.setColor(Color.WHITE);
-            path.reset(); path.moveTo(88, 66); path.lineTo(118, 85); path.lineTo(88, 104); path.close();
-            c.drawPath(path, p);
-            p.setColor(0xFFE5484D);
-            c.drawCircle(160, 58, 7, p);
-        }
-
-        private void clap(Canvas c) {
-            p.setStyle(Paint.Style.FILL);
-            c.save();
-            c.rotate(-12, 100, 60);
-            p.setColor(0xFF2B1206);
-            c.drawRoundRect(new RectF(24, 34, 174, 64), 6, 6, p);
-            p.setColor(0xFFFFD28A);
-            float[][] st = {{40, 62, 52, 30}, {84, 106, 96, 74}, {128, 150, 140, 118}};
-            for (float[] q : st) { path.reset(); path.moveTo(q[0], 34); path.lineTo(q[1], 34); path.lineTo(q[2], 64); path.lineTo(q[3], 64); path.close(); c.drawPath(path, p); }
-            c.restore();
-            p.setColor(0xFF2B1206);
-            c.drawRoundRect(new RectF(24, 70, 174, 156), 10, 10, p);
-            int[] a = {0xCC, 0x80, 0x59};
-            float[] w = {126, 90, 110};
-            for (int i = 0; i < 3; i++) { p.setColor((a[i] << 24) | 0xFFB347); c.drawRoundRect(new RectF(36, 84 + i * 20, 36 + w[i], 94 + i * 20), 5, 5, p); }
-        }
-
-        private void reel(Canvas c) {
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(0xFF2A1760);
-            c.drawCircle(96, 84, 66, p);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(6);
-            p.setColor(0xFFC9B0FF);
-            c.drawCircle(96, 84, 66, p);
-            p.setStyle(Paint.Style.FILL);
-            c.drawCircle(96, 44, 15, p); c.drawCircle(96, 124, 15, p); c.drawCircle(56, 84, 15, p); c.drawCircle(136, 84, 15, p);
-            p.setColor(Color.WHITE);
-            c.drawCircle(96, 84, 8, p);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(10);
-            p.setStrokeCap(Paint.Cap.ROUND);
-            p.setColor(0xFFC9B0FF);
-            path.reset(); path.moveTo(150, 130); path.quadTo(185, 150, 196, 120);
-            c.drawPath(path, p);
         }
     }
 
@@ -616,7 +587,8 @@ final class HomeScreen extends FrameLayout implements HomeUi {
         StateListDrawable st = new StateListDrawable();
         GradientDrawable f = new GradientDrawable();
         f.setShape(GradientDrawable.OVAL);
-        f.setColor(acc);
+        f.setColor(0x33FFFFFF);
+        f.setStroke(Math.max(2, px(2.5f)), acc);
         GradientDrawable n = new GradientDrawable();
         n.setShape(GradientDrawable.OVAL);
         n.setColor(panel);

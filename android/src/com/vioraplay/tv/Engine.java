@@ -885,6 +885,12 @@ final class Engine {
 
     void setScreen(String s) { screen = s; refresh(); }
 
+    /** good morning / afternoon / evening / night, by the hour here */
+    private String greet() {
+        int hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        return t(hr >= 5 && hr < 12 ? "gMorn" : hr < 17 && hr >= 12 ? "gAft" : hr >= 17 && hr < 23 ? "gEve" : "gNight") + " \uD83D\uDC4B";
+    }
+
     String updAgo() {
         long at = num("plAt");
         if (at == 0) return t("updReady");
@@ -957,32 +963,16 @@ final class Engine {
             cont.put(o("id", x.id, "title", title(x), "sub", sub, "poster", x.logo, "p", (int) Math.round((Double) cw[1] * 1000)));
         }
         JSONObject L = o("live", t("liveTv"), "movies", t("movies"), "series", t("series"), "favs", t("favourites"), "play", t("play"), "cont", t("cont"),
-                "search", t("search"), "settings", t("settings"), "refresh", t("refresh"), "exitQ", t("exitQ"), "yes", t("yes"), "no", t("no"), "liveTag", t("natLive"));
+                "search", t("search"), "settings", t("settings"), "refresh", t("refresh"), "exitQ", t("exitQ"), "yes", t("yes"), "no", t("no"), "liveTag", t("natLive"),
+                "hi", greet(), "ask", t("whatWatch"), "notes", t("notes"));
         JSONObject j = o("rtl", false, "col", cols(), "lang", Lang.cur, "acct", ac, "warn", warn, "ann", ann, "upd", updAgo(),
                 "n", new JSONArray().put(nL).put(nM).put(nS),
                 "c", new JSONArray().put(t("hCh", "n", Lang.num(nL)) + (cat.groups > 1 ? " · " + t("natCats", "n", Lang.num(cat.groups)) : ""))
                         .put(t("hMv", "n", Lang.num(nM))).put(t("hSe", "n", Lang.num(nS))),
                 "cont", cont, "L", L, "th", themeNow());
-        if (!ui.isTv()) {
-            // the big picture: the newest films and series that have a picture
-            ArrayList<Catalog.Item> pool = new ArrayList<>();
-            addNewest(pool, cat.movies, 40);
-            addNewest(pool, cat.series, 20);
-            JSONArray feat = new JSONArray();
-            for (Catalog.Item x : pool) {
-                if (feat.length() >= 5) break;
-                if (x.logo.isEmpty() || !visible(x)) continue;
-                String meta = join(" · ", x.year, x.group, x.rating > 0 ? "★ " + String.format(Locale.US, "%.1f", x.rating) : "");
-                double pp = progOf(x.id);
-                feat.put(o("id", x.id, "t", title(x), "p", x.logo, "fav", favs.contains(x.id), "tag", t("featured") + " · " + t(x.type == Catalog.MOVIE ? "movies" : "series"),
-                        "meta", meta, "btn", x.type == Catalog.MOVIE && pp > 0.01 && pp < 0.95 ? t("resume") : t("play")));
-            }
-            put(j, "feat", feat);
-            put(j, "cnt", new JSONArray().put(Lang.num(nL)).put(Lang.num(nM)).put(Lang.num(nS)));
-            int unread = 0;
-            for (JSONObject n : notes()) if (!seenN.contains(n.optString("id"))) unread++;
-            put(j, "unread", unread);
-        }
+        int unread = 0;
+        for (JSONObject n : notes()) if (!seenN.contains(n.optString("id"))) unread++;
+        put(j, "unread", unread);
         put(j, "total", nL + nM + nS);
         String hj = j.toString();
         ui.home(hj);
@@ -994,15 +984,6 @@ final class Engine {
         StringBuilder sb = new StringBuilder();
         for (String s : parts) if (s != null && !s.isEmpty()) { if (sb.length() > 0) sb.append(sep); sb.append(s); }
         return sb.toString();
-    }
-    private static void addNewest(ArrayList<Catalog.Item> into, List<Catalog.Item> from, int n) {
-        ArrayList<Catalog.Item> l = new ArrayList<>();
-        for (Catalog.Item x : from) if (!x.logo.isEmpty()) l.add(x);
-        Collections.sort(l, new java.util.Comparator<Catalog.Item>() { @Override public int compare(Catalog.Item a, Catalog.Item b) {
-            int c = Integer.compare(toInt(b.year), toInt(a.year));
-            return c != 0 ? c : Long.compare(b.at, a.at);
-        } });
-        for (int i = 0; i < Math.min(n, l.size()); i++) into.add(l.get(i));
     }
 
     /** nativeHome(ev, id, a) */

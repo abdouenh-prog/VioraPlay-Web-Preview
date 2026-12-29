@@ -4,19 +4,13 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Handler;
-import android.os.Looper;
 import android.text.TextUtils;
 import android.util.TypedValue;
-import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.KeyEvent;
-import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
@@ -27,37 +21,28 @@ import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.util.ArrayList;
 
 /**
- * The phone home, drawn by Android: a big picture of a film or series on top (it changes by itself and with a
- * swipe), three coloured tiles (live TV, movies, series) with their counts, then "continue watching".
- * Favourites, search, notifications and settings sit on top. There is no bar at the bottom: the back key leaves the app.
- * The page sends what it shows, in the same form as the TV home, with a few more fields.
+ * The phone home, drawn by Android, all on one screen: the name with favourites, search, notifications and
+ * settings, a greeting, three wide bars (live TV, movies, series) with their drawing, count and an update
+ * button, then "continue watching". The bars share the height the screen has. The back key leaves the app.
  */
 final class PhoneHome extends FrameLayout implements HomeUi {
 
     private final HomeScreen.Host host;
-    private final Handler ui = new Handler(Looper.getMainLooper());
     private final float u;
     private JSONObject L = new JSONObject();
     private int bg, panel, panel2, line, ink, muted, acc, on;
 
-    private final ScrollView scroll;
-    private final LinearLayout col;
-    private final FrameLayout hero;
-    private final ImageView heroImg;
-    private final View heroArt;
-    private final TextView heroTag, heroTitle, heroMeta, playB, annT;
-    private final FrameLayout favB;
-    private final Icons.View24 favI, bellI;
+    private final LinearLayout col, bars, contRow;
+    private final TextView hi, ask, annT, contHead;
     private final View bellDot;
-    private final LinearLayout dots, shorts, contRow;
-    private final TextView contHead;
     private final HorizontalScrollView contScroll;
     private final FrameLayout exitBox;
-    private final ArrayList<JSONObject> feat = new ArrayList<>();
-    private int fi;
+    private final LinearLayout[] bar = new LinearLayout[3];
+    private final TextView[] barName = new TextView[3], barCnt = new TextView[3], barUpd = new TextView[3];
+    private final Icons.View24[] topI = new Icons.View24[4];
+    private static final int[][] BAR = {{0xFF132219, 0xFF24432C}, {0xFF18120B, 0xFF45301A}, {0xFF15112B, 0xFF33286A}};
     private static final int[][] ART = {{0xFFC0392B, 0xFF3B0A12}, {0xFF2D6CDF, 0xFF0B1F4D}, {0xFF8E44AD, 0xFF2B0B3A}, {0xFF16A085, 0xFF06352C}, {0xFFD35400, 0xFF3D1500}};
 
     PhoneHome(Context c, HomeScreen.Host host) {
@@ -71,64 +56,49 @@ final class PhoneHome extends FrameLayout implements HomeUi {
         setFocusable(true);
         setDescendantFocusability(FOCUS_AFTER_DESCENDANTS);
 
-        scroll = new ScrollView(c);
+        // a small screen still reaches everything; on a normal one it all fits and nothing moves
+        ScrollView scroll = new ScrollView(c);
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(OVER_SCROLL_NEVER);
         addView(scroll, new LayoutParams(-1, -1));
         col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(0, px(6), 0, px(12));
         scroll.addView(col, new ScrollView.LayoutParams(-1, -2));
-        // the whole home on one screen: the big picture gives up the height the sections and
-        // "continue watching" need below it (never shorter than 290 dp, never taller than 400)
-        col.addOnLayoutChangeListener(new OnLayoutChangeListener() {
-            @Override public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) { fitHero(); }
-        });
 
-        /* the big picture */
-        hero = new FrameLayout(c);
-        col.addView(hero, new LinearLayout.LayoutParams(-1, px(400)));
-        heroArt = new View(c);
-        hero.addView(heroArt, new LayoutParams(-1, -1));
-        heroImg = new ImageView(c);
-        heroImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        hero.addView(heroImg, new LayoutParams(-1, -1));
-        View shade = new View(c);
-        shade.setTag("shade");
-        hero.addView(shade, new LayoutParams(-1, -1));
-
+        /* the name and the four round buttons */
         LinearLayout top = new LinearLayout(c);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(px(18), px(8), px(18), 0);
-        hero.addView(top, new LayoutParams(-1, px(54)));
+        top.setPadding(px(16), 0, px(16), 0);
+        col.addView(top, new LinearLayout.LayoutParams(-1, px(52)));
         ImageView logo = new ImageView(c);
         logo.setImageResource(R.mipmap.ic_launcher);
-        top.addView(logo, new LinearLayout.LayoutParams(px(30), px(30)));
-        TextView name = text(c, "VioraPlayer", 18, Color.WHITE, true);
-        name.setPadding(px(9), 0, 0, 0);
+        top.addView(logo, new LinearLayout.LayoutParams(px(32), px(32)));
+        TextView name = text(c, "VioraPlayer", 19, Color.WHITE, true);
+        name.setPadding(px(8), 0, px(4), 0);
+        name.setSingleLine(true);
         top.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
         String[] ic = {"heart", "search", "bell", "gear"};
         final String[] go = {"favs", "search", "notes", "settings"};
-        Icons.View24 bi = null;
         View bd = null;
         for (int i = 0; i < 4; i++) {
             FrameLayout b = new FrameLayout(c);
-            b.setBackground(ring(0x59000000, 0x33FFFFFF));
+            b.setBackground(ring(0x14FFFFFF, 0x1FFFFFFF));
             b.setClickable(true);
             b.setFocusable(true);
             b.setContentDescription(go[i]);
-            Icons.View24 iv = new Icons.View24(c, ic[i], Color.WHITE);
-            b.addView(iv, new LayoutParams(px(19), px(19), Gravity.CENTER));
+            topI[i] = new Icons.View24(c, ic[i], i == 0 ? 0xFFFF7A8A : Color.WHITE);
+            b.addView(topI[i], new LayoutParams(px(18), px(18), Gravity.CENTER));
             if (i == 2) {
-                bi = iv;
                 bd = new View(c);
                 GradientDrawable d = new GradientDrawable();
                 d.setShape(GradientDrawable.OVAL);
                 d.setColor(0xFFFF5D6C);
-                d.setStroke(px(2), 0xFF0B0F2A);
+                d.setStroke(px(2), 0xFF0B0F13);
                 bd.setBackground(d);
                 LayoutParams dl = new LayoutParams(px(10), px(10), Gravity.TOP | Gravity.END);
-                dl.setMargins(0, px(7), px(8), 0);
+                dl.setMargins(0, px(6), px(7), 0);
                 b.addView(bd, dl);
             }
             final String g = go[i];
@@ -139,84 +109,77 @@ final class PhoneHome extends FrameLayout implements HomeUi {
             lp.setMarginStart(px(6));
             top.addView(b, lp);
         }
-        bellI = bi;
         bellDot = bd;
 
-        LinearLayout hx = new LinearLayout(c);
-        hx.setOrientation(LinearLayout.VERTICAL);
-        hx.setPadding(px(20), 0, px(20), px(18));
-        hero.addView(hx, new LayoutParams(-1, -2, Gravity.BOTTOM));
-        heroTag = text(c, "", 11, acc, true);
-        heroTag.setLetterSpacing(0.09f);
-        hx.addView(heroTag);
-        heroTitle = text(c, "", 25, Color.WHITE, true);
-        heroTitle.setMaxLines(2);
-        heroTitle.setEllipsize(TextUtils.TruncateAt.END);
-        heroTitle.setPadding(0, px(5), 0, px(4));
-        hx.addView(heroTitle);
-        heroMeta = text(c, "", 12.5f, 0xFFDFE2FF, false);
-        heroMeta.setSingleLine(true);
-        heroMeta.setEllipsize(TextUtils.TruncateAt.END);
-        hx.addView(heroMeta);
-        LinearLayout hb = new LinearLayout(c);
-        LinearLayout.LayoutParams hbl = new LinearLayout.LayoutParams(-1, px(44));
-        hbl.topMargin = px(14);
-        hx.addView(hb, hbl);
-        playB = text(c, "", 14.5f, on, true);
-        playB.setGravity(Gravity.CENTER);
-        playB.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
-        playB.setClickable(true);
-        playB.setFocusable(true);
-        playB.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { sendFeat("play"); } });
-        hb.addView(playB, new LinearLayout.LayoutParams(0, -1, 1));
-        favB = new FrameLayout(c);
-        favB.setClickable(true);
-        favB.setFocusable(true);
-        favB.setBackground(box(0x29FFFFFF, 0, 13, 0));
-        favI = new Icons.View24(c, "heart", Color.WHITE);
-        favB.addView(favI, new LayoutParams(px(21), px(21), Gravity.CENTER));
-        favB.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) {
-            if (fi < feat.size()) {
-                JSONObject o = feat.get(fi);
-                try { o.put("fav", !o.optBoolean("fav")); } catch (Exception ignored) { }
-                paintFav(o.optBoolean("fav"));
-            }
-            sendFeat("fav");
-        } });
-        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(px(44), -1);
-        fl.setMarginStart(px(10));
-        hb.addView(favB, fl);
-
-        dots = new LinearLayout(c);
-        LayoutParams dl = new LayoutParams(-2, px(6), Gravity.TOP | Gravity.END);
-        dl.setMargins(0, px(62), px(20), 0);
-        hero.addView(dots, dl);
-
-        final GestureDetector gd = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
-            @Override public boolean onDown(MotionEvent e) { return false; }
-            @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
-                if (a == null || Math.abs(vx) < Math.abs(vy) * 1.3f || feat.size() < 2) return false;
-                showFeat(fi + (vx < 0 ? 1 : -1), true);
-                return true;
-            }
-        });
-        hero.setOnTouchListener(new OnTouchListener() { @Override public boolean onTouch(View v, MotionEvent e) { gd.onTouchEvent(e); return false; } });
-
-        /* the four shortcuts */
-        shorts = new LinearLayout(c);
-        shorts.setPadding(px(18), px(18), px(18), 0);
-        col.addView(shorts, new LinearLayout.LayoutParams(-1, -2));
+        /* the greeting */
+        hi = text(c, "", 13, muted, false);
+        hi.setPadding(px(18), px(4), px(18), 0);
+        col.addView(hi);
+        ask = text(c, "", 22, Color.WHITE, true);
+        ask.setPadding(px(18), px(4), px(18), px(10));
+        col.addView(ask);
 
         annT = text(c, "", 12.5f, ink, false);
         annT.setPadding(px(14), px(10), px(14), px(10));
         annT.setVisibility(GONE);
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2);
-        al.setMargins(px(18), px(14), px(18), 0);
+        al.setMargins(px(16), 0, px(16), px(10));
         col.addView(annT, al);
+
+        /* the three bars: they share the room the screen has */
+        bars = new LinearLayout(c);
+        bars.setOrientation(LinearLayout.VERTICAL);
+        bars.setPadding(px(16), 0, px(16), 0);
+        col.addView(bars, new LinearLayout.LayoutParams(-1, 0, 1));
+        final String[] k = {"live", "movies", "series"};
+        for (int i = 0; i < 3; i++) {
+            LinearLayout b = new LinearLayout(c);
+            b.setGravity(Gravity.CENTER_VERTICAL);
+            b.setPadding(px(20), px(8), px(8), px(8));
+            b.setClickable(true);
+            b.setFocusable(true);
+            b.setClipToOutline(true);
+            LinearLayout tx = new LinearLayout(c);
+            tx.setOrientation(LinearLayout.VERTICAL);
+            b.addView(tx, new LinearLayout.LayoutParams(0, -2, 1));
+            barName[i] = text(c, "", 21, Color.WHITE, true);
+            barName[i].setSingleLine(true);
+            tx.addView(barName[i]);
+            barCnt[i] = text(c, "", 12.5f, HomeArt.ACC[i], true);
+            barCnt[i].setSingleLine(true);
+            barCnt[i].setEllipsize(TextUtils.TruncateAt.END);
+            barCnt[i].setPadding(0, px(5), 0, 0);
+            tx.addView(barCnt[i]);
+            barUpd[i] = text(c, "", 11, 0xFF8A96A3, false);
+            barUpd[i].setSingleLine(true);
+            barUpd[i].setPadding(0, px(3), 0, 0);
+            tx.addView(barUpd[i]);
+            FrameLayout rb = new FrameLayout(c);
+            rb.setBackground(box(HomeArt.ACC[i], 0, 14, 0));
+            rb.setClickable(true);
+            rb.setFocusable(true);
+            rb.setContentDescription("refresh");
+            rb.addView(new Icons.View24(c, "refresh", 0xFF111111), new LayoutParams(px(17), px(17), Gravity.CENTER));
+            rb.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) {
+                host.js("window.nativeHome&&nativeHome('refresh','')");
+            } });
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(px(44), px(30));
+            rl.topMargin = px(8);
+            tx.addView(rb, rl);
+            b.addView(new HomeArt(c, i), new LinearLayout.LayoutParams(px(112), -1));
+            final String g = k[i];
+            b.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) {
+                host.js("window.nativeHome&&nativeHome('go'," + JSONObject.quote(g) + ")");
+            } });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, px(100), 1);
+            if (i > 0) lp.topMargin = px(11);
+            bars.addView(b, lp);
+            bar[i] = b;
+        }
 
         /* continue watching */
         contHead = text(c, "", 15, ink, true);
-        contHead.setPadding(px(18), px(22), px(18), px(10));
+        contHead.setPadding(px(18), px(16), px(18), px(9));
         col.addView(contHead);
         contScroll = new HorizontalScrollView(c);
         contScroll.setHorizontalScrollBarEnabled(false);
@@ -226,8 +189,6 @@ final class PhoneHome extends FrameLayout implements HomeUi {
         contRow = new LinearLayout(c);
         contScroll.addView(contRow);
         col.addView(contScroll, new LinearLayout.LayoutParams(-1, -2));
-        View pad = new View(c);
-        col.addView(pad, new LinearLayout.LayoutParams(-1, px(28)));
 
         exitBox = new FrameLayout(c);
         exitBox.setBackgroundColor(0xB3000000);
@@ -243,69 +204,34 @@ final class PhoneHome extends FrameLayout implements HomeUi {
         try { j = new JSONObject(json); } catch (Exception e) { return; }
         if (j.optJSONObject("L") != null) L = j.optJSONObject("L");
         colors(j.optJSONObject("col"));
-        setLayoutDirection(LAYOUT_DIRECTION_LTR);
-        setBackgroundColor(bg);
+        boolean rtl = "ar".equals(j.optString("lang"));
+        setLayoutDirection(rtl ? LAYOUT_DIRECTION_RTL : LAYOUT_DIRECTION_LTR);
+        // the page's colour, with a soft green light at the top
+        GradientDrawable glow = new GradientDrawable();
+        glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        glow.setColors(new int[]{0xFF18291F, bg});
+        glow.setGradientCenter(0.5f, 0f);
+        glow.setGradientRadius(px(330));
+        setBackground(glow);
         Context c = getContext();
-        View shade = hero.findViewWithTag("shade");
-        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x8C05071A, 0x0005071A, 0x00000000, (bg & 0x00FFFFFF) | 0x99000000, bg}));
-        heroTag.setTextColor(acc);
-        playB.setTextColor(on);
-        playB.setBackground(box(acc, 0, 13, 0));
         bellDot.setVisibility(j.optInt("unread") > 0 ? VISIBLE : GONE);
+        hi.setText(s("hi", ""));
+        hi.setVisibility(s("hi", "").isEmpty() ? GONE : VISIBLE);
+        ask.setText(s("ask", "What will you watch?"));
 
-        boolean loading = j.optInt("loading") == 1;
-        Shine.set(hero, loading);
-        String keep = fi < feat.size() ? feat.get(fi).optString("id") : "";
-        feat.clear();
-        JSONArray fa = j.optJSONArray("feat");
-        if (fa != null) for (int i = 0; i < fa.length(); i++) if (fa.optJSONObject(i) != null) feat.add(fa.optJSONObject(i));
-        int at = 0;
-        for (int i = 0; i < feat.size(); i++) if (feat.get(i).optString("id").equals(keep)) at = i;
-        dots.removeAllViews();
-        for (int i = 0; i < feat.size() && feat.size() > 1; i++) {
-            View d = new View(c);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(6), px(6));
-            lp.setMarginStart(px(5));
-            dots.addView(d, lp);
-        }
-        showFeat(at, false);
-
-        /* the three sections: coloured tiles with their count */
-        shorts.removeAllViews();
-        String[] k = {"live", "movies", "series"}, ic = {"tv", "film", "stack"};
+        boolean loading = j.optInt("loading") == 1; // the lists are still being read: a light passes over the bars
         String[] nm = {s("live", "Live TV"), s("movies", "Movies"), s("series", "Series")};
-        int[][] cl = {{0xFF3A62FF, 0xFF1B2A8F}, {0xFFF39C12, 0xFF8A3D00}, {0xFF9B59B6, 0xFF3D1460}};
-        JSONArray cnt = j.optJSONArray("cnt");
+        JSONArray cn = j.optJSONArray("c");
         for (int i = 0; i < 3; i++) {
-            LinearLayout b = new LinearLayout(c);
-            b.setOrientation(LinearLayout.VERTICAL);
-            b.setPadding(px(12), px(12), px(10), px(12));
-            b.setClickable(true);
-            b.setFocusable(true);
-            b.setContentDescription(nm[i]);
-            GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR, cl[i]);
-            d.setCornerRadius(px(18));
-            b.setBackground(d);
-            b.setElevation(px(4));
-            b.addView(new Icons.View24(c, ic[i], Color.WHITE), new LinearLayout.LayoutParams(px(26), px(26)));
-            b.addView(new View(c), new LinearLayout.LayoutParams(1, 0, 1));
-            TextView t = text(c, nm[i], 15.5f, Color.WHITE, true);
-            t.setSingleLine(true);
-            t.setEllipsize(TextUtils.TruncateAt.END);
-            b.addView(t);
-            TextView n2 = text(c, cnt == null ? "" : cnt.optString(i), 11, 0xD9FFFFFF, false);
-            n2.setSingleLine(true);
-            n2.setPadding(0, px(3), 0, 0);
-            b.addView(n2);
-            final String g = k[i];
-            b.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) {
-                host.js("window.nativeHome&&nativeHome('go'," + JSONObject.quote(g) + ")");
-            } });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(112), 1);
-            if (i > 0) lp.setMarginStart(px(10));
-            shorts.addView(b, lp);
-            if (loading) Shine.on(b); // the lists are still being read
+            barName[i].setText(nm[i]);
+            barCnt[i].setText(cn == null ? "" : cn.optString(i).split(" \u00B7 ")[0]); // "21,851 channels", without the categories
+            barUpd[i].setText(j.optString("upd"));
+            GradientDrawable d = new GradientDrawable(rtl ? GradientDrawable.Orientation.RIGHT_LEFT : GradientDrawable.Orientation.LEFT_RIGHT, BAR[i]);
+            d.setCornerRadius(px(24));
+            d.setStroke(Math.max(1, px(1)), (HomeArt.ACC[i] & 0x00FFFFFF) | 0x44000000);
+            bar[i].setBackground(d);
+            bar[i].setPadding(rtl ? px(8) : px(20), px(8), rtl ? px(20) : px(8), px(8));
+            Shine.set(bar[i], loading);
         }
 
         String a = j.optString("ann"), ac = j.optBoolean("warn") ? j.optString("acct") : "";
@@ -344,7 +270,7 @@ final class PhoneHome extends FrameLayout implements HomeUi {
             ImageView img = new ImageView(c);
             img.setScaleType(ImageView.ScaleType.CENTER_CROP);
             pw.addView(img, new LayoutParams(-1, -1));
-            Logos.show(img, o.optString("poster"), px(96));
+            Logos.show(img, o.optString("poster"), px(104));
             View sh = new View(c);
             sh.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xB3000000, 0x00000000}));
             pw.addView(sh, new LayoutParams(-1, px(40), Gravity.BOTTOM));
@@ -353,7 +279,7 @@ final class PhoneHome extends FrameLayout implements HomeUi {
             LayoutParams bl = new LayoutParams(-1, px(3), Gravity.BOTTOM);
             bl.setMargins(px(8), 0, px(8), px(7));
             pw.addView(pb, bl);
-            card.addView(pw, new LinearLayout.LayoutParams(-1, px(128)));
+            card.addView(pw, new LinearLayout.LayoutParams(-1, px(118)));
             TextView tt = text(c, o.optString("title"), 11.5f, ink, true);
             tt.setSingleLine(true);
             tt.setEllipsize(TextUtils.TruncateAt.END);
@@ -366,7 +292,7 @@ final class PhoneHome extends FrameLayout implements HomeUi {
             card.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) {
                 host.js("window.nativeHome&&nativeHome('cont'," + JSONObject.quote(o.optString("id")) + ")");
             } });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(96), -2);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(104), -2);
             lp.setMarginEnd(px(10));
             contRow.addView(card, lp);
         }
@@ -374,58 +300,6 @@ final class PhoneHome extends FrameLayout implements HomeUi {
     }
 
     @Override public void focusMain() { }
-
-    /* ================= the big picture ================= */
-    private void showFeat(int i, boolean byHand) {
-        ui.removeCallbacks(next);
-        int n = feat.size();
-        if (n == 0) {
-            heroImg.setImageDrawable(null);
-            heroArt.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF1D2660, bg}));
-            heroTag.setText("");
-            heroTitle.setText("VioraPlayer");
-            heroMeta.setText("");
-            playB.setVisibility(GONE);
-            favB.setVisibility(GONE);
-            return;
-        }
-        fi = ((i % n) + n) % n;
-        JSONObject o = feat.get(fi);
-        int[] g = ART[fi % ART.length];
-        heroArt.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, g));
-        Logos.show(heroImg, o.optString("p"), px(360));
-        heroTag.setText(o.optString("tag").toUpperCase());
-        heroTitle.setText(o.optString("t"));
-        heroMeta.setText(o.optString("meta"));
-        playB.setVisibility(VISIBLE);
-        favB.setVisibility(VISIBLE);
-        playB.setText("\u25B6  " + o.optString("btn", s("play", "Play")));
-        paintFav(o.optBoolean("fav"));
-        for (int k = 0; k < dots.getChildCount(); k++) {
-            View d = dots.getChildAt(k);
-            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) d.getLayoutParams();
-            lp.width = px(k == fi ? 16 : 6);
-            d.setLayoutParams(lp);
-            d.setBackground(box(k == fi ? acc : 0x80FFFFFF, 0, 3, 0));
-        }
-        if (byHand) heroImg.setAlpha(0.4f);
-        heroImg.animate().alpha(1f).setDuration(300).start();
-        if (n > 1) ui.postDelayed(next, 8000);
-    }
-
-    private final Runnable next = new Runnable() { @Override public void run() {
-        if (isShown()) showFeat(fi + 1, false); else ui.postDelayed(this, 8000);
-    } };
-
-    private void paintFav(boolean f) {
-        favI.color(f ? 0xFFFF5D6C : Color.WHITE);
-        favI.fill(f);
-    }
-
-    private void sendFeat(String ev) {
-        if (fi >= feat.size()) return;
-        host.js("window.nativeHome&&nativeHome('feat'," + JSONObject.quote(feat.get(fi).optString("id")) + "," + JSONObject.quote(ev) + ")");
-    }
 
     /* ================= keys ================= */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
@@ -541,30 +415,6 @@ final class PhoneHome extends FrameLayout implements HomeUi {
         g.setCornerRadius(px(radius));
         if (strokeW > 0 && stroke != 0) g.setStroke(Math.max(1, px(strokeW)), stroke);
         return g;
-    }
-
-    private void fitHero() {
-        int room = scroll.getHeight();
-        if (room <= 0 || hero.getHeight() <= 0) return;
-        int rest = col.getPaddingTop() + col.getPaddingBottom(); // what is under the big picture (the column itself may be stretched)
-        for (int i = 0; i < col.getChildCount(); i++) {
-            View ch = col.getChildAt(i);
-            if (ch == hero || ch.getVisibility() == GONE) continue;
-            rest += ch.getHeight();
-            if (ch.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
-                ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) ch.getLayoutParams();
-                rest += m.topMargin + m.bottomMargin;
-            }
-        }
-        int want = Math.max(px(290), Math.min(px(400), room - rest));
-        if (Math.abs(want - hero.getHeight()) <= 2) return;
-        final int w = want;
-        post(new Runnable() { @Override public void run() {
-            ViewGroup.LayoutParams lp = hero.getLayoutParams();
-            if (lp.height == w) return;
-            lp.height = w;
-            hero.setLayoutParams(lp);
-        } });
     }
 
 }
