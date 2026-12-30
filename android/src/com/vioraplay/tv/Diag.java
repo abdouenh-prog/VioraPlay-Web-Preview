@@ -92,6 +92,10 @@ final class Diag {
     /** What the person was doing (live / film / list…), added to a report. */
     static void at(String s) { where = s; }
 
+    private static volatile String lists = "";
+    /** how big the lists are (what fills the memory most) */
+    static void lists(int live, int movies, int series) { lists = live + " channels, " + movies + " films, " + series + " series"; }
+
     /** Sends the waiting report; called from the watch's own thread when the screen hangs. */
     static void sender(Runnable r) { sender = r; }
 
@@ -141,6 +145,7 @@ final class Diag {
             Runtime r = Runtime.getRuntime();
             b.append("memory: ").append(mi.totalMem >> 20).append("MB, free ").append(mi.availMem >> 20).append("MB, app ")
              .append((r.totalMemory() - r.freeMemory()) >> 20).append('/').append(r.maxMemory() >> 20).append("MB").append(Device.light(app) ? ", light" : "").append('\n');
+            if (!lists.isEmpty()) b.append("lists: ").append(lists).append('\n');
         } catch (Throwable ignored) { }
         FileOutputStream o = new FileOutputStream(file, false); // the last one is enough
         o.write(b.toString().getBytes(StandardCharsets.UTF_8));

@@ -43,6 +43,7 @@ final class Video {
     private boolean ready, live, want;
     private volatile long lastTime = -1, len; // what VLC said last: the screen reads these, it never waits for VLC
     private long lastMove, started;
+    private String lastUrl = "";
     /** a video that shows nothing after this long does not open: the screen says so, it does not wait for ever */
     static final long OPEN_LIMIT = 20000;
     private String info = "";
@@ -92,6 +93,11 @@ final class Video {
         t.start();
     }
 
+    /** the TV the video goes to (null: this screen); set before play, VLC takes it when the video opens */
+    private org.videolan.libvlc.RendererItem renderer;
+    void renderer(org.videolan.libvlc.RendererItem r) { renderer = r; }
+    static LibVLC vlcFor(Context c) { return lib(c.getApplicationContext()); }
+
     private static synchronized LibVLC lib(Context c) {
         if (vlc != null || broken) return vlc;
         try {
@@ -116,10 +122,15 @@ final class Video {
 
     /** start a video: live (a channel) or a film from a second (0 from the start); soft: software decoding */
     void play(String url, double startSec, boolean isLive, boolean soft) {
+        // the same film opened again after a cut: its length is kept, and the time shows where it goes on, never 0:00
+        long keepLen = !isLive && url.equals(lastUrl) ? len : 0;
         release();
+        lastUrl = url;
+        len = keepLen;
+        lastTime = !isLive && startSec > 0 ? (long) (startSec * 1000) : -1;
         LibVLC l = lib(c);
         if (l == null) { ui.post(new Runnable() { @Override public void run() { ev.error(false); } }); return; }
-        live = isLive; ready = false; want = true; lastTime = -1; len = 0; info = "";
+        live = isLive; ready = false; want = true; info = "";
         picW = 0; picH = 0;
         lastMove = started = System.currentTimeMillis();
         try {
@@ -128,6 +139,7 @@ final class Video {
             cmd = java.util.concurrent.Executors.newSingleThreadExecutor(new java.util.concurrent.ThreadFactory() {
                 @Override public Thread newThread(Runnable r) { Thread t = new Thread(r, "vlc-cmd"); t.setDaemon(true); return t; }
             });
+            final org.videolan.libvlc.RendererItem rr = isLive ? null : renderer;
             final Media m = new Media(l, Uri.parse(url));
             m.setHWDecoderEnabled(!soft, false);
             int cache = isLive ? (Device.light(c) ? 2000 : 1500) : 3000;
@@ -158,6 +170,7 @@ final class Video {
                 m.release();
                 p.setAspectRatio(null);
                 p.setScale(0);
+                if (rr != null) p.setRenderer(rr);
                 p.play();
             } });
             ui.removeCallbacks(watch);
@@ -201,6 +214,7 @@ final class Video {
                 break;
             case MediaPlayer.Event.TimeChanged:
                 long t = e.getTimeChanged();
+                if (t <= 0 && lastTime > 5000 && !ready) break; // still opening where it was: the bar keeps that time
                 if (t != lastTime) { lastTime = t; lastMove = System.currentTimeMillis(); if (t > 0) markReady(); }
                 break;
             case MediaPlayer.Event.LengthChanged:

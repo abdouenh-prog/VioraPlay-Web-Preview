@@ -249,6 +249,7 @@ public class MainActivity extends Activity implements Engine.Ui {
 
     private void startUrl(String url, double startSec, boolean forceHls) {
         ensurePlayer();
+        player.renderer(vodS != null ? castItem : null); // a TV is only for films and episodes
         seenReady = false; retries = 0; curUrl = url;
         ui.removeCallbacks(steady);
         ui.removeCallbacks(openShutter);
@@ -265,6 +266,37 @@ public class MainActivity extends Activity implements Engine.Ui {
     /** Leaving a video: the player is let go entirely (its decoder, its buffer), before the picture's
      *  surface goes away. Some TV boxes hang for good when the surface is taken from a running decoder,
      *  and a kept decoder and buffer leave too little memory for the lists. A new one starts in a moment. */
+    /* ---- play on a TV (phone films and episodes) ---- */
+    private Cast castSheet;
+    private org.videolan.libvlc.RendererItem castItem;
+    private String castName = "";
+
+    private void openCast(JSONObject words) {
+        if (castSheet == null) castSheet = new Cast(this, root);
+        castSheet.show(Video.vlcFor(this), castName, words, new Cast.Pick() {
+            @Override public void on(org.videolan.libvlc.RendererItem item, String name) {
+                if (castItem != null) castItem.release();
+                castItem = item;
+                castName = item == null ? "" : name;
+                if (vodS instanceof PhoneVod) ((PhoneVod) vodS).casting(castName);
+                if (player == null || curUrl == null) return;
+                // VLC takes the TV when the video opens: opened again where it is, on the TV (or back here)
+                final String url = curUrl;
+                final double at = player.pos() / 1000.0;
+                player.renderer(castItem);
+                playSeq++;
+                startUrl(url, at, false);
+            }
+        });
+    }
+
+    private void castEnd() {
+        if (castSheet != null) castSheet.close();
+        if (player != null) player.renderer(null);
+        if (castItem != null) { castItem.release(); castItem = null; }
+        castName = "";
+    }
+
     private void releasePlayer() {
         Diag.at("left the player");
         seenReady = false; curUrl = null;
@@ -435,6 +467,7 @@ public class MainActivity extends Activity implements Engine.Ui {
                 if (player != null && player.has()) releasePlayer(); // stopped before its picture goes away with the screen
                 root.removeView(live);
                 live = null;
+                homeUnder(false);
                 ViewGroup p = (ViewGroup) videoBox.getParent();
                 if (p != null) p.removeView(videoBox);
                 videoBox.setVisibility(View.GONE);
@@ -444,6 +477,7 @@ public class MainActivity extends Activity implements Engine.Ui {
             }
         }, videoBox, cfg);
         root.addView(live, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        homeUnder(true);
     }
 
     /** The phone's films / series screen: the same lists, details and player, made for the hand. */
@@ -460,11 +494,14 @@ public class MainActivity extends Activity implements Engine.Ui {
             @Override public void fitVideo() { fitSurface(); }
             @Override public void orient(int how) { natFull = how == 1; adLayout(); setRequestedOrientation(how == 1 ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : normalOrientation()); }
             @Override public boolean pip() { return enterPip(); }
+            @Override public void cast(JSONObject words) { openCast(words); }
             @Override public void closed() {
                 if (vodS == null) return;
+                castEnd();
                 if (player != null && player.has()) releasePlayer(); // stopped before its picture goes away with the screen
                 root.removeView(vodS);
                 vodS = null;
+                homeUnder(false);
                 ViewGroup p = (ViewGroup) videoBox.getParent();
                 if (p != null) p.removeView(videoBox);
                 videoBox.setVisibility(View.GONE);
@@ -475,6 +512,7 @@ public class MainActivity extends Activity implements Engine.Ui {
             }
         }, videoBox, kind, cfg);
         root.addView(vodS, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        homeUnder(true);
         vodS.requestFocus();
     }
 
@@ -498,6 +536,7 @@ public class MainActivity extends Activity implements Engine.Ui {
                 if (player != null && player.has()) releasePlayer(); // stopped before its picture goes away with the screen
                 root.removeView(live);
                 live = null;
+                homeUnder(false);
                 ViewGroup p = (ViewGroup) videoBox.getParent();
                 if (p != null) p.removeView(videoBox);
                 videoBox.setVisibility(View.GONE);
@@ -508,6 +547,7 @@ public class MainActivity extends Activity implements Engine.Ui {
             }
         }, videoBox, cfg);
         root.addView(live, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        homeUnder(true);
         live.requestFocus();
     }
 
@@ -540,10 +580,18 @@ public class MainActivity extends Activity implements Engine.Ui {
     }
     private String lastHome;
 
+    /** The home under a full screen (channels, films, series) is not drawn at all: it would be redrawn with
+     *  each frame of the screen above (its moving light too) for nothing. It comes back when that screen goes. */
+    private void homeUnder(boolean covered) {
+        if (homeS == null) return;
+        if (covered && homeS.getVisibility() == View.VISIBLE) homeS.setVisibility(View.INVISIBLE);
+        else if (!covered && homeS.getVisibility() == View.INVISIBLE && live == null && vodS == null) homeS.setVisibility(View.VISIBLE);
+    }
+
     private void homeVisible(boolean on) {
         if (homeS == null) return;
-        boolean was = homeS.getVisibility() == View.VISIBLE;
-        homeS.setVisibility(on ? View.VISIBLE : View.GONE);
+        boolean was = homeS.getVisibility() != View.GONE;
+        homeS.setVisibility(on ? (live != null || vodS != null ? View.INVISIBLE : View.VISIBLE) : View.GONE);
         if (live != null || vodS != null) return; // a screen above it has the keys
         if (on && !was && load == null) ((HomeUi) homeS).focusMain();
         else if (!on && was) focusBack();
@@ -661,6 +709,7 @@ public class MainActivity extends Activity implements Engine.Ui {
                 if (player != null && player.has()) releasePlayer(); // stopped before its picture goes away with the screen
                 root.removeView(vodS);
                 vodS = null;
+                homeUnder(false);
                 ViewGroup p = (ViewGroup) videoBox.getParent();
                 if (p != null) p.removeView(videoBox);
                 videoBox.setVisibility(View.GONE);
@@ -670,6 +719,7 @@ public class MainActivity extends Activity implements Engine.Ui {
             }
         }, videoBox, kind, cfg);
         root.addView(vodS, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        homeUnder(true);
     }
 
     /* ---------------- what the engine asks ---------------- */
@@ -733,6 +783,7 @@ public class MainActivity extends Activity implements Engine.Ui {
 
     @Override
     public void onBackPressed() {
+        if (castSheet != null && castSheet.shown()) { castSheet.close(); return; }
         if (houseAd != null) { houseAd.back(); return; }
         if (load != null) return; // the list is being prepared
         if (sheet != null && sheet.shown()) { sheet.dispatchKeyEvent(BACK_UP); return; }

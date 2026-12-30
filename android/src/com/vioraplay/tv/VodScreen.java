@@ -617,7 +617,14 @@ final class VodScreen extends VodBase {
         requestFocus();
     }
 
-    @Override void onReady() { if (mode != 2) return; ready = true; if (pState.getText().toString().equals(s("loading", "Loading…"))) pState.setVisibility(GONE); updateBar(); }
+    @Override void onReady() {
+        if (mode != 2) return;
+        ready = true;
+        if (pState.getText().toString().equals(s("loading", "Loading…"))) pState.setVisibility(GONE);
+        updateBar();
+        // the bar was shown while it opened: it goes a few seconds after the video plays
+        if (ctrl.getVisibility() == VISIBLE) { ui.removeCallbacks(hideCtrl); ui.postDelayed(hideCtrl, 4000); }
+    }
     @Override void failed() {
         if (mode != 2) return;
         failedNow = true;

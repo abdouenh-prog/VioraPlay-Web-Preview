@@ -159,19 +159,20 @@ final class PhoneHome extends FrameLayout implements HomeUi {
             rb.setClickable(true);
             rb.setFocusable(true);
             rb.setContentDescription("refresh");
-            rb.addView(new Icons.View24(c, "refresh", 0xFF111111), new LayoutParams(px(17), px(17), Gravity.CENTER));
+            rb.addView(new Icons.View24(c, "sync", 0xFF111111), new LayoutParams(px(18), px(18), Gravity.CENTER));
             rb.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) {
                 host.js("window.nativeHome&&nativeHome('refresh','')");
             } });
-            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(px(44), px(30));
-            rl.topMargin = px(8);
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(px(46), px(30));
+            rl.topMargin = px(9);
             tx.addView(rb, rl);
             b.addView(new HomeArt(c, i), new LinearLayout.LayoutParams(px(112), -1));
             final String g = k[i];
             b.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) {
                 host.js("window.nativeHome&&nativeHome('go'," + JSONObject.quote(g) + ")");
             } });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, px(100), 1);
+            // as tall as its words and button need, plus a share of the room left (a short screen scrolls a little, nothing is cut)
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2, 1);
             if (i > 0) lp.topMargin = px(11);
             bars.addView(b, lp);
             bar[i] = b;

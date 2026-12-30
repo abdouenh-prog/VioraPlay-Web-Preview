@@ -430,19 +430,19 @@ final class HomeScreen extends FrameLayout implements HomeUi {
             ref = new FrameLayout(c);
             ref.setFocusable(true);
             ref.setClickable(true);
-            ref.addView(new Icons.View24(c, "refresh", 0xFF111111), new LayoutParams(px(17), px(17), Gravity.CENTER));
+            ref.addView(new Icons.View24(c, "sync", 0xFF111111), new LayoutParams(px(18), px(18), Gravity.CENTER));
             ref.setOnFocusChangeListener(new OnFocusChangeListener() { @Override public void onFocusChange(View x, boolean f) { paintRef(f); } });
             paintRef(false);
             ref.setOnClickListener(new OnClickListener() { @Override public void onClick(View x) {
                 host.js("window.nativeHome&&nativeHome('refresh','')");
             } });
-            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(px(46), px(30));
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(px(50), px(32));
             rl.topMargin = px(9);
             v.addView(ref, rl);
         }
 
         private void paintRef(boolean f) {
-            ref.setBackground(box(HomeArt.ACC[kind], f ? Color.WHITE : 0, 12, f ? 3 : 0));
+            ref.setBackground(box(HomeArt.ACC[kind], f ? Color.WHITE : 0, 14, f ? 3 : 0));
             ref.animate().scaleX(f ? 1.12f : 1f).scaleY(f ? 1.12f : 1f).setDuration(120).start();
         }
 

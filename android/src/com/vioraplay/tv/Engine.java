@@ -216,6 +216,7 @@ final class Engine {
                 post(new Runnable() { @Override public void run() {
                     boolean has = !k.live.isEmpty() || !k.movies.isEmpty() || !k.series.isEmpty();
                     cat = k;
+                    Diag.lists(k.live.size(), k.movies.size(), k.series.size());
                     warming = false;
                     if (has || acct.optBoolean("demo") && acct.optString("own").isEmpty()) { enterApp(); afterOpen(); }
                     else {
@@ -629,6 +630,7 @@ final class Engine {
                     return;
                 }
                 cat = k;
+                Diag.lists(k.live.size(), k.movies.size(), k.series.size());
                 long now = System.currentTimeMillis();
                 if (kind == null) { setNum("plAt", now); setNum("plAt_live", 0); setNum("plAt_movie", 0); setNum("plAt_series", 0); }
                 else setNum("plAt_" + kind, now);
@@ -786,7 +788,7 @@ final class Engine {
             final Catalog k = ok ? build() : null;
             post(new Runnable() { @Override public void run() {
                 xsBusy = false;
-                if (ok && acct == ac) { cat = k; refresh(); }
+                if (ok && acct == ac) { cat = k; Diag.lists(k.live.size(), k.movies.size(), k.series.size()); refresh(); }
                 if (done != null) done.done(ok);
             } });
         } });
@@ -1137,7 +1139,7 @@ final class Engine {
         boolean mv = ty.equals("movie");
         JSONObject L = o("title", t(mv ? "movies" : "series"), "search", t(mv ? "allMovies" : "allSeries") + "…", "all", t(mv ? "allMovies" : "allSeries"), "fav", t("favourites"), "cont", t("cont"),
                 "addFav", t("lvFavAdd"), "delFav", t("lvFavDel"), "play", t("play"), "resume", t("resume"), "loading", t("loading"), "err", t("streamErr"), "errD", t("lvErrD"),
-                "none", t("noResults"), "cast", t("cast"), "director", t(mv ? "director" : "creator"), "season", t("season", "n", "{n}"), "episode", t("episode", "n", "{n}"),
+                "none", t("noResults"), "cast", t("cast"), "castT", t("castT"), "castLook", t("castLook"), "castNone", t("castNone"), "castPick", t("castPick"), "castStop", t("castStop"), "castOn", t("castOn"), "director", t(mv ? "director" : "creator"), "season", t("season", "n", "{n}"), "episode", t("episode", "n", "{n}"),
                 "episodes", t("episodes"), "more", t("natMore"), "recentS", t("recentT"), "cats", t("natCatsT"), "catsN", t("natCatsN"), "findCat", t("natFindCat"),
                 "titles", t(mv ? "pvMovies" : "pvSeries"), "sort", t("pvSort"), "sortNew", t("pvNew"), "sortAz", t("pvAz"), "sortRate", t("pvRate"), "sortYear", t("pvYear"),
                 "left", t("minLeft", "n", "{n}"), "mShort", t("mShort"), "contS", t("pvCont"), "fromStart", t("pvStart"), "seasons", t("pvSeasons"), "subs", t("pvSubs"), "audio", t("pvAudio"),

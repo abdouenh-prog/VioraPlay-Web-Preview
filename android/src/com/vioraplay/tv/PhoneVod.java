@@ -60,6 +60,17 @@ final class PhoneVod extends VodBase {
         /** 0 upright, 1 lying down. */
         void orient(int how);
         boolean pip();
+        /** the list of TVs to play on */
+        void cast(JSONObject words);
+    }
+
+    private String castOn = "";
+    /** the video plays on that TV now ("": back on the phone) */
+    void casting(String name) {
+        castOn = name;
+        if (name.isEmpty()) { pState.setVisibility(GONE); return; }
+        pState.setText("\uD83D\uDCFA  " + s("castOn", "Playing on") + " " + name);
+        pState.setVisibility(VISIBLE);
     }
 
     private final Host host;
@@ -456,6 +467,9 @@ final class PhoneVod extends VodBase {
         ctlTop.addView(ctlName, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout.LayoutParams pip = new LinearLayout.LayoutParams(px(36), px(36));
         pip.setMarginStart(px(6));
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(px(36), px(36));
+        cl.setMarginStart(px(6));
+        ctlTop.addView(round(c, "cast", "cast", 0x40000000), cl); // play on a TV on the same Wi-Fi
         ctlTop.addView(round(c, "pip", "pip", 0x40000000), pip);
         LinearLayout mid = new LinearLayout(c);
         mid.setGravity(Gravity.CENTER);
@@ -1087,7 +1101,13 @@ final class PhoneVod extends VodBase {
         ui.post(tick);
     }
 
-    @Override void onReady() { if (mode != 2) return; ready = true; pState.setVisibility(GONE); paintPlay(); }
+    @Override void onReady() {
+        if (mode != 2) return;
+        ready = true;
+        if (castOn.isEmpty()) pState.setVisibility(GONE);
+        paintPlay();
+        if (ctlShown) { ui.removeCallbacks(hideCtl); ui.postDelayed(hideCtl, 3800); } // shown while it opened: it goes once it plays
+    }
 
     @Override void failed() {
         if (mode != 2) return;
@@ -1615,6 +1635,7 @@ final class PhoneVod extends VodBase {
                 case "detBack": closeDetails(); break;
                 case "pBack": leavePlayer(); break;
                 case "pip": host.pip(); break;
+                case "cast": host.cast(L); break;
             }
         } });
         return b;
