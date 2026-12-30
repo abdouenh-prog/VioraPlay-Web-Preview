@@ -25,9 +25,10 @@ android {
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
     lint { abortOnError false; checkReleaseBuilds false }
     packagingOptions { jniLibs { useLegacyPackaging true } } // the native player packed small in the APK
-    // two files, each with only its own part of the video player (VLC is native code):
-    // armeabi-v7a for every TV and TV box (and older phones), arm64-v8a for phones
-    splits { abi { enable true; reset(); include 'armeabi-v7a', 'arm64-v8a'; universalApk false } }
+    // the video player (VLC) is native code. TV and TV box: armeabi-v7a only (light). Phones: the universal file,
+    // both parts, as many phones run a 32-bit Android on a 64-bit chip and refuse a 64-bit-only file
+    splits { abi { enable true; reset(); include 'armeabi-v7a', 'arm64-v8a'; universalApk true } }
+    defaultConfig { ndk { abiFilters 'armeabi-v7a', 'arm64-v8a' } } // no computer (x86) parts in any file
 }
 dependencies {
     implementation 'org.videolan.android:libvlc-all:3.6.5' // the video player (VLC): channels and films
