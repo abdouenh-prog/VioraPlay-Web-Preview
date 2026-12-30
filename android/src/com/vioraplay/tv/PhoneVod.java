@@ -467,9 +467,9 @@ final class PhoneVod extends VodBase {
         ctlTop.addView(ctlName, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout.LayoutParams pip = new LinearLayout.LayoutParams(px(36), px(36));
         pip.setMarginStart(px(6));
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(px(36), px(36));
-        cl.setMarginStart(px(6));
-        ctlTop.addView(round(c, "cast", "cast", 0x40000000), cl); // play on a TV on the same Wi-Fi
+        LinearLayout.LayoutParams castL = new LinearLayout.LayoutParams(px(36), px(36));
+        castL.setMarginStart(px(6));
+        ctlTop.addView(round(c, "cast", "cast", 0x40000000), castL); // play on a TV on the same Wi-Fi
         ctlTop.addView(round(c, "pip", "pip", 0x40000000), pip);
         LinearLayout mid = new LinearLayout(c);
         mid.setGravity(Gravity.CENTER);
