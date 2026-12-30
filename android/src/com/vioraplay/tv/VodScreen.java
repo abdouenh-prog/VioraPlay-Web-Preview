@@ -605,7 +605,7 @@ final class VodScreen extends VodBase {
         pTitle.setText(title);
         pSub.setText(sub);
         pState.setText(s("loading", "Loading…"));
-        pState.setVisibility(VISIBLE);
+        pState.setVisibility(GONE); // the turning ring in the middle of the picture says it instead
         videoBox.setVisibility(VISIBLE);
         videoBox.bringToFront();
         playerUi.setVisibility(VISIBLE);

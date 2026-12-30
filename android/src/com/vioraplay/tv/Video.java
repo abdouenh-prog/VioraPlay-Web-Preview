@@ -298,6 +298,8 @@ final class Video {
         ask(new Runnable() { @Override public void run() { if (on) p.play(); else p.pause(); } });
     }
     boolean wantPlay() { return mp != null && want; }
+    /** playing is asked for, but nothing moves yet (opening) or for a moment (the network): the turning ring shows */
+    boolean waiting() { return mp != null && want && (!ready || System.currentTimeMillis() - lastMove > 1500); }
     void toggle() { setPlay(!want); }
     long pos() { return mp == null ? 0 : Math.max(0, lastTime); }
     long dur() { return mp == null || live ? 0 : Math.max(0, len); }

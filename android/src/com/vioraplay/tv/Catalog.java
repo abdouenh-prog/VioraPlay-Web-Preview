@@ -67,7 +67,11 @@ final class Catalog {
     private final HashSet<String> seen = new HashSet<>();
     private final HashSet<String> groupSet = new HashSet<>();
 
+    /** the group of the hidden entry that only carries an Xtream line's details (no channel shows for it) */
+    static final String SEED = "\u0001xt";
+
     void add(String name, String group, String logo, String url) {
+        if (SEED.equals(group)) { if (xt == null) xt = xtFromUrl(url); return; }
         if (url == null || url.isEmpty() || !seen.add(url)) return;
         if (name == null || name.isEmpty()) name = "Channel";
         if (group == null || group.isEmpty()) group = "Other";

@@ -56,6 +56,7 @@ final class Icons {
         DATA.put("check", "M5 12.5l4.5 4.5L19 7.5");
         DATA.put("search", circle(11, 11, 6.5f) + "M16 16l4.5 4.5");
         DATA.put("refresh", "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7");
+        DATA.put("download", "M12 4v11M7 10.5l5 5 5-5M5 20h14");
         DATA.put("sync", "M20 11a8 8 0 0 0-14-5l-2 2M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"); // two arrows going round: update
         DATA.put("gear", circle(12, 12, 3) + "M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1");
         DATA.put("home", "M4 11l8-7 8 7v9h-5v-6h-6v6H4z");

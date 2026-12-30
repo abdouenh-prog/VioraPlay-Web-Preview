@@ -1089,7 +1089,7 @@ final class PhoneVod extends VodBase {
         ctlName.setText(title + (sub.isEmpty() ? "" : "  ·  " + sub.split("  ·  ")[0]));
         cueT.setText("");
         pState.setText(s("loading", "Loading…"));
-        pState.setVisibility(VISIBLE);
+        pState.setVisibility(GONE); // the turning ring in the middle of the picture says it instead
         videoBox.setVisibility(VISIBLE);
         vidLayer.setVisibility(VISIBLE);
         if (full) placeVideo(); else setFull(true); // the next episode keeps the full screen

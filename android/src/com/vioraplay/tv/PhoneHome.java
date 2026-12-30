@@ -39,7 +39,18 @@ final class PhoneHome extends FrameLayout implements HomeUi {
     private final View bellDot;
     private final HorizontalScrollView contScroll;
     private final FrameLayout exitBox;
-    private final LinearLayout[] bar = new LinearLayout[3];
+    private final Bar[] bar = new Bar[3];
+    private final View[] barSync = new View[3], barDl = new View[3], barSpin = new View[3];
+    private final FrameLayout[] barBtn = new FrameLayout[3];
+
+    /** a section's bar: faded until it is loaded, coloured as it loads (Part) */
+    private static final class Bar extends LinearLayout {
+        int st = 2, pct, acc;
+        Bar(Context c) { super(c); }
+        @Override public void draw(Canvas c) {
+            Part.draw(this, c, st, pct, acc, new Part.Draw() { @Override public void draw(Canvas cv) { Bar.super.draw(cv); } });
+        }
+    }
     private final TextView[] barName = new TextView[3], barCnt = new TextView[3], barUpd = new TextView[3];
     private final Icons.View24[] topI = new Icons.View24[4];
     private static final int[][] BAR = {{0xFF132219, 0xFF24432C}, {0xFF18120B, 0xFF45301A}, {0xFF15112B, 0xFF33286A}};
@@ -133,7 +144,8 @@ final class PhoneHome extends FrameLayout implements HomeUi {
         col.addView(bars, new LinearLayout.LayoutParams(-1, 0, 1));
         final String[] k = {"live", "movies", "series"};
         for (int i = 0; i < 3; i++) {
-            LinearLayout b = new LinearLayout(c);
+            Bar b = new Bar(c);
+            b.acc = HomeArt.ACC[i];
             b.setGravity(Gravity.CENTER_VERTICAL);
             b.setPadding(px(20), px(8), px(8), px(8));
             b.setClickable(true);
@@ -159,9 +171,16 @@ final class PhoneHome extends FrameLayout implements HomeUi {
             rb.setClickable(true);
             rb.setFocusable(true);
             rb.setContentDescription("refresh");
-            rb.addView(new Icons.View24(c, "sync", 0xFF111111), new LayoutParams(px(18), px(18), Gravity.CENTER));
+            barSync[i] = new Icons.View24(c, "sync", 0xFF111111);
+            rb.addView(barSync[i], new LayoutParams(px(18), px(18), Gravity.CENTER));
+            barDl[i] = new Icons.View24(c, "download", Color.WHITE);
+            rb.addView(barDl[i], new LayoutParams(px(18), px(18), Gravity.CENTER));
+            barSpin[i] = new Part.Spin(c, 0xFF111111);
+            rb.addView(barSpin[i], new LayoutParams(px(18), px(18), Gravity.CENTER));
+            barBtn[i] = rb;
+            final String gk = k[i];
             rb.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) {
-                host.js("window.nativeHome&&nativeHome('refresh','')");
+                host.js("window.nativeHome&&nativeHome('refresh'," + JSONObject.quote(gk) + ")");
             } });
             LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(px(46), px(30));
             rl.topMargin = px(9);
@@ -226,13 +245,16 @@ final class PhoneHome extends FrameLayout implements HomeUi {
         for (int i = 0; i < 3; i++) {
             barName[i].setText(nm[i]);
             barCnt[i].setText(cn == null ? "" : cn.optString(i).split(" \u00B7 ")[0]); // "21,851 channels", without the categories
-            barUpd[i].setText(j.optString("upd"));
+            JSONArray ua = j.optJSONArray("u");
+            barUpd[i].setText(ua != null ? ua.optString(i) : j.optString("upd"));
+            JSONArray sa = j.optJSONArray("st"), pa = j.optJSONArray("pc");
             GradientDrawable d = new GradientDrawable(rtl ? GradientDrawable.Orientation.RIGHT_LEFT : GradientDrawable.Orientation.LEFT_RIGHT, BAR[i]);
             d.setCornerRadius(px(24));
             d.setStroke(Math.max(1, px(1)), (HomeArt.ACC[i] & 0x00FFFFFF) | 0x44000000);
             bar[i].setBackground(d);
             bar[i].setPadding(rtl ? px(8) : px(20), px(8), rtl ? px(20) : px(8), px(8));
             Shine.set(bar[i], loading);
+            paintPart(i, sa == null ? 2 : sa.optInt(i, 2), pa == null ? 0 : pa.optInt(i));
         }
 
         String a = j.optString("ann"), ac = j.optBoolean("warn") ? j.optString("acct") : "";
@@ -301,6 +323,23 @@ final class PhoneHome extends FrameLayout implements HomeUi {
     }
 
     @Override public void focusMain() { }
+
+    @Override public void part(int i, int st, int pct, String line) {
+        if (i < 0 || i > 2) return;
+        barCnt[i].setText(line);
+        if (st != 2) barUpd[i].setText("");
+        paintPart(i, st, pct);
+    }
+
+    private void paintPart(int i, int st, int pct) {
+        bar[i].st = st; bar[i].pct = pct;
+        barSync[i].setVisibility(st == 2 ? VISIBLE : GONE);
+        barDl[i].setVisibility(st == 0 ? VISIBLE : GONE);
+        barSpin[i].setVisibility(st == 1 ? VISIBLE : GONE);
+        barBtn[i].setBackground(box(st == 0 ? 0x33FFFFFF : HomeArt.ACC[i], 0, 14, 0));
+        barCnt[i].setTextColor(st == 2 ? HomeArt.ACC[i] : st == 1 ? HomeArt.ACC[i] : 0xFFB8C0C8);
+        bar[i].invalidate();
+    }
 
     /* ================= keys ================= */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {

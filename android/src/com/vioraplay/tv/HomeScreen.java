@@ -239,7 +239,12 @@ final class HomeScreen extends FrameLayout implements HomeUi {
         JSONArray cn = j.optJSONArray("c");
         String[] names = {s("live", "Live TV"), s("movies", "Movies"), s("series", "Series")};
         boolean loading = j.optInt("loading") == 1; // the lists are still being read: a light passes over the cards
-        for (int i = 0; i < 3; i++) { card[i].set(names[i], cn == null ? "" : cn.optString(i).split(" \u00B7 ")[0], j.optString("upd")); Shine.set(card[i], loading); }
+        JSONArray ua = j.optJSONArray("u"), sa = j.optJSONArray("st"), pa = j.optJSONArray("pc");
+        for (int i = 0; i < 3; i++) {
+            card[i].set(names[i], cn == null ? "" : cn.optString(i).split(" \u00B7 ")[0], ua != null ? ua.optString(i) : j.optString("upd"));
+            card[i].state(sa == null ? 2 : sa.optInt(i, 2), pa == null ? 0 : pa.optInt(i));
+            Shine.set(card[i], loading);
+        }
 
         cont.clear();
         JSONArray ct = j.optJSONArray("cont");
@@ -258,6 +263,12 @@ final class HomeScreen extends FrameLayout implements HomeUi {
     }
 
     /** Back on the home: focus the card that was opened. */
+    @Override public void part(int i, int st, int pct, String line) {
+        if (i < 0 || i > 2) return;
+        card[i].set(card[i].title.getText().toString(), line, "");
+        card[i].state(st, pct);
+    }
+
     @Override public void focusMain() {
         View f = findFocus();
         if (f == null || f == this) card[Math.max(0, Math.min(2, lastCard))].requestFocus();
@@ -393,6 +404,8 @@ final class HomeScreen extends FrameLayout implements HomeUi {
         final int kind;
         final TextView title, count;
         final FrameLayout ref;
+        final View sync, dl, spin;
+        int st = 2, pct;
         final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final int[][] G = {{0xFF24432C, 0xFF132219}, {0xFF45301A, 0xFF18120B}, {0xFF33286A, 0xFF15112B}};
 
@@ -430,19 +443,35 @@ final class HomeScreen extends FrameLayout implements HomeUi {
             ref = new FrameLayout(c);
             ref.setFocusable(true);
             ref.setClickable(true);
-            ref.addView(new Icons.View24(c, "sync", 0xFF111111), new LayoutParams(px(18), px(18), Gravity.CENTER));
+            sync = new Icons.View24(c, "sync", 0xFF111111);
+            ref.addView(sync, new LayoutParams(px(18), px(18), Gravity.CENTER));
+            dl = new Icons.View24(c, "download", Color.WHITE);
+            ref.addView(dl, new LayoutParams(px(18), px(18), Gravity.CENTER));
+            spin = new Part.Spin(c, 0xFF111111);
+            ref.addView(spin, new LayoutParams(px(18), px(18), Gravity.CENTER));
+            final String gk = kind == 0 ? "live" : kind == 1 ? "movies" : "series";
             ref.setOnFocusChangeListener(new OnFocusChangeListener() { @Override public void onFocusChange(View x, boolean f) { paintRef(f); } });
             paintRef(false);
             ref.setOnClickListener(new OnClickListener() { @Override public void onClick(View x) {
-                host.js("window.nativeHome&&nativeHome('refresh','')");
+                host.js("window.nativeHome&&nativeHome('refresh'," + JSONObject.quote(gk) + ")");
             } });
             LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(px(50), px(32));
             rl.topMargin = px(9);
             v.addView(ref, rl);
         }
 
+        void state(int s, int p) {
+            st = s; pct = p;
+            sync.setVisibility(s == 2 ? VISIBLE : GONE);
+            dl.setVisibility(s == 0 ? VISIBLE : GONE);
+            spin.setVisibility(s == 1 ? VISIBLE : GONE);
+            count.setTextColor(s == 0 ? 0xFFB8C0C8 : HomeArt.ACC[kind]);
+            paintRef(ref.isFocused());
+            invalidate();
+        }
+
         private void paintRef(boolean f) {
-            ref.setBackground(box(HomeArt.ACC[kind], f ? Color.WHITE : 0, 14, f ? 3 : 0));
+            ref.setBackground(box(st == 0 ? 0x33FFFFFF : HomeArt.ACC[kind], f ? Color.WHITE : 0, 14, f ? 3 : 0));
             ref.animate().scaleX(f ? 1.12f : 1f).scaleY(f ? 1.12f : 1f).setDuration(120).start();
         }
 
@@ -464,8 +493,8 @@ final class HomeScreen extends FrameLayout implements HomeUi {
         }
 
         @Override public void draw(Canvas c) {
-            super.draw(c);
-            if (isFocused()) {
+            Part.draw(this, c, st, pct, HomeArt.ACC[kind], new Part.Draw() { @Override public void draw(Canvas cv) { Card.super.draw(cv); } });
+            if (isFocused()) { // the ring keeps its colour on a faded card
                 float w = px(3);
                 ring.setStyle(Paint.Style.STROKE);
                 ring.setStrokeWidth(w);

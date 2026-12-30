@@ -35,6 +35,8 @@ final class Engine {
         Context ctx();
         boolean isTv();
         void home(String json); void homeShow(boolean on);
+        /** one section's state on the home (0 faded, 1 loading, 2 loaded), its percent and its line */
+        void homePart(int i, int st, int pct, String line);
         void loadShow(String json); void loadHide();
         void login(String json); void loginShow(boolean on); void loginErr(String m);
         void settings(String json); void settingsShow(boolean on);
@@ -218,12 +220,8 @@ final class Engine {
                     cat = k;
                     Diag.lists(k.live.size(), k.movies.size(), k.series.size());
                     warming = false;
-                    if (has || acct.optBoolean("demo") && acct.optString("own").isEmpty()) { enterApp(); afterOpen(); }
-                    else {
-                        appOn = false;
-                        loadOn = true; pct = -1; paintLoad(t("ldFirst"));
-                        stepsInit(""); sync(null, new Done() { @Override public void done(boolean ok) { enterApp(); } });
-                    }
+                    enterApp(); // the sections not loaded yet show faded, with their load button
+                    if (has && num("ld_series") > 0) afterOpen();
                     Runnable w = waiting; waiting = null;
                     if (w != null) { ui.busy(false); w.run(); }
                 } });
@@ -345,9 +343,8 @@ final class Engine {
 
     private void clearAccount() {
         acct = null;
-        save("acct", null); setStr("code", ""); setNum("plAt", 0);
-        plFile().delete(); xsFile().delete(); setStr("xsKey", ""); p.edit().remove("homeJ").apply();
-        cat = new Catalog();
+        save("acct", null); setStr("code", "");
+        partsReset();
     }
 
     void revoked(String err) {
@@ -497,12 +494,11 @@ final class Engine {
                 stepSet("acct", "d", daysOf(ac) == null ? t("stUnl") : t("stDays", "n", String.valueOf(daysOf(ac))));
                 if (conf != null) { cfg = conf; save("cfg", cfg); }
                 acct = ac; save("acct", acct); setStr("code", byDev ? "" : code);
-                plFile().delete(); setStr("xsKey", "");
-                sync(null, new Done() { @Override public void done(boolean ok) {
-                    busy = false;
-                    enterApp();
-                    ui.toast(ok ? t("activated", "n", Lang.num(cat.live.size())) : t("err_no_playlist"));
-                } });
+                partsReset();
+                // the code is good: the home opens at once, each section is loaded when it is pressed
+                busy = false;
+                enterApp();
+                ui.toast(t("ldPick"));
             } });
         } });
     }
@@ -553,8 +549,8 @@ final class Engine {
                 stepSet("acct", "d", d == null ? "" : t("stDays", "n", String.valueOf(Math.max(1, d))));
                 if (conf != null) { cfg = conf; save("cfg", cfg); }
                 acct = ac; save("acct", acct); setStr("code", "");
-                plFile().delete(); setStr("xsKey", "");
-                sync(null, new Done() { @Override public void done(boolean ok) { busy = false; enterApp(); ui.toast(t("trialOk")); } });
+                partsReset();
+                busy = false; enterApp(); ui.toast(t("trialOk"));
             } });
         } });
     }
@@ -578,16 +574,216 @@ final class Engine {
         acct = o("demo", true, "own", url, "name", nm.isEmpty() ? t("ownName") : nm);
         busy = true;
         loadOn = true; stepsInit("own"); paintLoad(t("ldWait"));
-        final File keep = new File(dir, "pl.keep");
-        plFile().renameTo(keep);
-        sync(null, new Done() { @Override public void done(boolean ok) {
-            busy = false;
-            if (!ok) { acct = prev; keep.renameTo(plFile()); hideLoad(); ui.loginErr(t("ownFail")); return; }
-            keep.delete();
-            save("acct", acct); setStr("code", ""); setStr("ownUrl", fm.equals("m3u") ? fu : ""); setStr("ownName", nm); setStr("xsKey", "");
-            enterApp();
-            ui.toast(t("activated", "n", Lang.num(cat.live.size())));
+        final JSONObject ac = acct;
+        partBg.execute(new Runnable() { @Override public void run() {
+            boolean ok = quickCheck(fu);
+            boolean whole = false;
+            if (!ok) { // the phone could not look at it quickly: the whole list, through our server too
+                File tmp = new File(dir, "dlp.m3u");
+                tmp.delete();
+                ok = fetchOwn(fu, tmp);
+                whole = ok;
+                if (!ok) tmp.delete();
+            }
+            final boolean fok = ok, fw = whole;
+            post(new Runnable() { @Override public void run() {
+                busy = false;
+                if (!fok) { acct = prev; hideLoad(); ui.loginErr(t("ownFail")); return; }
+                partsReset();
+                acct = ac;
+                if (fw && new File(dir, "dlp.m3u").renameTo(rawFile())) setStr("rawFor", rawFor(ac)); // the first section then loads at once
+                save("acct", acct); setStr("code", ""); setStr("ownUrl", fm.equals("m3u") ? fu : ""); setStr("ownName", nm);
+                enterApp();
+                ui.toast(t("ldPick"));
+            } });
         } });
+    }
+
+    /* ================= one section at a time ================= */
+    // Each section (channels, films, series) is loaded when the user asks for it: faded until then, then coloured
+    // as it loads. One download of the list serves all three for half an hour (raw.m3u), so loading a second
+    // section soon after is quick.
+    static final String[] PARTS = {"live", "movie", "series"};
+    private final int[] partSt = new int[3]; // 1 while it loads
+    private final int[] partPc = new int[3], partCap = new int[3];
+    private final ExecutorService partBg = Executors.newSingleThreadExecutor(); // one at a time: one file, one download
+    private File rawFile() { return new File(dir, "raw.m3u"); }
+    private String rawFor(JSONObject ac) { return ac == null ? "" : Catalog.hash(ac.optString("token") + "|" + ac.optString("own")); }
+
+    private List<Catalog.Item> partList(int i) { return i == 0 ? cat.live : i == 1 ? cat.movies : cat.series; }
+    private boolean demoOnly() { return acct != null && acct.optBoolean("demo") && acct.optString("own").isEmpty(); }
+    /** 0 not loaded (faded), 1 loading, 2 loaded */
+    int partState(int i) {
+        if (partSt[i] == 1) return 1;
+        return demoOnly() || num("ld_" + PARTS[i]) > 0 || !partList(i).isEmpty() ? 2 : 0;
+    }
+    private String partLine(int i) {
+        int st = partState(i);
+        if (st == 0) return t(ui.isTv() ? "ldOk" : "ldTap");
+        if (st == 1) return t("ldPct", "n", String.valueOf(partPc[i]));
+        int n = countVisible(partList(i));
+        return i == 0 ? t("hCh", "n", Lang.num(n)) : i == 1 ? t("hMv", "n", Lang.num(n)) : t("hSe", "n", Lang.num(n));
+    }
+    private String partName(int i) { return t(i == 0 ? "liveTv" : i == 1 ? "movies" : "series"); }
+    private void partShow(int i) { ui.homePart(i, partState(i), partPc[i], partLine(i)); }
+    private void partPct(final int i, final int v) {
+        post(new Runnable() { @Override public void run() {
+            if (partSt[i] != 1 || v <= partPc[i]) return;
+            partPc[i] = Math.min(99, v);
+            partShow(i);
+        } });
+    }
+    /** a part with no measure (no size from the server, the series API, the reading) still moves, slower near its cap */
+    private final Runnable partTick = new Runnable() { @Override public void run() {
+        boolean any = false;
+        for (int i = 0; i < 3; i++) if (partSt[i] == 1) {
+            any = true;
+            int gap = partCap[i] - partPc[i];
+            if (gap > 0) { partPc[i] += Math.max(1, gap / 14); partShow(i); }
+        }
+        if (any) h.postDelayed(this, 450);
+    } };
+    private Net.Prog partProg(final int i) {
+        return new Net.Prog() { long last; @Override public void on(long n, long tot) {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - last < 200) return;
+            last = now;
+            partPct(i, tot > 0 ? (int) Math.min(85, n * 85 / tot) : (int) (85 * (1 - Math.exp(-n / 26e6))));
+        } };
+    }
+
+    /** the section's load button, or a press on a faded section */
+    void loadPart(final int i) {
+        if (acct == null || partSt[i] == 1 || demoOnly()) return;
+        partSt[i] = 1; partPc[i] = 0; partCap[i] = 30;
+        partShow(i);
+        h.removeCallbacks(partTick); h.postDelayed(partTick, 450);
+        final JSONObject ac = acct;
+        partBg.execute(new Runnable() { @Override public void run() {
+            File raw = rawFile();
+            String err = null;
+            boolean fresh = raw.exists() && System.currentTimeMillis() - raw.lastModified() < 30 * 60000L && rawFor(ac).equals(str("rawFor", ""));
+            if (fresh) partPct(i, 85);
+            else {
+                raw.delete();
+                File tmp = new File(dir, "dlp.m3u");
+                tmp.delete();
+                String[] e = new String[1];
+                int r = fetchList(ac, tmp, partProg(i), e);
+                if (r < 0) { tmp.delete(); post(new Runnable() { @Override public void run() { partSt[i] = 0; } }); return; } // signed out
+                if (r > 0 && tmp.renameTo(raw)) setStr("rawFor", rawFor(ac));
+                else { tmp.delete(); err = e[0] == null ? t("updFail") : e[0]; }
+            }
+            post(new Runnable() { @Override public void run() { partCap[i] = 97; partPct(i, 86); } });
+            boolean ok = err == null && keep(raw, PARTS[i]);
+            // the series of an Xtream line whose list has none: from its API
+            if (err == null && i == 2) {
+                Catalog k0 = build();
+                if (!k0.hasM3uSeries()) {
+                    String[] xp = k0.xt != null ? k0.xt : Catalog.xtFromGet(ac.optString("own"));
+                    if (xp == null) xp = xtOfRaw(raw);
+                    if (xp != null && fetchXtSeries(xp, ac) > 0) ok = true;
+                }
+            }
+            final boolean fok = ok;
+            final String fer = err;
+            final Catalog k = build();
+            post(new Runnable() { @Override public void run() {
+                partSt[i] = 0;
+                if (acct != ac) return;
+                cat = k;
+                Diag.lists(k.live.size(), k.movies.size(), k.series.size());
+                if (fer == null) { // got the list: the section is loaded, even when the line has none of it
+                    setNum("ld_" + PARTS[i], 1); setNum("plAt_" + PARTS[i], System.currentTimeMillis());
+                    if (!fok && partList(i).isEmpty()) ui.toast(t(i == 1 ? "noMovies" : i == 2 ? "noSeries" : "noCh"));
+                } else ui.toast(fer);
+                refresh();
+            } });
+        } });
+    }
+
+    /** the update button of a loaded section: asked first, in the middle of the screen */
+    void askReload(final int i) {
+        if (partSt[i] == 1) return;
+        if (partState(i) == 0) { loadPart(i); return; }
+        String nm = partName(i);
+        sheet(o("icon", "sync", "title", t("rlT", "w", nm), "body", t("rlQ", "w", nm),
+                "btns", new JSONArray().put(o("k", "no", "l", t("no"))).put(o("k", "yes", "l", t("yes"), "s", "p"))), new SheetCb() { @Override public void on(String k, String v) {
+            sheetHide();
+            if (k.equals("yes")) { rawFile().delete(); loadPart(i); } // a reload always asks the server again
+        } });
+    }
+
+    /** the first Xtream channel link in a downloaded list: the line's server, user and password (kept in memory only) */
+    private static String[] xtOfRaw(File raw) {
+        try {
+            java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(raw), "UTF-8"), 1 << 16);
+            try {
+                String line; int n = 0;
+                while ((line = r.readLine()) != null && n++ < 200000) {
+                    line = line.trim();
+                    if (line.startsWith("#") || line.isEmpty()) continue;
+                    String[] x = Catalog.xtFromUrl(line);
+                    if (x != null) return x;
+                }
+            } finally { r.close(); }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    /** the list from the server (a code) or from the customer's own link: 1 got it, 0 not (err[0] says why), -1 signed out */
+    private int fetchList(JSONObject ac, File tmp, Net.Prog pr, String[] err) {
+        if (ac.optBoolean("demo")) {
+            String own = ac.optString("own");
+            boolean got = !own.isEmpty() && fetchOwn(own, tmp, pr);
+            if (!got) err[0] = t("unreach", "w", t("saved"));
+            return got ? 1 : 0;
+        }
+        JSONObject b = o("token", ac.optString("token"), "device_id", deviceId(), "app", 1, "nf", 1);
+        Net.Res r = Net.post("playlist.php", b, tmp, pr);
+        if (r.j != null && !r.j.optBoolean("ok")) {
+            if (!r.j.optString("src").isEmpty()) return fetchOwn(r.j.optString("src"), tmp, pr) ? 1 : 0;
+            if (r.status == 401 || r.status == 403) {
+                final String e = r.j.optString("error");
+                post(new Runnable() { @Override public void run() { hideLoad(); revoked(e); } });
+                return -1;
+            }
+            err[0] = t("err_" + r.j.optString("error"));
+            return 0;
+        }
+        if (r.down) { err[0] = t("unreach", "w", t("saved")); return 0; }
+        return Catalog.looksM3u(tmp) ? 1 : 0;
+    }
+
+    /** a quick look that a link answers with a list (its first bytes), or that an Xtream login is accepted */
+    private static boolean quickCheck(String url) {
+        String[] xp = Catalog.xtFromGet(url);
+        if (xp != null) {
+            try {
+                JSONObject j = new JSONObject(Net.getText(xp[0] + "/player_api.php?username=" + enc(xp[1]) + "&password=" + enc(xp[2]), 20000));
+                JSONObject ui = j.optJSONObject("user_info");
+                if (ui != null && ui.optInt("auth") == 1) return true;
+            } catch (Exception ignored) { }
+        }
+        java.net.HttpURLConnection c = null;
+        try {
+            c = Net.openOutside(url, 15000, 20000);
+            java.io.InputStream in = c.getInputStream();
+            byte[] b = new byte[512];
+            int n = 0, r;
+            while (n < b.length && (r = in.read(b, n, b.length - n)) > 0) n += r;
+            return new String(b, 0, n, "UTF-8").replace("\uFEFF", "").trim().startsWith("#EXTM3U");
+        } catch (Exception e) { return false; }
+        finally { if (c != null) c.disconnect(); }
+    }
+
+    /** a new account: nothing loaded yet, every section faded */
+    private void partsReset() {
+        for (String k : PARTS) { setNum("ld_" + k, 0); setNum("plAt_" + k, 0); }
+        setNum("plAt", 0);
+        plFile().delete(); xsFile().delete(); rawFile().delete(); setStr("xsKey", ""); setStr("rawFor", "");
+        p.edit().remove("homeJ").apply();
+        cat = new Catalog();
     }
 
     /* ================= downloading the list ================= */
@@ -674,12 +870,17 @@ final class Engine {
             final int want = kind == null ? -1 : kind.equals("movie") ? Catalog.MOVIE : kind.equals("series") ? Catalog.SERIES : Catalog.LIVE;
             final int[] fresh = {0}, old = {0};
             if (want >= 0 && plFile().exists()) Catalog.readKept(plFile(), new Catalog.Sink() { @Override public void entry(String n, String g, String l, String u) {
+                if (Catalog.SEED.equals(g)) return; // written again below
                 if (Catalog.kindOfUrl(u) != want) w.entry(n, g, l, u); else old[0]++;
             } });
+            final String[] seed = {null};
             Catalog.parseM3u(m3u, new Catalog.Sink() { @Override public void entry(String n, String g, String l, String u) {
+                if (seed[0] == null && Catalog.kindOfUrl(u) == Catalog.LIVE && Catalog.xtFromUrl(u) != null) seed[0] = u;
                 if (want >= 0 && Catalog.kindOfUrl(u) != want) return;
                 w.entry(n, g, l, u); fresh[0]++;
             } });
+            // films or series without the channels: one channel link is kept, hidden, for the line's Xtream details
+            if (seed[0] != null && want != Catalog.LIVE) w.entry("", Catalog.SEED, "", seed[0]);
             w.close();
             if (w.n == 0 || want >= 0 && fresh[0] == 0 && old[0] > 0) { nw.delete(); return false; }
             plFile().delete();
@@ -688,11 +889,12 @@ final class Engine {
     }
 
     /** the customer's own list: from the phone first (the M3U, then the Xtream API), then through our server */
-    private boolean fetchOwn(String url, File out) {
-        if (Net.fetchTo(url, out, prog_) && Catalog.looksM3u(out)) return true;
+    private boolean fetchOwn(String url, File out) { return fetchOwn(url, out, prog_); }
+    private boolean fetchOwn(String url, File out, Net.Prog pr) {
+        if (Net.fetchTo(url, out, pr) && Catalog.looksM3u(out)) return true;
         String[] xp = Catalog.xtFromGet(url);
         if (xp != null && xtApiM3u(xp, out)) return true;
-        Net.Res r = Net.post("m3u.php", o("url", url, "device_id", deviceId()), out, prog_);
+        Net.Res r = Net.post("m3u.php", o("url", url, "device_id", deviceId()), out, pr);
         return !r.down && r.j == null && Catalog.looksM3u(out);
     }
 
@@ -764,6 +966,19 @@ final class Engine {
         xsBusy = true;
         final JSONObject ac = acct;
         bg.execute(new Runnable() { @Override public void run() {
+            final boolean ok = fetchXtSeries(xp, ac) > 0;
+            final Catalog k = ok ? build() : null;
+            post(new Runnable() { @Override public void run() {
+                xsBusy = false;
+                if (ok && acct == ac) { cat = k; Diag.lists(k.live.size(), k.movies.size(), k.series.size()); refresh(); }
+                if (done != null) done.done(ok);
+            } });
+        } });
+    }
+
+    /** the series list of an Xtream line, kept in xs.tsv: how many (on a worker thread) */
+    private int fetchXtSeries(String[] xp, JSONObject ac) {
+            final String key = xp[0] + "|" + xp[1];
             File nw = new File(dir, "xs.new");
             int n = 0;
             // from the phone first: it reaches the provider like the player does
@@ -782,16 +997,9 @@ final class Engine {
                     catch (Exception ignored) { }
                 }
             }
-            final boolean ok = n > 0;
-            if (ok) { xsFile().delete(); nw.renameTo(xsFile()); setStr("xsKey", key); setNum("xsAt", System.currentTimeMillis()); }
+            if (n > 0) { xsFile().delete(); nw.renameTo(xsFile()); setStr("xsKey", key); setNum("xsAt", System.currentTimeMillis()); }
             else nw.delete();
-            final Catalog k = ok ? build() : null;
-            post(new Runnable() { @Override public void run() {
-                xsBusy = false;
-                if (ok && acct == ac) { cat = k; Diag.lists(k.live.size(), k.movies.size(), k.series.size()); refresh(); }
-                if (done != null) done.done(ok);
-            } });
-        } });
+            return n;
     }
 
     /** the seasons and episodes of one show, when it is opened */
@@ -895,8 +1103,9 @@ final class Engine {
         return t(hr >= 5 && hr < 12 ? "gMorn" : hr < 17 && hr >= 12 ? "gAft" : hr >= 17 && hr < 23 ? "gEve" : "gNight") + " \uD83D\uDC4B";
     }
 
-    String updAgo() {
-        long at = num("plAt");
+    String updAgo(int i) { return partState(i) == 2 ? ago(Math.max(num("plAt_" + PARTS[i]), num("plAt"))) : ""; }
+    String updAgo() { return ago(num("plAt")); }
+    private String ago(long at) {
         if (at == 0) return t("updReady");
         long m = (System.currentTimeMillis() - at) / 60000;
         return m < 1 ? t("updNow") : m < 60 ? t("updMin", "n", "" + m) : m < 1440 ? t("updH", "n", "" + (m / 60)) : t("updD", "n", "" + (m / 1440));
@@ -971,8 +1180,10 @@ final class Engine {
                 "hi", greet(), "ask", t("whatWatch"), "notes", t("notes"));
         JSONObject j = o("rtl", false, "col", cols(), "lang", Lang.cur, "acct", ac, "warn", warn, "ann", ann, "upd", updAgo(),
                 "n", new JSONArray().put(nL).put(nM).put(nS),
-                "c", new JSONArray().put(t("hCh", "n", Lang.num(nL)) + (cat.groups > 1 ? " · " + t("natCats", "n", Lang.num(cat.groups)) : ""))
-                        .put(t("hMv", "n", Lang.num(nM))).put(t("hSe", "n", Lang.num(nS))),
+                "c", new JSONArray().put(partLine(0)).put(partLine(1)).put(partLine(2)),
+                "st", new JSONArray().put(partState(0)).put(partState(1)).put(partState(2)),
+                "pc", new JSONArray().put(partPc[0]).put(partPc[1]).put(partPc[2]),
+                "u", new JSONArray().put(updAgo(0)).put(updAgo(1)).put(updAgo(2)),
                 "cont", cont, "L", L, "th", themeNow());
         int unread = 0;
         for (JSONObject n : notes()) if (!seenN.contains(n.optString("id"))) unread++;
@@ -1002,12 +1213,17 @@ final class Engine {
                 break;
             }
             case "cont": { Catalog.Item x = item(id); if (x != null) openVod(x.type == Catalog.MOVIE ? "movie" : "series", id, false); break; }
-            case "refresh": updateAll(); break;
+            case "refresh": { int i = partOf(id); if (i >= 0) askReload(i); else updateAll(); break; }
             case "exit": ui.exit(); break;
         }
     }
 
+    private static int partOf(String id) { return "live".equals(id) ? 0 : "movies".equals(id) || "movie".equals(id) ? 1 : "series".equals(id) ? 2 : -1; }
+
     void go(String id) {
+        int pi = partOf(id);
+        if (pi >= 0 && partState(pi) == 0) { loadPart(pi); return; } // faded: it loads
+        if (pi >= 0 && partState(pi) == 1) { ui.toast(partLine(pi)); return; }
         switch (id) {
             case "live": if (countVisible(cat.live) == 0) ui.toast(t("noCh")); else openLive(null); break;
             case "movies": if (countVisible(cat.movies) == 0) ui.toast(t("noMovies")); else openVod("movie", null, false); break;

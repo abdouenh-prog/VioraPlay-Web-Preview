@@ -51,7 +51,13 @@ public class MainActivity extends Activity implements Engine.Ui {
 
     private FrameLayout root, videoBox;
     private android.view.SurfaceView surface, subsView;
-    private View shutter;
+    private View shutter, vSpin;
+    private final Runnable spinWatch = new Runnable() { @Override public void run() {
+        boolean on = vodS != null && player != null && player.waiting() && !inPip;
+        if (vSpin != null && (vSpin.getVisibility() == View.VISIBLE) != on) { vSpin.setVisibility(on ? View.VISIBLE : View.GONE); if (on) vSpin.bringToFront(); }
+        if (vodS != null && player != null && player.has()) ui.postDelayed(this, 300);
+        else if (vSpin != null) vSpin.setVisibility(View.GONE);
+    } };
     private final Runnable openShutter = new Runnable() { @Override public void run() { if (shutter != null) shutter.setVisibility(View.GONE); } };
     private Video player;
     private boolean inPip;
@@ -101,6 +107,11 @@ public class MainActivity extends Activity implements Engine.Ui {
         shutter.setBackgroundColor(Color.BLACK);
         shutter.setVisibility(View.GONE);
         videoBox.addView(shutter, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // a ring in the app's colours over a film or an episode that is opening or waiting for the network
+        int sp = Math.round(54 * getResources().getDisplayMetrics().density);
+        vSpin = new Part.Spin(this, Part.Spin.APP);
+        vSpin.setVisibility(View.GONE);
+        videoBox.addView(vSpin, new FrameLayout.LayoutParams(sp, sp, Gravity.CENTER));
         root.addView(videoBox, new FrameLayout.LayoutParams(0, 0));
         setContentView(root);
         if (Build.VERSION.SDK_INT >= 26) {
@@ -166,6 +177,8 @@ public class MainActivity extends Activity implements Engine.Ui {
             @Override public void firstFrame() { ui.removeCallbacks(openShutter); shutter.setVisibility(View.GONE); }
             @Override public void error(boolean cut) {
                 if (cut && reconnect()) return;
+                ui.removeCallbacks(spinWatch); // it gave up: the message shows, not the ring
+                if (vSpin != null) vSpin.setVisibility(View.GONE);
                 if (live != null) live.failed(); else if (vodS != null) vodS.failed();
             }
             @Override public void ended() { if (vodS != null) vodS.ended(); }
@@ -256,6 +269,8 @@ public class MainActivity extends Activity implements Engine.Ui {
         shutter.setVisibility(live == null ? View.VISIBLE : View.GONE); // films and episodes; live keeps quick switching
         videoBox.setVisibility(View.VISIBLE);
         player.play(url, startSec, live != null, softDecoding());
+        ui.removeCallbacks(spinWatch);
+        ui.post(spinWatch);
     }
 
     private void stopVideo() {
@@ -727,6 +742,7 @@ public class MainActivity extends Activity implements Engine.Ui {
     @Override public boolean isTv() { return tvLike(); }
     @Override public void home(String json) { showHome(json); }
     @Override public void homeShow(boolean on) { homeVisible(on); }
+    @Override public void homePart(int i, int st, int pct, String line) { if (homeS != null) ((HomeUi) homeS).part(i, st, pct, line); }
     @Override public void loadShow(String json) { showLoad(json); }
     @Override public void loadHide() { hideLoadScreen(); }
     @Override public void login(String json) { showLogin(json); }
