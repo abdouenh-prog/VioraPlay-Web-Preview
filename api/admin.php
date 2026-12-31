@@ -139,9 +139,8 @@ case 'codes':
   json_out(['ok' => true, 'items' => $rows]);
 
 case 'code_gen':
-  $len = ((int)($b['len'] ?? 5)) === 6 ? 6 : 5;
-  for ($i = 0; $i < 50; $i++) {
-    $c = (string)random_int($len === 5 ? 10000 : 100000, $len === 5 ? 99999 : 999999);
+  for ($i = 0; $i < 50; $i++) { // new codes are always 6 digits
+    $c = (string)random_int(100000, 999999);
     if (!q('SELECT 1 FROM codes WHERE code=?', [$c])->fetchColumn()) json_out(['ok' => true, 'code' => $c]);
   }
   fail('no_free_code');
@@ -155,7 +154,9 @@ case 'code_save':
   $source = ($b['source'] ?? '') === 'xtream' ? 'xtream' : 'm3u';
   $devId = strtoupper($str('device_id', 64));
   $m3u = $str('m3u_url', 2000); $xs = $str('xt_server', 500);
-  if (!preg_match('/^\d{5,6}$/', $code)) fail('bad_code');
+  // new codes are 6 digits; an older 5-digit code can still be edited as long as its number stays the same
+  $old = $id ? (string)q('SELECT code FROM codes WHERE id=?', [$id])->fetchColumn() : '';
+  if (!preg_match('/^\d{6}$/', $code) && !($old !== '' && $code === $old && preg_match('/^\d{5}$/', $code))) fail('bad_code');
   if (q('SELECT 1 FROM codes WHERE code=? AND id!=?', [$code, $id])->fetchColumn()) fail('code_taken');
   if ($type === 'device' && !valid_device_id($devId)) fail('bad_device');
   if ($source === 'm3u' && ($m3u === '' || !$url_ok($m3u))) fail('bad_url');
