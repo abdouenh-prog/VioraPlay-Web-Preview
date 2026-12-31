@@ -104,7 +104,10 @@ final class VodScreen extends VodBase {
     private JSONObject info;
     private final ArrayList<JSONObject> seasons = new ArrayList<>();
     private int seasonSel;
-    private final TextView moreHead;
+    private final TextView moreHead, castHead;
+    private final LinearLayout castRow;
+    private final FrameLayout castWrap;
+    private final Skel plotSkel, castSkel;
     private final RecyclerView moreList;
     private final MoreAdapter moreAd = new MoreAdapter();
     private int[] more = new int[0];
@@ -268,27 +271,37 @@ final class VodScreen extends VodBase {
         LinearLayout.LayoutParams dal = new LinearLayout.LayoutParams(px(200), px(252));
         dal.setMarginStart(px(24));
         drow.addView(detAd, dal);
-        detTitle = text(c, "", 28, ink, true);
-        detTitle.setMaxLines(2);
+        // every part has its place: a long title or story is cut, it never pushes Play off the page
+        detTitle = text(c, "", 26, ink, true);
+        detTitle.setSingleLine(true);
         detTitle.setEllipsize(TextUtils.TruncateAt.END);
         dinfo.addView(detTitle);
         detMeta = text(c, "", 13.5f, muted, false);
         detMeta.setPadding(0, px(8), 0, 0);
         detMeta.setSingleLine(true);
         dinfo.addView(detMeta);
+        FrameLayout plotBox = new FrameLayout(c);
+        LinearLayout.LayoutParams pbl = new LinearLayout.LayoutParams(-1, 0, 1);
+        pbl.topMargin = px(12); pbl.bottomMargin = px(12);
+        dinfo.addView(plotBox, pbl);
         detPlot = text(c, "", 14, ink, false);
-        detPlot.setPadding(0, px(12), 0, 0);
         detPlot.setMaxLines(5);
         detPlot.setEllipsize(TextUtils.TruncateAt.END);
         detPlot.setLineSpacing(px(3), 1f);
         detPlot.setAlpha(0.9f);
-        dinfo.addView(detPlot);
-        detPeople = text(c, "", 12.5f, muted, false);
-        detPeople.setPadding(0, px(8), 0, 0);
-        detPeople.setMaxLines(2);
-        detPeople.setEllipsize(TextUtils.TruncateAt.END);
-        dinfo.addView(detPeople);
-        dinfo.addView(new View(c), new LinearLayout.LayoutParams(-1, 0, 1));
+        plotBox.addView(detPlot, new LayoutParams(-1, -2));
+        // as many lines of the story as the place holds, the last one ending in "…"
+        plotBox.addOnLayoutChangeListener(new OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View v, int l, int tp, int r, int b, int ol, int ot, int or, int ob) {
+                int lh = detPlot.getLineHeight();
+                if (lh <= 0) return;
+                final int n = Math.max(1, (b - tp) / lh);
+                if (detPlot.getMaxLines() != n) v.post(new Runnable() { @Override public void run() { detPlot.setMaxLines(n); } });
+            }
+        });
+        plotSkel = new Skel(c, 0, (ink & 0x00FFFFFF) | 0x1F000000, u);
+        plotBox.addView(plotSkel, new LayoutParams(-1, px(86)));
+        detPeople = text(c, "", 12.5f, muted, false); // the names, when there are no photos (kept off the page)
         LinearLayout btns = new LinearLayout(c);
         dinfo.addView(btns, new LinearLayout.LayoutParams(-1, px(42)));
         playBtn = button(c, "\u25B6  " + s("loading", "Loading…"), true);
@@ -317,6 +330,18 @@ final class VodScreen extends VodBase {
         epList.setClipToPadding(false);
         epList.setPadding(0, px(2), px(40), px(2));
         serBox.addView(epList, new LinearLayout.LayoutParams(-1, px(152)));
+
+        // the actors (films): round photos under the details, in place of other films
+        castHead = text(c, s("cast", "Cast"), 12.5f, muted, true);
+        castHead.setPadding(px(4), px(16), 0, px(10));
+        dcol.addView(castHead);
+        FrameLayout castBox = new FrameLayout(c);
+        dcol.addView(castBox, new LinearLayout.LayoutParams(-1, px(112)));
+        castRow = new LinearLayout(c);
+        castBox.addView(castRow, new LayoutParams(-1, -1));
+        castSkel = new Skel(c, 1, (ink & 0x00FFFFFF) | 0x1F000000, u);
+        castBox.addView(castSkel, new LayoutParams(-1, -1));
+        castWrap = castBox;
 
         moreHead = text(c, s("more", "More like this"), 12.5f, muted, true);
         moreHead.setPadding(px(4), px(16), 0, px(8));
@@ -457,20 +482,20 @@ final class VodScreen extends VodBase {
         detTitle.setText(t.get(row, 1));
         String yr = t.get(row, 4), g = t.get(row, 2);
         detMeta.setText(join(" · ", yr, g));
-        detPlot.setText(s("loading", "Loading…"));
+        detPlot.setText("");
         detPeople.setText("");
+        plotSkel.setVisibility(VISIBLE); plotSkel.invalidate();
+        boolean mv = kind.equals("movie");
+        castRow.removeAllViews();
+        castHead.setVisibility(mv ? VISIBLE : GONE);
+        castWrap.setVisibility(mv ? VISIBLE : GONE);
+        castSkel.setVisibility(mv ? VISIBLE : GONE); castSkel.invalidate();
         detBack.setImageDrawable(null);
         Logos.show(detPoster, t.get(row, 3), px(168));
         playBtn.setText("\u25B6  " + s("loading", "Loading…"));
         updateFavBtn();
         serBox.setVisibility(GONE);
-        more = new int[0];
-        if (kind.equals("movie")) { // other films of the same category
-            int[] same = t.groups.get(g);
-            Table.IntList l = new Table.IntList();
-            if (same != null) { int at = indexIn(same, row); for (int i = 1; i < same.length && l.size() < 24; i++) { int r = same[(Math.max(0, at) + i) % same.length]; if (r != row) l.add(r); } }
-            more = l.toArray();
-        }
+        more = new int[0]; // no other films under the page: the story and the actors only
         moreHead.setVisibility(more.length > 0 ? VISIBLE : GONE);
         moreList.setVisibility(more.length > 0 ? VISIBLE : GONE);
         moreAd.notifyDataSetChanged();
@@ -493,7 +518,9 @@ final class VodScreen extends VodBase {
     @Override void onInfo(String id, String json) {
         if (id == null || !id.equals(detId)) return;
         try { info = new JSONObject(json); } catch (Exception e) { info = new JSONObject(); }
-        if (info.optInt("fail") == 1) { detPlot.setText(""); playBtn.setText("\u25B6  " + s("play", "Play")); return; }
+        plotSkel.setVisibility(GONE);
+        castSkel.setVisibility(GONE);
+        if (info.optInt("fail") == 1) { detPlot.setText(""); castHead.setVisibility(GONE); playBtn.setText("\u25B6  " + s("play", "Play")); return; }
         String title = info.optString("title");
         if (!title.isEmpty()) detTitle.setText(title);
         String rating = info.optString("rating");
@@ -501,6 +528,7 @@ final class VodScreen extends VodBase {
         detPlot.setText(info.optString("plot"));
         String dir = info.optString("director"), cast = info.optString("cast");
         detPeople.setText(join("   ", dir.isEmpty() ? "" : s("director", "Director") + ": " + dir, cast.isEmpty() ? "" : s("cast", "Cast") + ": " + cast));
+        if (kind.equals("movie")) fillCast(info.optJSONArray("people"), cast, dir);
         String back = info.optString("backdrop");
         if (!back.isEmpty()) Logos.show(detBack, back, px(480));
         String poster = info.optString("poster");
@@ -519,6 +547,71 @@ final class VodScreen extends VodBase {
             if (!had && at[0] >= 0) epList.scrollToPosition(at[1]);
         }
         updatePlayBtn();
+    }
+
+    /** The actors (and the director) as round photos with their names, as many as the row holds. */
+    private void fillCast(JSONArray people, String cast, String dir) {
+        castRow.removeAllViews();
+        Context c = getContext();
+        ArrayList<String[]> ps = new ArrayList<>();
+        int fit = getWidth() > 0 ? Math.max(1, (getWidth() - px(96)) / px(82)) : 10; // only whole photos
+        if (people != null) for (int i = 0; i < people.length() && ps.size() < fit; i++) {
+            JSONObject o = people.optJSONObject(i);
+            if (o != null && !o.optString("name").isEmpty()) ps.add(new String[]{o.optString("name"), o.optString("role"), o.optString("photo")});
+        }
+        if (ps.isEmpty()) {
+            if (!dir.isEmpty()) for (String n : dir.split(",\\s*")) ps.add(new String[]{n, s("director", "Director"), ""});
+            if (!cast.isEmpty()) for (String n : cast.split(",\\s*")) ps.add(new String[]{n, "", ""});
+        }
+        while (ps.size() > fit) ps.remove(ps.size() - 1);
+        int[] pal = {0xFF3A62FF, 0xFFF39C12, 0xFF9B59B6, 0xFF16A085, 0xFFE74C3C, 0xFF2E86C1};
+        for (String[] p : ps) {
+            LinearLayout one = new LinearLayout(c);
+            one.setOrientation(LinearLayout.VERTICAL);
+            one.setGravity(Gravity.CENTER_HORIZONTAL);
+            FrameLayout ph = new FrameLayout(c);
+            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{pal[Math.abs(p[0].hashCode()) % pal.length], panel2});
+            g.setShape(GradientDrawable.OVAL);
+            ph.setBackground(g);
+            String[] w = p[0].trim().split("\\s+");
+            TextView ab = text(c, (w[0].isEmpty() ? "?" : w[0].substring(0, 1)) + (w.length > 1 && !w[w.length - 1].isEmpty() ? w[w.length - 1].substring(0, 1) : ""), 18, Color.WHITE, true);
+            ab.setGravity(Gravity.CENTER);
+            ab.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
+            ph.addView(ab, new LayoutParams(-1, -1));
+            if (!p[2].isEmpty()) {
+                ImageView iv = new ImageView(c) { // drawn through a circle
+                    private final android.graphics.Path round = new android.graphics.Path();
+                    @Override public void draw(Canvas cv) {
+                        round.reset();
+                        round.addCircle(getWidth() / 2f, getHeight() / 2f, Math.min(getWidth(), getHeight()) / 2f, android.graphics.Path.Direction.CW);
+                        cv.save(); cv.clipPath(round); super.draw(cv); cv.restore();
+                    }
+                };
+                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                ph.addView(iv, new LayoutParams(-1, -1));
+                Logos.show(iv, p[2], px(70));
+            }
+            one.addView(ph, new LinearLayout.LayoutParams(px(66), px(66)));
+            TextView nm = text(c, p[0], 11.5f, ink, true);
+            nm.setGravity(Gravity.CENTER_HORIZONTAL);
+            nm.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
+            nm.setSingleLine(true);
+            nm.setEllipsize(TextUtils.TruncateAt.END);
+            nm.setPadding(px(2), px(7), px(2), 0);
+            one.addView(nm, new LinearLayout.LayoutParams(-1, -2));
+            if (!p[1].isEmpty()) {
+                TextView rl = text(c, p[1], 10.5f, muted, false);
+                rl.setGravity(Gravity.CENTER_HORIZONTAL);
+                rl.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
+                rl.setSingleLine(true);
+                rl.setEllipsize(TextUtils.TruncateAt.END);
+                rl.setPadding(px(2), px(3), px(2), 0);
+                one.addView(rl, new LinearLayout.LayoutParams(-1, -2));
+            }
+            castRow.addView(one, new LinearLayout.LayoutParams(px(82), -2));
+        }
+        castHead.setVisibility(ps.isEmpty() ? GONE : VISIBLE);
+        castWrap.setVisibility(ps.isEmpty() ? GONE : VISIBLE);
     }
 
     /** The episode to go on with: the first one started and not finished, or the first one. */
@@ -643,7 +736,8 @@ final class VodScreen extends VodBase {
     @Override void onReady() {
         if (mode != 2) return;
         ready = true;
-        if (pState.getText().toString().equals(s("loading", "Loading…"))) pState.setVisibility(GONE);
+        if (failedNow || pState.getText().toString().equals(s("loading", "Loading…"))) pState.setVisibility(GONE);
+        failedNow = false; // it said it could not play, then it played: the message goes
         updateBar();
         // the bar was shown while it opened: it goes a few seconds after the video plays
         if (ctrl.getVisibility() == VISIBLE) { ui.removeCallbacks(hideCtrl); ui.postDelayed(hideCtrl, 4000); }

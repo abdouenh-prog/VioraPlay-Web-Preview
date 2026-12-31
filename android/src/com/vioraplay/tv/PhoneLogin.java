@@ -199,7 +199,7 @@ final class PhoneLogin extends PhoneScreen {
         or.addView(orR, new LinearLayout.LayoutParams(0, Math.max(1, px(0.8f)), 1));
         trialB = button(c, "", false);
         altBox.addView(trialB, new LinearLayout.LayoutParams(-1, px(50)));
-        trialB.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { if (!busy) send("trial", ""); } });
+        trialB.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { if (!busy) { busy(true); send("trial", ""); } } });
         devB = button(c, "", false);
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, px(50));
         dl.topMargin = px(10);

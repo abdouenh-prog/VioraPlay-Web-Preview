@@ -210,7 +210,7 @@ final class LoginScreen extends NatScreen {
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, px(44));
         tl.topMargin = px(12);
         form.addView(trialB, tl);
-        trialB.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { if (!busy) send("trial", ""); } });
+        trialB.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { if (!busy) { busy(true); send("trial", ""); } } });
 
         err = text(c, "", 12.5f, Color.parseColor("#ff7b86"), true);
         err.setLineSpacing(px(2), 1f);

@@ -243,7 +243,7 @@ final class HomeScreen extends FrameLayout implements HomeUi {
         for (int i = 0; i < 3; i++) {
             card[i].set(names[i], cn == null ? "" : cn.optString(i).split(" \u00B7 ")[0], ua != null ? ua.optString(i) : j.optString("upd"));
             card[i].state(sa == null ? 2 : sa.optInt(i, 2), pa == null ? 0 : pa.optInt(i));
-            Shine.set(card[i], loading);
+            Shine.set(card[i], false); // no light over the cards: the coloured ring on the button says it loads
         }
 
         cont.clear();
@@ -447,7 +447,7 @@ final class HomeScreen extends FrameLayout implements HomeUi {
             ref.addView(sync, new LayoutParams(px(18), px(18), Gravity.CENTER));
             dl = new Icons.View24(c, "download", Color.WHITE);
             ref.addView(dl, new LayoutParams(px(18), px(18), Gravity.CENTER));
-            spin = new Part.Spin(c, 0xFF111111);
+            spin = new Part.Spin(c, Part.Spin.APP);
             ref.addView(spin, new LayoutParams(px(18), px(18), Gravity.CENTER));
             final String gk = kind == 0 ? "live" : kind == 1 ? "movies" : "series";
             ref.setOnFocusChangeListener(new OnFocusChangeListener() { @Override public void onFocusChange(View x, boolean f) { paintRef(f); } });
@@ -462,9 +462,10 @@ final class HomeScreen extends FrameLayout implements HomeUi {
 
         void state(int s, int p) {
             st = s; pct = p;
-            sync.setVisibility(s == 2 ? VISIBLE : GONE);
+            // while it loads the colour moving over the card says it: no ring on the button
+            sync.setVisibility(s != 0 ? VISIBLE : GONE);
             dl.setVisibility(s == 0 ? VISIBLE : GONE);
-            spin.setVisibility(s == 1 ? VISIBLE : GONE);
+            spin.setVisibility(GONE);
             count.setTextColor(s == 0 ? 0xFFB8C0C8 : HomeArt.ACC[kind]);
             paintRef(ref.isFocused());
             invalidate();

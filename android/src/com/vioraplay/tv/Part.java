@@ -23,11 +23,12 @@ final class Part {
     private static final Paint GREY = new Paint();
     static {
         ColorMatrix m = new ColorMatrix();
-        m.setSaturation(0);
+        m.setSaturation(0.25f); // a little of its colour left: faded, not grey and dark
         GREY.setColorFilter(new ColorMatrixColorFilter(m));
-        GREY.setAlpha(120);
+        GREY.setAlpha(175);
     }
     private static final Paint EDGE = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final java.util.WeakHashMap<View, float[]> SHOWN = new java.util.WeakHashMap<>();
 
     /** st: 0 faded, 1 loading (pct coloured), 2 loaded */
     static void draw(View v, Canvas c, int st, int pct, int acc, Draw sup) {
@@ -36,9 +37,19 @@ final class Part {
         int sc = c.saveLayer(0, 0, w, h, GREY);
         sup.draw(c);
         c.restoreToCount(sc);
-        if (st != 1 || pct <= 0) return;
+        if (st != 1) { SHOWN.remove(v); return; }
+        // the colour does not jump to a new percent: it glides there, a little each frame
+        float[] sh = SHOWN.get(v);
+        if (sh == null) { sh = new float[]{0}; SHOWN.put(v, sh); }
+        float want = Math.min(100, Math.max(0, pct));
+        if (want < sh[0] - 20) sh[0] = 0; // a new load
+        if (sh[0] < want) {
+            sh[0] = Math.min(want, sh[0] + Math.max(0.25f, (want - sh[0]) * 0.08f));
+            v.postInvalidateOnAnimation();
+        }
+        if (sh[0] <= 0) return;
         boolean rtl = v.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-        float x = w * Math.min(100, pct) / 100f;
+        float x = w * sh[0] / 100f;
         c.save();
         if (rtl) c.clipRect(w - x, 0, w, h); else c.clipRect(0, 0, x, h);
         sup.draw(c);
@@ -47,6 +58,22 @@ final class Part {
         EDGE.setColor(acc);
         EDGE.setShadowLayer(lw * 5, 0, 0, acc);
         c.drawRect(ex - lw / 2, 0, ex + lw / 2, h, EDGE);
+    }
+
+    /** a view inside a faded section drawn again over it in its own colours (the loading ring) */
+    static void drawOver(View host, Canvas c, View child) {
+        if (child == null || child.getVisibility() != View.VISIBLE) return;
+        float x = 0, y = 0;
+        View v = child;
+        while (v != null && v != host) {
+            x += v.getLeft() - v.getScrollX() + v.getTranslationX(); y += v.getTop() - v.getScrollY() + v.getTranslationY();
+            v = v.getParent() instanceof View ? (View) v.getParent() : null;
+        }
+        if (v != host) return;
+        c.save();
+        c.translate(x, y);
+        child.draw(c);
+        c.restore();
     }
 
     /** A turning ring: one colour (a small button) or the app's colours going round (the player). */

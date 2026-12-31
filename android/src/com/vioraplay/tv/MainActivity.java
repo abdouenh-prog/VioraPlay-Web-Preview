@@ -633,7 +633,15 @@ public class MainActivity extends Activity implements Engine.Ui {
         boolean was = homeS.getVisibility() != View.GONE;
         homeS.setVisibility(on ? (live != null || vodS != null ? View.INVISIBLE : View.VISIBLE) : View.GONE);
         if (live != null || vodS != null) return; // a screen above it has the keys
-        if (on && !was && load == null) ((HomeUi) homeS).focusMain();
+        if (on && !was && load == null) {
+            ((HomeUi) homeS).focusMain();
+            // once it is laid out too (the first time, after the login, the cards are only being made)
+            root.postDelayed(new Runnable() { @Override public void run() {
+                View f = getCurrentFocus();
+                if (homeS.getVisibility() == View.VISIBLE && live == null && vodS == null && keyOwner() == homeS && (f == null || !inside(f, homeS)))
+                    ((HomeUi) homeS).focusMain();
+            } }, 300);
+        }
         else if (!on && was) focusBack();
     }
 
@@ -655,6 +663,12 @@ public class MainActivity extends Activity implements Engine.Ui {
         if (loginS == null) return;
         boolean was = loginS.getVisibility() == View.VISIBLE;
         loginS.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (!on && was) { // the code was typed: the keyboard on the screen would keep the remote's keys after the login
+            android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (im != null) im.hideSoftInputFromWindow(root.getWindowToken(), 0);
+            View f = getCurrentFocus();
+            if (f != null && inside(f, loginS)) f.clearFocus();
+        }
         if (on && !was && load == null) loginS.focusMain();
         else if (!on && was) focusBack();
     }
@@ -846,6 +860,17 @@ public class MainActivity extends Activity implements Engine.Ui {
         if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
             View f = getCurrentFocus();
             boolean lost = f == null || !f.isShown();
+            // the keys go to the screen in front: a focus left on a screen behind it (the home under the films,
+            // the list under the player) would send Back there (the "leave the app?" question) or nowhere
+            View own = keyOwner();
+            if (own != null && !root.isInTouchMode() && (f == null || !f.isShown() || !inside(f, own))) {
+                focusBack();
+                View g = getCurrentFocus();
+                if (g == null || !inside(g, own)) own.requestFocus(View.FOCUS_DOWN);
+                g = getCurrentFocus();
+                if (g == null || !inside(g, own)) { own.setFocusable(true); own.requestFocus(); }
+                Diag.note("keys given back to " + own.getClass().getSimpleName());
+            }
             Diag.key(k, f == null ? "none" : f.getClass().getSimpleName() + (f.isShown() ? "" : "(hidden)"));
             boolean arrow = k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN || k == KeyEvent.KEYCODE_DPAD_LEFT
                     || k == KeyEvent.KEYCODE_DPAD_RIGHT || k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER;
@@ -857,6 +882,28 @@ public class MainActivity extends Activity implements Engine.Ui {
             }
         }
         return super.dispatchKeyEvent(e);
+    }
+
+    /** the screen that should have the keys now (null: a sheet or a window over it takes care of itself) */
+    private View keyOwner() {
+        if (sheet != null && sheet.shown() || castSheet != null && castSheet.shown()) return null;
+        if (houseAd != null) return houseAd;
+        if (load != null) return load;
+        if (live != null) return live;
+        if (vodS != null) return vodS;
+        if (loginS != null && loginS.getVisibility() == View.VISIBLE) return loginS;
+        if (setS != null && setS.getVisibility() == View.VISIBLE) return setS;
+        if (srchS != null && srchS.getVisibility() == View.VISIBLE) return srchS;
+        if (homeS != null && homeS.getVisibility() == View.VISIBLE) return homeS;
+        return null;
+    }
+    private static boolean inside(View v, View in) {
+        for (android.view.ViewParent q = v.getParent(); v != null; ) {
+            if (v == in) return true;
+            if (!(q instanceof View)) return false;
+            v = (View) q; q = v.getParent();
+        }
+        return false;
     }
 
     /** the screen in front (the last one shown in the window) */

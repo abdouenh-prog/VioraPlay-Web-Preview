@@ -1122,6 +1122,7 @@ final class PhoneVod extends VodBase {
     @Override void onReady() {
         if (mode != 2) return;
         ready = true;
+        failedNow = false; // it said it could not play, then it played: the message goes
         if (castOn.isEmpty()) pState.setVisibility(GONE);
         paintPlay();
         if (ctlShown) { ui.removeCallbacks(hideCtl); ui.postDelayed(hideCtl, 3800); } // shown while it opened: it goes once it plays

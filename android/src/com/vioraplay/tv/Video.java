@@ -146,6 +146,7 @@ final class Video {
         live = isLive; ready = false; want = true; info = "";
         picW = 0; picH = 0;
         lastMove = started = System.currentTimeMillis();
+        saidError = false;
         try {
             final MediaPlayer p = new MediaPlayer(l);
             mp = p;
@@ -235,19 +236,24 @@ final class Video {
                 break;
             case MediaPlayer.Event.EncounteredError:
                 want = false;
+                saidError = true;
                 ev.error(ready);
                 break;
             case MediaPlayer.Event.EndReached:
                 want = false;
                 // a film at its end is the end; a channel, or a film cut far from its end, is a broken stream
                 if (!live && len > 0 && lastTime > len - 30000) ev.ended();
-                else ev.error(ready);
+                else { saidError = true; ev.error(ready); }
                 break;
         }
     }
 
+    /** the error was said (it did not open in time, it stopped, VLC complained) but the video goes on all the same:
+     *  the screens are told it plays, so the message goes */
+    private boolean saidError;
     private void markReady() {
         lastMove = System.currentTimeMillis();
+        if (saidError) { saidError = false; want = true; ready = true; ev.ready(); ui.removeCallbacks(watch); ui.postDelayed(watch, 2000); return; }
         if (ready) return;
         ready = true;
         ev.ready();
@@ -257,8 +263,8 @@ final class Video {
     private final Runnable watch = new Runnable() { @Override public void run() {
         if (mp == null) return;
         long now = System.currentTimeMillis();
-        if (want && ready && now - lastMove > 15000) { want = false; ev.error(true); return; }
-        if (want && !ready && now - started > OPEN_LIMIT) { Diag.note("a video did not open in " + (OPEN_LIMIT / 1000) + " s"); want = false; ev.error(false); return; }
+        if (want && ready && now - lastMove > 15000) { want = false; saidError = true; ev.error(true); return; }
+        if (want && !ready && now - started > OPEN_LIMIT) { Diag.note("a video did not open in " + (OPEN_LIMIT / 1000) + " s"); want = false; saidError = true; ev.error(false); return; }
         ui.postDelayed(this, 2000);
     } };
 

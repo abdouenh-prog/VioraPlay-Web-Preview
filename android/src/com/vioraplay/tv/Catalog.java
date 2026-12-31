@@ -142,12 +142,17 @@ final class Catalog {
     interface Sink { void entry(String name, String group, String logo, String url); }
 
     /** Reads an M3U file line by line (a 100 MB list stays small in memory). Returns the number of entries. */
-    static int parseM3u(File f, Sink sink) throws Exception {
+    static int parseM3u(File f, Sink sink) throws Exception { return parseM3u(f, sink, null); }
+    /** pr: how far the reading is (characters read of the file's size), now and then */
+    static int parseM3u(File f, Sink sink, Net.Prog pr) throws Exception {
         BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), "UTF-8"), 1 << 16);
         String line, name = null, group = null, logo = null;
-        int n = 0;
+        int n = 0, lines = 0;
+        long read = 0, size = f.length();
         try {
             while ((line = r.readLine()) != null) {
+                read += line.length() + 1;
+                if (pr != null && ++lines % 4000 == 0) pr.on(read, size);
                 line = line.trim();
                 if (line.startsWith("#EXTINF")) {
                     String g = "", lg = "", tn = "";

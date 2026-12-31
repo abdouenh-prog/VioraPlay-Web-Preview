@@ -46,6 +46,7 @@ final class PhoneHome extends FrameLayout implements HomeUi {
     /** a section's bar: faded until it is loaded, coloured as it loads (Part) */
     private static final class Bar extends LinearLayout {
         int st = 2, pct, acc;
+        View ring; // the loading ring: drawn over the faded bar in its colours
         Bar(Context c) { super(c); }
         @Override public void draw(Canvas c) {
             Part.draw(this, c, st, pct, acc, new Part.Draw() { @Override public void draw(Canvas cv) { Bar.super.draw(cv); } });
@@ -175,7 +176,8 @@ final class PhoneHome extends FrameLayout implements HomeUi {
             rb.addView(barSync[i], new LayoutParams(px(18), px(18), Gravity.CENTER));
             barDl[i] = new Icons.View24(c, "download", Color.WHITE);
             rb.addView(barDl[i], new LayoutParams(px(18), px(18), Gravity.CENTER));
-            barSpin[i] = new Part.Spin(c, 0xFF111111);
+            barSpin[i] = new Part.Spin(c, Part.Spin.APP);
+            b.ring = barSpin[i];
             rb.addView(barSpin[i], new LayoutParams(px(18), px(18), Gravity.CENTER));
             barBtn[i] = rb;
             final String gk = k[i];
@@ -253,7 +255,7 @@ final class PhoneHome extends FrameLayout implements HomeUi {
             d.setStroke(Math.max(1, px(1)), (HomeArt.ACC[i] & 0x00FFFFFF) | 0x44000000);
             bar[i].setBackground(d);
             bar[i].setPadding(rtl ? px(8) : px(20), px(8), rtl ? px(20) : px(8), px(8));
-            Shine.set(bar[i], loading);
+            Shine.set(bar[i], false); // no light over the bars: the coloured ring says it loads
             paintPart(i, sa == null ? 2 : sa.optInt(i, 2), pa == null ? 0 : pa.optInt(i));
         }
 
@@ -333,9 +335,10 @@ final class PhoneHome extends FrameLayout implements HomeUi {
 
     private void paintPart(int i, int st, int pct) {
         bar[i].st = st; bar[i].pct = pct;
-        barSync[i].setVisibility(st == 2 ? VISIBLE : GONE);
+        // while it loads the colour moving over the bar says it: no ring on the button
+        barSync[i].setVisibility(st != 0 ? VISIBLE : GONE);
         barDl[i].setVisibility(st == 0 ? VISIBLE : GONE);
-        barSpin[i].setVisibility(st == 1 ? VISIBLE : GONE);
+        barSpin[i].setVisibility(GONE);
         barBtn[i].setBackground(box(st == 0 ? 0x33FFFFFF : HomeArt.ACC[i], 0, 14, 0));
         barCnt[i].setTextColor(st == 2 ? HomeArt.ACC[i] : st == 1 ? HomeArt.ACC[i] : 0xFFB8C0C8);
         bar[i].invalidate();
