@@ -1368,7 +1368,6 @@ function drawAds(){
  const pl=k=>tog(a.placements[k],`setCache.ads.placements.${k}=setCache.ads.placements.${k}?0:1;drawSettings()`,t('p_'+k),'',d);
  return `${tog(a.enabled,'setCache.ads.enabled=setCache.ads.enabled?0:1;drawSettings()',t('adsOn'),t('adsOnD'),d)}
   <div style="${a.enabled?'':'opacity:.6'}">
-  <label class="l">${t('audience')}</label><div class="seg">${[['all',t('audAll')],['demo',t('audDemo')]].map(([k,l])=>`<button type="button" class="${a.audience===k?'on':''}" onclick="setCache.ads.audience='${k}';drawSettings()" ${d}>${l}</button>`).join('')}</div>
   <label class="l">${t('formats')}</label><div class="f2">${tog(a.banner,'setCache.ads.banner=setCache.ads.banner?0:1;drawSettings()',t('fBanner'),t('fBannerD'),d)}${tog(a.interstitial,'setCache.ads.interstitial=setCache.ads.interstitial?0:1;drawSettings()',t('fInter'),t('fInterD'),d)}</div>
   ${adStatus()}
   <label class="l" style="margin-top:20px">${t('networks')}</label><div class="hint">${t('networksD')}</div>

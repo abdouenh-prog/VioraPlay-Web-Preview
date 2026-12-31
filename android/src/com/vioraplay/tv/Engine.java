@@ -1916,6 +1916,15 @@ final class Engine {
     boolean adOn;
     private Runnable adDone, openAd;
 
+    /** a yes/no the server may send as true, 1 or "1" (optBoolean reads the number 1 as no) */
+    static boolean on(JSONObject o, String k) {
+        if (o == null) return false;
+        Object v = o.opt(k);
+        if (v instanceof Boolean) return (Boolean) v;
+        if (v instanceof Number) return ((Number) v).doubleValue() != 0;
+        return v != null && (v.toString().equals("1") || v.toString().equalsIgnoreCase("true"));
+    }
+    private int openTries;
     private JSONObject adCfg() { return cfg == null ? null : cfg.optJSONObject("ads"); }
     private JSONArray nets() { JSONObject a = adCfg(); JSONArray n = a == null ? null : a.optJSONArray("networks"); return n == null ? new JSONArray() : n; }
     private JSONArray house() {
@@ -1942,8 +1951,8 @@ final class Engine {
     }
     boolean canShow() {
         JSONObject a = adCfg();
-        if (a == null || !a.optBoolean("interstitial") || !inHours()) return false;
-        if (acct != null && acct.optBoolean("ad_free")) return false;
+        if (a == null || !on(a, "interstitial") || !inHours()) return false;
+        if (on(acct, "ad_free")) return false;
         long now = System.currentTimeMillis();
         if (now - t0 < a.optLong("first_delay") * 1000) return false;
         long per = Math.max(1, a.optLong("period", 60)) * 60000, last = 0;
@@ -2013,7 +2022,13 @@ final class Engine {
         banner();
         if (a == null || a.optJSONObject("placements") == null || toInt(a.optJSONObject("placements").optString("open", "0")) == 0) return;
         long wait = Math.max(0, t0 + a.optLong("first_delay") * 1000 - System.currentTimeMillis()) + 400;
-        openAd = new Runnable() { @Override public void run() { if (appOn && !ui.screenOpen() && sheetCb == null && canShow()) fullAd(null); } };
+        openAd = new Runnable() { @Override public void run() {
+            if (!appOn) return;
+            // a window or a video is open at that moment: try again a little later, rather than losing the ad
+            if (ui.screenOpen() || sheetCb != null || adOn) { if (++openTries < 60) h.postDelayed(this, 5000); return; }
+            if (canShow()) fullAd(null);
+        } };
+        openTries = 0;
         h.postDelayed(openAd, wait);
     }
     void adsStop() {
@@ -2026,7 +2041,7 @@ final class Engine {
         AdsBridge ab = ui.ads();
         if (ab == null) return;
         ab.houseBanner("[]");
-        if (a == null || !a.optBoolean("banner") || !inHours() || acct != null && acct.optBoolean("ad_free")) { ab.hideBanner(); return; }
+        if (a == null || !on(a, "banner") || !inHours() || on(acct, "ad_free")) { ab.hideBanner(); return; }
         JSONArray n = nets();
         for (int i = 0; i < n.length(); i++) {
             JSONObject x = n.optJSONObject(i);

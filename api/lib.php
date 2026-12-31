@@ -332,8 +332,8 @@ function app_config(?array $device, ?array $code): array {
     if (!$x || empty($x['on'])) continue;
     $nets[] = $n === 'house' ? ['net' => 'house'] : ['net' => $n, 'app_id' => $x['app_id'], 'banner' => $x['banner'], 'interstitial' => $x['interstitial'], 'rewarded' => $x['rewarded']];
   }
-  // audience 'all': everyone except devices on an ad-free code; 'demo': only people using the free demo (not activated).
-  $showAds = !empty($a['enabled']) && !($code['ad_free'] ?? 0) && ($a['audience'] !== 'demo' || !$device);
+  // everyone sees ads (code, trial, Device ID, demo) except devices on a code marked "ad-free"
+  $showAds = !empty($a['enabled']) && !($code['ad_free'] ?? 0);
   $notes = [];
   $now = time();
   $rows = q("SELECT id,title,body,image,link,at FROM notifications WHERE (expires_at IS NULL OR expires_at>?) AND (target='all' OR (target='device' AND target_id=?) OR (target='code' AND target_id=?)) ORDER BY id DESC LIMIT 20",
