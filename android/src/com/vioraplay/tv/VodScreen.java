@@ -76,6 +76,9 @@ final class VodScreen extends VodBase {
     private static final class Cat { String key, name; int count; Cat(String k, String n, int c) { key = k; name = n; count = c; } }
     private final ArrayList<Cat> cats = new ArrayList<>();
     private int[] shown = new int[0];
+    private InlineAd inl;                                     // ads inside this screen (null: none)
+    private final InlineAd.Slots slots = new InlineAd.Slots(); // where they sit between the posters
+    private FrameLayout detAd;                                // the one on a title's page, above "More like this"
     private int catSel, gridPos;
     private String query = "";
     private int mode; // 0 grid, 1 details, 2 player
@@ -132,6 +135,8 @@ final class VodScreen extends VodBase {
             rtl = j.optBoolean("rtl");
             autoNext = j.optBoolean("autoNext", true);
             openId = j.optString("open", "");
+            inl = InlineAd.from(j.optJSONObject("inl"));
+            if (inl != null && !inl.has(true)) inl = null;
             JSONArray f = j.optJSONArray("favs"), ct = j.optJSONArray("cont");
             if (f != null) for (int i = 0; i < f.length(); i++) favs.add(f.optString(i));
             if (ct != null) for (int i = 0; i < ct.length(); i++) {
@@ -208,7 +213,9 @@ final class VodScreen extends VodBase {
         glp.setMarginStart(px(10));
         cols.addView(gw, glp);
         grid = new RecyclerView(c);
-        grid.setLayoutManager(new GridLayoutManager(c, COLS));
+        GridLayoutManager glm = new GridLayoutManager(c, COLS);
+        glm.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() { @Override public int getSpanSize(int p) { return slots.isAd(p) ? COLS : 1; } });
+        grid.setLayoutManager(glm);
         grid.setHasFixedSize(true);
         grid.setItemAnimator(null);
         grid.setItemViewCacheSize(24);
@@ -255,6 +262,12 @@ final class VodScreen extends VodBase {
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, px(252), 1);
         dlp.setMarginStart(px(30));
         drow.addView(dinfo, dlp);
+        // an ad beside the details: the page is one screen, there is no room under the episodes or above "More like this"
+        detAd = new FrameLayout(c);
+        detAd.setVisibility(GONE);
+        LinearLayout.LayoutParams dal = new LinearLayout.LayoutParams(px(200), px(252));
+        dal.setMarginStart(px(24));
+        drow.addView(detAd, dal);
         detTitle = text(c, "", 28, ink, true);
         detTitle.setMaxLines(2);
         detTitle.setEllipsize(TextUtils.TruncateAt.END);
@@ -392,13 +405,18 @@ final class VodScreen extends VodBase {
         return g == null ? new int[0] : g;
     }
 
+    private void setRows(int[] r) {
+        shown = r;
+        slots.set(r.length, COLS, inl != null && inl.grid ? inl.every : 0);
+    }
+
     private void showCat(int i) {
         if (i < 0 || i >= cats.size()) return;
         int was = catSel;
         catSel = i;
         query = "";
         Cat c = cats.get(i);
-        shown = rowsOf(c);
+        setRows(rowsOf(c));
         head.setText(c.name + "  ·  " + shown.length);
         parkFocus();
         gridAd.notifyDataSetChanged();
@@ -417,7 +435,7 @@ final class VodScreen extends VodBase {
             final int[] r = t.search(q, 3000);
             ui.post(new Runnable() { @Override public void run() {
                 if (!q.equals(query)) return;
-                shown = r;
+                setRows(r);
                 head.setText("\uD83D\uDD0D " + q + "  ·  " + r.length);
                 gridAd.notifyDataSetChanged();
                 grid.scrollToPosition(0);
@@ -457,6 +475,11 @@ final class VodScreen extends VodBase {
         moreList.setVisibility(more.length > 0 ? VISIBLE : GONE);
         moreAd.notifyDataSetChanged();
         moreList.scrollToPosition(0);
+        detAd.removeAllViews();
+        detAd.setVisibility(inl != null && inl.details ? VISIBLE : GONE);
+        int bw = px(inl != null && inl.details ? 205 : 230); // narrower buttons when the ad is beside them
+        playBtn.getLayoutParams().width = bw; favBtn.getLayoutParams().width = bw; playBtn.requestLayout();
+        if (inl != null && inl.details) detAd.addView(inl.makeTall(getContext(), px(200), px(252), panel2, ink, muted), new LayoutParams(-1, -1));
         seasonAd.notifyDataSetChanged();
         epAd.notifyDataSetChanged();
         det.setVisibility(VISIBLE);
@@ -577,7 +600,7 @@ final class VodScreen extends VodBase {
         updateFavBtn();
         int fi = catIndex("fav");
         if (fi >= 0) { cats.get(fi).count = t.rowsOf(favs).length; catAd.notifyItemChanged(fi); }
-        if (cats.get(catSel).key.equals("fav") && query.isEmpty()) { shown = rowsOf(cats.get(catSel)); gridAd.notifyDataSetChanged(); }
+        if (cats.get(catSel).key.equals("fav") && query.isEmpty()) { setRows(rowsOf(cats.get(catSel))); gridAd.notifyDataSetChanged(); }
     }
 
     private void updateFavBtn() {
@@ -790,7 +813,8 @@ final class VodScreen extends VodBase {
         boolean inGrid = f != null && f.getParent() == grid, inCat = f != null && f.getParent() == catList;
         if (down && inGrid) {
             int p = grid.getChildAdapterPosition(f);
-            if (p < 0) return true;
+            if (p < 0 || slots.isAd(p)) return true;
+            p = slots.item(p);
             int col = p % COLS, to = -1;
             if (k == KeyEvent.KEYCODE_DPAD_UP) { if (p < COLS) { if (e.getRepeatCount() == 0) search.requestFocus(); return true; } to = p - COLS; }
             else if (k == KeyEvent.KEYCODE_DPAD_DOWN) { to = Math.min(shown.length - 1, p + COLS); if (p / COLS == (shown.length - 1) / COLS) return true; }
@@ -826,7 +850,8 @@ final class VodScreen extends VodBase {
     private void focusGridAt(final int pos) {
         gridPos = pos;
         final GridLayoutManager lm = (GridLayoutManager) grid.getLayoutManager();
-        View v = grid.hasPendingAdapterUpdates() ? null : lm.findViewByPosition(pos); // after a refresh the old rows are about to go
+        final int at = slots.pos(pos); // its place in the list, the ads counted
+        View v = grid.hasPendingAdapterUpdates() ? null : lm.findViewByPosition(at); // after a refresh the old rows are about to go
         if (v != null) {
             int h = v.getHeight(), top = v.getTop(), bot = v.getBottom(), H = grid.getHeight() - grid.getPaddingBottom();
             if (bot + h / 3 > H) grid.scrollBy(0, bot + h / 3 - H);
@@ -835,8 +860,8 @@ final class VodScreen extends VodBase {
             v.requestFocus();
             return;
         }
-        lm.scrollToPositionWithOffset(pos, px(20));
-        afterLayout(grid, new Runnable() { @Override public void run() { View x = lm.findViewByPosition(pos); if (x != null) x.requestFocus(); } });
+        lm.scrollToPositionWithOffset(at, px(20));
+        afterLayout(grid, new Runnable() { @Override public void run() { View x = lm.findViewByPosition(at); if (x != null) x.requestFocus(); } });
     }
 
     private void focusRow(final RecyclerView rv, final int pos) {
@@ -926,9 +951,18 @@ final class VodScreen extends VodBase {
     }
 
     private final class GridAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
-        @Override public int getItemCount() { return shown.length; }
+        @Override public int getItemCount() { return slots.count(); }
+        @Override public int getItemViewType(int p) { return slots.isAd(p) ? 1 : 0; }
         @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup p, int ty) {
             Context c = p.getContext();
+            if (ty == 1) { // an ad across the grid (the remote passes over it)
+                FrameLayout w = new FrameLayout(c);
+                w.setFocusable(false);
+                w.setPadding(px(5), px(6), px(5), px(10));
+                w.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
+                w.addView(inl.make(c, px(74), panel2, ink, muted, acc, on, true, null), new LayoutParams(-1, px(74)));
+                return new RecyclerView.ViewHolder(w) { };
+            }
             LinearLayout card = new LinearLayout(c);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setFocusable(true);
@@ -964,13 +998,15 @@ final class VodScreen extends VodBase {
             card.addView(yr);
             card.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) {
                 int pos = grid.getChildAdapterPosition(v);
+                pos = pos < 0 || slots.isAd(pos) ? -1 : slots.item(pos);
                 if (pos >= 0 && pos < shown.length) { gridPos = pos; openDetails(shown[pos]); }
             } });
             return new RecyclerView.ViewHolder(card) { };
         }
         @Override public void onBindViewHolder(RecyclerView.ViewHolder h, int i) {
+            if (slots.isAd(i)) return;
             LinearLayout card = (LinearLayout) h.itemView;
-            int r = shown[i];
+            int r = shown[slots.item(i)];
             FrameLayout pw = (FrameLayout) card.getChildAt(0);
             String nm = t.get(r, 1);
             ((TextView) pw.getChildAt(0)).setText(t.get(r, 3).isEmpty() ? nm : ""); // the title only when there is no poster at all

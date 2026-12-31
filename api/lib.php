@@ -96,6 +96,8 @@ function defaults(): array {
       ],
       'house' => [],
       'placements' => ['open' => 1, 'channel' => 1, 'vod' => 1, 'episode' => 0],
+      // ads inside the films / series lists (a strip every few rows) and on a title's page (above "More like this")
+      'inline' => ['grid' => 1, 'every' => 5, 'details' => 1],
       'first_delay' => 60, 'interval' => 10, 'max_count' => 3, 'period' => 60, 'duration' => 15, 'skip_after' => 5,
       'hours_from' => '', 'hours_to' => '',
     ],
@@ -353,6 +355,7 @@ function app_config(?array $device, ?array $code): array {
     'ads' => $showAds && $nets ? [
       'networks' => $nets, 'house' => array_values(array_map(function ($h) { $h['img0'] = (string)$h['img']; $h['img'] = img_proxy($h['img0'], true); return $h; }, array_filter($a['house'], function ($h) { return !empty($h['img']) && empty($h['off']); }))),
       'banner' => (int)$a['banner'], 'interstitial' => (int)$a['interstitial'], 'placements' => $a['placements'],
+      'inline' => ['grid' => (int)$a['inline']['grid'], 'every' => (int)$a['inline']['every'], 'details' => (int)$a['inline']['details']],
       'first_delay' => (int)$a['first_delay'], 'interval' => (int)$a['interval'], 'max_count' => (int)$a['max_count'], 'period' => (int)$a['period'],
       'duration' => (int)$a['duration'], 'skip_after' => (int)$a['skip_after'], 'hours_from' => $a['hours_from'], 'hours_to' => $a['hours_to'],
     ] : null,

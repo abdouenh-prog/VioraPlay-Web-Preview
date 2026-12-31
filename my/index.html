@@ -68,6 +68,7 @@ p.s{color:var(--mu);margin:0 0 22px;font-size:15px;line-height:1.5}
  .hd{grid-column:1/-1}.intro{padding-top:30px}.intro h1{font-size:46px}
 }
 @media(max-width:899px){.feat{display:none}}
+.btn .bi{display:inline-block;margin-inline-end:12px;line-height:1}
 </style>
 </head>
 <body>
@@ -146,7 +147,7 @@ function draw(){
  if(screen==='create'&&full&&mine.length){screen='mine'}
  if(screen==='mine')m.innerHTML=`<div class="cd"><h1 style="font-size:24px">${t('mineT')}</h1><p class="s" style="margin-bottom:12px">${t('mineP')}</p>
   ${mine.map((c,i)=>`<button class="mrow" onclick="openMine(${i})"><span class="mi">${c.kind==='device'?'📺':'#'}</span><span style="flex:1;min-width:0;text-align:start"><b>${esc(c.name||(c.kind==='device'?t('tv'):t(c.source==='xtream'?'xt':'m3u')))}</b><small>${c.kind==='device'?esc(c.device_id):c.code} · ${esc(c.host)}</small></span><span class="bdg ${c.status==='blocked'?'off':c.status==='pending'?'w':''}">${t(c.status)}</span></button>`).join('')}
-  ${full?`<p class="s ctr" style="margin:12px 0 0">${t('limitN').replace('{n}',info.per||1)}</p>`:`<button class="btn" onclick="go('create')">✦ ${t('another')}</button>`}</div>${disc()}
+  ${full?`<p class="s ctr" style="margin:12px 0 0">${t('limitN').replace('{n}',info.per||1)}</p>`:`<button class="btn" onclick="go('create')"><span class="bi">✦</span>${t('another')}</button>`}</div>${disc()}
   <p class="s ctr" style="margin-top:18px">${t('other')} <button class="lnk" onclick="go('login')">${t('manage')}</button></p>`;
  else if(screen==='create')m.innerHTML=`<div class="cd"><div class="tabs mode"><button type="button" class="${mode==='code'?'on':''}" onclick="setMode('code')">${t('modeCode')}</button><button type="button" class="${mode==='device'?'on':''}" onclick="setMode('device')">📺 ${t('modeDev')}</button></div>
   ${mode==='device'?`<label class="l" for="dv">${t('devId')}</label>${fld('dv',I.key,'1A2B-3C4D-5E6F','text',v.dv||'','maxlength="14" style="text-transform:uppercase;letter-spacing:2px;font-weight:700"')}<small style="display:block;color:var(--mu);font-size:12.5px;margin-top:6px">${t('devIdD')}</small>`:''}
@@ -154,7 +155,7 @@ function draw(){
   <label class="l" for="nm">${t('name')}</label>${fld('nm',I.tag,t('namePh'),'text',v.nm||'','maxlength="60"')}${srcFields(v)}
   <label class="l" for="pn">${t('pin')}</label>${fld('pn',I.key,t('pinPh'),'password',v.pn||'','inputmode="numeric" maxlength="4" class="pin"')}<small style="display:block;color:var(--mu);font-size:12.5px;margin-top:6px">${t('pinD')}</small>
   <label class="chk"><input type="checkbox" id="ag" ${v.ag?'checked':''}><span>${t('agree')}</span></label>
-  <button class="btn" id="go" onclick="create()">${mode==='device'?'📺 '+t('linkBtn'):'✦ '+t('create')}</button><div class="err" id="err"></div></div>${disc()}
+  <button class="btn" id="go" onclick="create()">${mode==='device'?'<span class="bi">📺</span>'+t('linkBtn'):'<span class="bi">✦</span>'+t('create')}</button><div class="err" id="err"></div></div>${disc()}
   <p class="s ctr" style="margin-top:18px">${mine.length?`<button class="lnk" onclick="go('mine')">${t('mineT')} (${mine.length})</button>`:`${t('have')} <button class="lnk" onclick="go('login')">${t('manage')}</button>`}</p>`;
  else if(screen==='done'&&cur.kind==='device'){const c=cur,w=c.status==='pending';m.innerHTML=`<div class="cd ctr"><div class="ok ${w?'wait':''}">${w?'…':'✓'}</div><h1 style="font-size:26px">${t('linked')}</h1><p class="s" style="margin-bottom:10px">${esc(c.name||t('tv'))} · ${esc(c.host)}</p>
   <div class="code dev">${esc(c.device_id)}</div><p class="s" style="margin:12px 0 0">${t(w?'linkedW':'linkedP')}</p></div>

@@ -1363,7 +1363,7 @@ final class Engine {
                 "fit", t("pvFit"), "speed", t("pvSpeed"), "off", t("pvOff"), "fitFit", t("pvFitFit"), "fitFill", t("pvFitFill"), "fitStretch", t("pvFitStr"),
                 "normal", t("pvNormal"), "noTracks", t("pvOne"));
         ui.openVod(ty, o("favs", idsOf(favs, type), "recent", idsOf(hist, type), "cont", cont, "open", openId == null ? "" : openId, "play", autoPlay ? 1 : 0,
-                "rtl", false, "autoNext", S.optBoolean("autoNext", true), "col", cols(), "L", L).toString());
+                "rtl", false, "autoNext", S.optBoolean("autoNext", true), "col", cols(), "L", L, "inl", inlineAds()).toString());
     }
 
     /** nativeVod(ev, id, a, b) */
@@ -1398,7 +1398,15 @@ final class Engine {
     }
 
     /* ================= details of a film or a show ================= */
-    private String tmKey(Catalog.Item x) { return (x.type == Catalog.SERIES ? "tv" : "mv") + "|" + title(x) + "|" + x.year + "|" + Lang.cur; }
+    private String tmKey(Catalog.Item x) { return (x.type == Catalog.SERIES ? "tv" : "mv") + "|" + title(x) + "|" + x.year + "|" + tmLang(x); }
+    /** an Arabic film or show (Arabic letters in its name, or an "AR" group tag) gets its story in Arabic; others follow the app's language */
+    static String tmLang(Catalog.Item x) {
+        String n = x.name == null ? "" : x.name;
+        if (n.matches("(?s).*[\\u0600-\\u06FF].*") || n.matches("(?i)^\\W*(AR|ARA|ARAB|ARABIC)\\b.*")) return "ar";
+        String g = x.group == null ? "" : x.group;
+        if (g.matches("(?s).*[\\u0600-\\u06FF].*") || g.matches("(?i)^\\W*(AR|ARA|ARAB|ARABIC)\\b.*")) return "ar";
+        return Lang.cur;
+    }
     private void tmSet(String k, JSONObject v) {
         put(v, "at", System.currentTimeMillis());
         put(tmc, k, v);
@@ -1420,7 +1428,7 @@ final class Engine {
         JSONObject c = tmc.optJSONObject(k);
         if (c != null) return c.optBoolean("found") ? c : null;
         JSONObject j = null;
-        if (cfg != null && cfg.optBoolean("tmdb")) j = Net.getJson("tmdb.php?type=" + (x.type == Catalog.SERIES ? "tv" : "movie") + "&q=" + enc(title(x)) + "&y=" + x.year + "&lang=" + Lang.cur, 9000);
+        if (cfg != null && cfg.optBoolean("tmdb")) j = Net.getJson("tmdb.php?type=" + (x.type == Catalog.SERIES ? "tv" : "movie") + "&q=" + enc(title(x)) + "&y=" + x.year + "&lang=" + tmLang(x), 9000);
         if ((j == null || !j.optBoolean("found")) && x.type == Catalog.MOVIE && ac != null && !ac.optBoolean("demo") && x.url.matches("(?i).*/movie/[^/]+/[^/]+/\\d+\\.\\w+(\\?.*)?$")) {
             Net.Res r = Net.post("xinfo.php", o("token", ac.optString("token"), "device_id", deviceId(), "url", x.url));
             if (r.j != null && r.j.optBoolean("found")) j = r.j;
@@ -1433,11 +1441,11 @@ final class Engine {
         return j != null && j.optBoolean("found") ? j : null;
     }
 
-    private JSONArray seasonNames(int tmId, int sn) {
-        String k = "sea|" + tmId + "|" + sn + "|" + Lang.cur;
+    private JSONArray seasonNames(int tmId, int sn, String lang) {
+        String k = "sea|" + tmId + "|" + sn + "|" + lang;
         JSONObject c = tmc.optJSONObject(k);
         if (c != null) return c.optJSONArray("episodes");
-        JSONObject j = Net.getJson("tmdb.php?type=tv&id=" + tmId + "&season=" + sn + "&lang=" + Lang.cur, 6000);
+        JSONObject j = Net.getJson("tmdb.php?type=tv&id=" + tmId + "&season=" + sn + "&lang=" + lang, 6000);
         if (j == null || !j.optBoolean("ok")) return null;
         final JSONArray eps = j.optJSONArray("episodes") == null ? new JSONArray() : j.optJSONArray("episodes");
         final String kk = k;
@@ -1472,7 +1480,7 @@ final class Engine {
                 for (final int sn : ss) {
                     if (n++ >= 3) break;
                     bg.execute(new Runnable() { @Override public void run() {
-                        JSONArray a = seasonNames(tid, sn);
+                        JSONArray a = seasonNames(tid, sn, tmLang(x));
                         if (a == null) return;
                         names.put(sn, a);
                         post(new Runnable() { @Override public void run() { send[0].run(); } });
@@ -2060,6 +2068,26 @@ final class Engine {
         ab.hideBanner();
     }
     void bannerFailed(String net) { banFail.add(net); banner(); }
+
+    /** the ads inside the films / series screens (between the poster rows, on a title's page); null = none */
+    JSONObject inlineAds() {
+        JSONObject a = adCfg();
+        if (a == null || !inHours() || on(acct, "ad_free")) return null;
+        JSONObject in = a.optJSONObject("inline");
+        if (in == null || (!on(in, "grid") && !on(in, "details"))) return null;
+        String unit = "";
+        JSONArray n = nets();
+        for (int i = 0; i < n.length(); i++) { // the first in the panel's order wins: AdMob's banner, or your own ads
+            JSONObject x = n.optJSONObject(i);
+            String net = x.optString("net");
+            if (net.equals("admob") && !x.optString("banner").trim().isEmpty() && !banFail.contains(net)) { unit = x.optString("banner").trim(); break; }
+            if (net.equals("house")) break;
+        }
+        JSONArray hl = new JSONArray(), h = house();
+        for (int k = 0; k < h.length(); k++) { JSONObject y = h.optJSONObject(k); hl.put(o("img", y.optString("img"), "title", y.optString("title"), "link", y.optString("link"))); }
+        if (unit.isEmpty() && hl.length() == 0) return null;
+        return o("grid", on(in, "grid"), "details", on(in, "details"), "every", Math.max(2, in.optInt("every", 5)), "unit", unit, "house", hl);
+    }
 
     /* ================= the screens' calls ================= */
     private static final Pattern CALL = Pattern.compile("(native\\w+|openLink|Ads\\.close|Ads\\.nativeBannerFailed)\\((.*)\\)\\s*;?\\s*$", Pattern.DOTALL);

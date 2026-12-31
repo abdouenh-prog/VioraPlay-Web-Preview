@@ -297,6 +297,7 @@ case 'settings_save':
       foreach (['first_delay' => [0, 3600], 'interval' => [0, 1440], 'max_count' => [0, 100], 'period' => [1, 1440], 'duration' => [3, 120], 'skip_after' => [0, 120]] as $n => [$lo, $hi]) $ads[$n] = max($lo, min($hi, (int)$ads[$n]));
       foreach (['hours_from', 'hours_to'] as $n) $ads[$n] = preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string)$ads[$n]) ? $ads[$n] : '';
       $ads['audience'] = $ads['audience'] === 'demo' ? 'demo' : 'all';
+      $ads['inline'] = ['grid' => empty($ads['inline']['grid']) ? 0 : 1, 'every' => max(2, min(30, (int)($ads['inline']['every'] ?? 5))), 'details' => empty($ads['inline']['details']) ? 0 : 1];
       foreach ($ads['networks'] as $n => $x) $ads['networks'][$n] = array_intersect_key($x, $def['ads']['networks'][$n]); // only known fields
 
       setting_set('ads', json_encode($ads, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));

@@ -94,6 +94,9 @@ final class PhoneVod extends VodBase {
     private String cat = "all";
     private int sort; // 0 newest, 1 A-Z, 2 rating, 3 year
     private int[] shown = new int[0];
+    private InlineAd inl;                                     // ads inside this screen (null: none)
+    private final InlineAd.Slots slots = new InlineAd.Slots(); // where they sit between the posters
+    private FrameLayout detAd;                                // the one on a title's page, above "More like this"
     private String query = "";
     private int sortJob;
 
@@ -163,6 +166,7 @@ final class PhoneVod extends VodBase {
             autoNext = j.optBoolean("autoNext", true);
             openId = j.optString("open", "");
             autoPlay = j.optInt("play") == 1;
+            inl = InlineAd.from(j.optJSONObject("inl"));
             JSONArray f = j.optJSONArray("favs"), r = j.optJSONArray("recent"), ct = j.optJSONArray("cont");
             if (f != null) for (int i = 0; i < f.length(); i++) favs.add(f.optString(i));
             if (r != null) for (int i = 0; i < r.length(); i++) recent.add(r.optString(i));
@@ -260,7 +264,9 @@ final class PhoneVod extends VodBase {
         FrameLayout gw = new FrameLayout(c);
         page.addView(gw, new LinearLayout.LayoutParams(-1, 0, 1));
         grid = new RecyclerView(c);
-        grid.setLayoutManager(new GridLayoutManager(c, 3));
+        GridLayoutManager glm = new GridLayoutManager(c, 3);
+        glm.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() { @Override public int getSpanSize(int p) { return slots.isAd(p) ? 3 : 1; } });
+        grid.setLayoutManager(glm);
         grid.setItemAnimator(null);
         grid.setHasFixedSize(true);
         grid.setOverScrollMode(OVER_SCROLL_NEVER);
@@ -412,6 +418,11 @@ final class PhoneVod extends VodBase {
         epBox = new LinearLayout(c);
         epBox.setOrientation(LinearLayout.HORIZONTAL);
         epScroll.addView(epBox, new HorizontalScrollView.LayoutParams(-2, -2));
+
+        detAd = new FrameLayout(c); // an ad: under the cast (a film) or the episodes (a series)
+        detAd.setPadding(px(16), px(22), px(16), 0);
+        detAd.setVisibility(GONE);
+        detCol.addView(detAd, new LinearLayout.LayoutParams(-1, -2));
 
         moreHead = text(c, s("more", "More like this"), 16, ink, true);
         moreHead.setPadding(px(18), px(24), px(18), px(10));
@@ -591,6 +602,7 @@ final class PhoneVod extends VodBase {
 
     private void setShown(int[] r, boolean top) {
         shown = r;
+        slots.set(r.length, 3, inl != null && inl.grid ? inl.every : 0);
         countT.setText(String.format(Locale.US, "%,d", r.length) + " " + s("titles", movie ? "movies" : "series"));
         gridAd.notifyDataSetChanged();
         if (top) grid.scrollToPosition(0);
@@ -715,6 +727,9 @@ final class PhoneVod extends VodBase {
         serBox.setVisibility(GONE);
         paintDetFav();
         fillMore(row);
+        detAd.removeAllViews();
+        detAd.setVisibility(inl != null && inl.details ? VISIBLE : GONE);
+        if (inl != null && inl.details) detAd.addView(inl.make(getContext(), px(92), panel2, ink, muted, acc, on, false, adLink), new LayoutParams(-1, px(92)));
         det.scrollTo(0, 0);
         det.setVisibility(VISIBLE);
         det.bringToFront();
@@ -1046,7 +1061,7 @@ final class PhoneVod extends VodBase {
         host.js("window.nativeVod&&nativeVod('fav'," + JSONObject.quote(id) + "," + (was ? 0 : 1) + ",0)");
         if (row == detRow) paintDetFav();
         if (filter == 1 && query.isEmpty()) showList(false);
-        else { int p = indexIn(shown, row); if (p >= 0) gridAd.notifyItemChanged(p); }
+        else { int p = indexIn(shown, row); if (p >= 0) gridAd.notifyItemChanged(slots.pos(p)); }
     }
 
     private void paintDetFav() {
@@ -1497,24 +1512,38 @@ final class PhoneVod extends VodBase {
         }
     }
 
+    private final InlineAd.Link adLink = new InlineAd.Link() { @Override public void open(String url) {
+        host.js("window.openLink&&openLink(" + JSONObject.quote(url) + ")");
+    } };
+
     private final class GridAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
-        @Override public int getItemCount() { return shown.length; }
+        @Override public int getItemCount() { return slots.count(); }
+        @Override public int getItemViewType(int p) { return slots.isAd(p) ? 1 : 0; }
         @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup p, int type) {
+            if (type == 1) { // an ad across the grid
+                FrameLayout w = new FrameLayout(p.getContext());
+                w.setPadding(px(5), px(6), px(5), px(14));
+                w.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
+                w.addView(inl.make(p.getContext(), px(92), panel2, ink, muted, acc, on, false, adLink), new LayoutParams(-1, px(92)));
+                return new RecyclerView.ViewHolder(w) { };
+            }
             LinearLayout card = poster(p.getContext(), 0, true);
             card.setPadding(px(5), px(5), px(5), px(9));
             card.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
             final RecyclerView.ViewHolder h = new RecyclerView.ViewHolder(card) { };
             card.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) {
                 int pos = h.getBindingAdapterPosition();
+                if (pos >= 0 && !slots.isAd(pos)) pos = slots.item(pos); else pos = -1;
                 if (pos >= 0 && pos < shown.length) openDetails(shown[pos]);
             } });
             ((FrameLayout) card.getChildAt(0)).getChildAt(3).setOnClickListener(new OnClickListener() { @Override public void onClick(View v) {
                 int pos = h.getBindingAdapterPosition();
+                if (pos >= 0 && !slots.isAd(pos)) pos = slots.item(pos); else pos = -1;
                 if (pos >= 0 && pos < shown.length) toggleFav(shown[pos]);
             } });
             return h;
         }
-        @Override public void onBindViewHolder(RecyclerView.ViewHolder h, int i) { bindPoster((LinearLayout) h.itemView, shown[i]); }
+        @Override public void onBindViewHolder(RecyclerView.ViewHolder h, int i) { if (!slots.isAd(i)) bindPoster((LinearLayout) h.itemView, shown[slots.item(i)]); }
     }
 
     private final class PickAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
