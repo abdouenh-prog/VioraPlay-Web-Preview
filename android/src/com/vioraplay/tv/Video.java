@@ -71,6 +71,9 @@ final class Video {
         // filling only when the video takes the whole screen: a small player keeps its picture inside its frame
         android.view.View root = box.getRootView();
         boolean whole = root != null && bw >= root.getWidth() - 2 && bh >= root.getHeight() - 2;
+        // the small window (picture in picture) always shows the whole picture
+        if (android.os.Build.VERSION.SDK_INT >= 24 && box.getContext() instanceof android.app.Activity
+                && ((android.app.Activity) box.getContext()).isInPictureInPictureMode()) whole = false;
         if (picW > 0 && picH > 0) {
             double r = (double) picW / picH;
             boolean wider = bw / (double) bh > r;

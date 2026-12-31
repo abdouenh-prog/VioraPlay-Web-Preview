@@ -98,6 +98,18 @@ public class MainActivity extends Activity implements Engine.Ui {
         videoBox.setVisibility(View.GONE);
         surface = new android.view.SurfaceView(this);
         videoBox.addView(surface, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+        // back from the small window (or from another app) some phones give the video a new picture surface:
+        // VLC does not take it by itself (sound, black picture), so the video opens again where it was
+        surface.getHolder().addCallback(new android.view.SurfaceHolder.Callback() {
+            @Override public void surfaceCreated(android.view.SurfaceHolder h) {
+                if (!surfaceLost) return;
+                surfaceLost = false;
+                ui.removeCallbacks(reattach);
+                ui.postDelayed(reattach, 250);
+            }
+            @Override public void surfaceChanged(android.view.SurfaceHolder h, int f, int w, int hh) { }
+            @Override public void surfaceDestroyed(android.view.SurfaceHolder h) { surfaceLost = player != null && player.has() && curUrl != null; }
+        });
         subsView = new android.view.SurfaceView(this);
         subsView.setZOrderMediaOverlay(true);
         subsView.getHolder().setFormat(android.graphics.PixelFormat.TRANSLUCENT);
@@ -194,6 +206,14 @@ public class MainActivity extends Activity implements Engine.Ui {
     private boolean seenReady;
     private int retries;
     private String curUrl;
+    private boolean surfaceLost;
+    private final Runnable reattach = new Runnable() { @Override public void run() {
+        if (player == null || !player.has() || curUrl == null || castItem != null) return;
+        Diag.at("picture back: the video opens again");
+        final double at = live != null ? 0 : player.pos() / 1000.0;
+        playSeq++;
+        startUrl(curUrl, at, false);
+    } };
     private final Runnable steady = new Runnable() { @Override public void run() { retries = 0; } }; // played 30 s: a fresh count
 
     private boolean reconnect() {
@@ -368,6 +388,10 @@ public class MainActivity extends Activity implements Engine.Ui {
                 playing ? "Pause" : "Play", playing ? "Pause" : "Play", pi));
         b.setActions(acts);
         if (Build.VERSION.SDK_INT >= 31) { b.setAutoEnterEnabled(videoPlaying()); b.setSeamlessResizeEnabled(false); }
+        if (videoBox != null && videoBox.isShown()) { // the small window grows out of the video itself: a smooth move, no jump
+            android.graphics.Rect hint = new android.graphics.Rect();
+            if (videoBox.getGlobalVisibleRect(hint) && hint.width() > 0 && hint.height() > 0) b.setSourceRectHint(hint);
+        }
         return b.build();
     }
 
