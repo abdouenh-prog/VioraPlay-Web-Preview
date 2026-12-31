@@ -113,7 +113,7 @@ final class PhoneSettings extends PhoneScreen {
         android.widget.FrameLayout out = roundIcon(c, "out", 0, line, ink, 40);
         out.setContentDescription(s("signOut", "Sign out"));
         out.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) {
-            ask(s("signQ", "Sign out of this device?"), s("signOut", "Sign out"), s("no", "No"), new Runnable() { @Override public void run() { send("signout", ""); } });
+            ask(s("signQ", "Do you want to sign out?"), s("yes", "Yes"), s("no", "No"), new Runnable() { @Override public void run() { send("signout", ""); } });
         } });
         row.addView(out, new LinearLayout.LayoutParams(px(40), px(40)));
         final String dev = a.optString("dev");

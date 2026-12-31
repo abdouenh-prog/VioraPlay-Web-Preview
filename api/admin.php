@@ -596,7 +596,9 @@ case 'apk_upload':
   if ($n < 10000 || $head !== "PK\x03\x04" || strpos($tail, 'AndroidManifest.xml') === false) { @unlink($tmp); fail('bad_apk'); }
   // which of the two it is, read from the file itself: only 64-bit video parts → the phone file; else the TV file
   $cd = (string)file_get_contents($tmp, false, null, max(0, $n - 2097152));
-  $kind = strpos($cd, 'lib/arm64-v8a/') !== false && strpos($cd, 'lib/armeabi-v7a/') === false ? 'phone' : 'tv';
+  $kind = (string)($_GET['kind'] ?? '');
+  // the box the admin used says which one it is; without one, read it from the file (only 64-bit video parts → the phone file)
+  if ($kind !== 'tv' && $kind !== 'phone') $kind = strpos($cd, 'lib/arm64-v8a/') !== false && strpos($cd, 'lib/armeabi-v7a/') === false ? 'phone' : 'tv';
   rename($tmp, apk_path($kind));
   if ($kind === 'phone') { setting_set('apk_ver_phone', $ver); setting_set('apk_at_phone', (string)time()); setting_set('apk_dl_phone', '0'); }
   else { setting_set('apk_ver', $ver); setting_set('apk_at', (string)time()); setting_set('apk_dl', '0'); }

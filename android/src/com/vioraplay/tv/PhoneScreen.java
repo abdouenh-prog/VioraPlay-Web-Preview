@@ -111,6 +111,9 @@ abstract class PhoneScreen extends NatScreen {
         sheetBox.setBackground(g);
         sheetTitle.setText(title);
         sheetTitle.setTextColor(ink);
+        sheetTitle.setGravity(Gravity.START);
+        sheetTitle.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
+        sheetTitle.setPadding(px(4), 0, 0, px(10));
         sheetList.removeAllViews();
         for (int i = 0; i < labels.length; i++) {
             final int at = i;
@@ -146,7 +149,32 @@ abstract class PhoneScreen extends NatScreen {
 
     /** Yes / no, as a sheet: the question and two buttons. */
     void ask(String q, String yes, String no, final Runnable ok) {
-        openPick(q, new String[]{yes, no}, null, -1, new Pick() { @Override public void done(int i) { if (i == 0) ok.run(); } });
+        openPick(q, new String[0], null, -1, null);
+        // the same look as "Do you want to leave the app?": the question in the middle, No and Yes side by side
+        Context c = getContext();
+        sheetTitle.setGravity(Gravity.CENTER);
+        sheetTitle.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
+        sheetTitle.setPadding(0, px(4), 0, px(4));
+        LinearLayout row = new LinearLayout(c);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, px(48));
+        rl.topMargin = px(18);
+        rl.bottomMargin = px(6);
+        sheetList.addView(row, rl);
+        TextView n = text(c, no, 15, ink, true), y = text(c, yes, 15, on, true);
+        for (TextView t : new TextView[]{n, y}) {
+            t.setGravity(Gravity.CENTER);
+            t.setTextAlignment(TEXT_ALIGNMENT_GRAVITY);
+            t.setClickable(true);
+            t.setFocusable(true);
+        }
+        n.setBackground(box(panel2, line, 14, 1));
+        y.setBackground(box(acc, 0, 14, 0));
+        row.addView(n, new LinearLayout.LayoutParams(0, -1, 1));
+        LinearLayout.LayoutParams yl = new LinearLayout.LayoutParams(0, -1, 1);
+        yl.setMarginStart(px(12));
+        row.addView(y, yl);
+        n.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { closeSheet(); } });
+        y.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { closeSheet(); ok.run(); } });
     }
 
     void closeSheet() {

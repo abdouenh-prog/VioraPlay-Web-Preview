@@ -221,6 +221,8 @@ final class PhoneLogin extends PhoneScreen {
         devT = text(c, "", 11.5f, muted, false);
         devT.setPadding(0, px(14), 0, 0);
         devT.setAlpha(0.8f);
+        devT.setClickable(true);
+        devT.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { send("copy", ""); } });
         col.addView(center(devT));
         setPane(0);
     }
@@ -290,7 +292,7 @@ final class PhoneLogin extends PhoneScreen {
         buyT.setText(s("buyOne", "Buy code"));
         buyT.setTextColor(acc);
         String dv = j.optString("devIdV", "");
-        devT.setText(dv.isEmpty() ? "" : s("devId", "Device ID") + "  " + dv);
+        devT.setText(dv.isEmpty() ? "" : s("devId", "Device ID") + "  " + dv + (s("tapCopy", "").isEmpty() ? "" : "  ·  " + s("tapCopy", "")));
         devT.setTextColor(muted);
         if (pane == 0 && !okCode) setPane(okM ? 1 : 2);
         else if (pane == 1 && !okM || pane == 2 && !okX) setPane(okCode ? 0 : okM ? 1 : 2);

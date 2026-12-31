@@ -268,6 +268,10 @@ final class LoginScreen extends NatScreen {
         devText = text(c, "", 12, Color.WHITE, false);
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, px(48));
         devText.setGravity(Gravity.CENTER_VERTICAL);
+        devText.setFocusable(true);
+        devText.setClickable(true);
+        devText.setPadding(px(12), 0, px(12), 0);
+        devText.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { send("copy", ""); } });
         col.addView(devText, dl);
 
         paint();
@@ -329,7 +333,7 @@ final class LoginScreen extends NatScreen {
         String tr = j.optString("trial", "");
         trialB.setText("🎁  " + tr + (s("trialS", "").isEmpty() ? "" : "   ·   " + s("trialS", "")));
         trialB.setVisibility(tr.isEmpty() ? GONE : VISIBLE);
-        devText.setText(s("devId", "Device ID") + "   " + j.optString("devIdV", ""));
+        devText.setText(s("devId", "Device ID") + "   " + j.optString("devIdV", "") + (s("tapCopy", "").isEmpty() ? "" : "   ·   " + s("tapCopy", "")));
 
         ownSafe.setText(s("ownSafe", ""));
         ownLoadB.setText(s("ownLoad", "Load my list"));
@@ -517,6 +521,10 @@ final class LoginScreen extends NatScreen {
         styleButton(activateB, true);
         styleButton(ownLoadB, true);
         for (TextView b : new TextView[]{m3uB, xtB, devB}) styleButton(b, false);
+        StateListDrawable ds = new StateListDrawable();
+        ds.addState(new int[]{android.R.attr.state_focused}, box(panel2, acc, 10, 1.5f));
+        ds.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(0));
+        devText.setBackground(ds);
         StateListDrawable ts = new StateListDrawable();
         ts.addState(new int[]{android.R.attr.state_focused}, box(Color.parseColor("#2fbf71"), 0, 12, 0));
         ts.addState(new int[]{}, box(Color.argb(40, 47, 191, 113), Color.argb(110, 47, 191, 113), 12, 1));

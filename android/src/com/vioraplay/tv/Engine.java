@@ -421,7 +421,7 @@ final class Engine {
                 {"or", "or"}, {"m3u", "tabM3u"}, {"devBtn", "deviceId"}, {"trialS", "trialCardS"}, {"devId", "deviceId"}, {"qrT", "natQrT"}, {"qrP", "natQrP"},
                 {"ownT", "ownT2"}, {"m3uLink", "tabM3u"}, {"xtLogin", "tabXt"}, {"plNamePh", "plNamePh"}, {"xtSrv", "xtSrv"}, {"xtUser", "xtUser"}, {"xtPass", "xtPass"},
                 {"ownLoad", "ownLoad"}, {"ownSafe", "ownSafe"}, {"welcome", "phWelcome"}, {"signIn", "phSignIn"}, {"codeTab", "code"}, {"actCode", "phActCode"},
-                {"noCode", "phNoCode"}, {"buyOne", "phBuyOne"}, {"demo", "demoBtn"}, {"copied", "copied"}};
+                {"noCode", "phNoCode"}, {"buyOne", "phBuyOne"}, {"demo", "demoBtn"}, {"copied", "copied"}, {"tapCopy", "tapCopy"}};
         for (String[] k : ks) put(L, k[0], t(k[1]));
         put(L, "xt", "Xtream");
         ui.login(o("rtl", false, "col", cols(), "lang", Lang.cur, "code", code, "cust", cust, "m3u", cf.optBoolean("show_own"), "xt", cf.optBoolean("show_xtream"),
@@ -454,6 +454,7 @@ final class Engine {
             case "trial": startTrial(); break;
             case "lang": setLang(a); sendLogin(); break;
             case "buy": openLink(custPage()); break;
+            case "copy": ui.copy(deviceId()); ui.toast(t("copied")); break;
             case "own": try { doOwn(new JSONObject(a)); } catch (Exception ignored) { } break;
         }
     }
