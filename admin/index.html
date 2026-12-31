@@ -14,9 +14,9 @@
    PICTURE: the dashboard's 14-day activation chart and the expiring-soon list beside it.
    COLOUR and TYPE: deep navy-teal, lime-to-green gradient accent, pill shapes. Outfit + Cairo.
    LAYOUT: floating pill menu on top (pages + quick icons); one column on phones, tables and side forms from 1000px. */
-:root{--bg:#071015;--panel:#0d191e;--panel2:#122229;--line:#1d3038;--ink:#eef6f3;--muted:#8ea4a7;--acc:#c6f25b;--acc2:#5fdc8f;--grad:linear-gradient(100deg,#d6f560,#5fdc8f);--on:#06170d;--ok:#5fdc8f;--warn:#f2c14e;--bad:#ff6b7a;--info:#6cb8ff;--bar:#3bb06c}
+:root{--bg:#0b0f12;--panel:#11171b;--panel2:#161e23;--line:#1f2a31;--ink:#eef2ee;--muted:#8a979f;--acc:#c8f05a;--acc2:#a9e04a;--grad:linear-gradient(100deg,#d9f76a,#bfe84e);--on:#111a06;--ok:#5fdc8f;--warn:#f3b552;--bad:#ff7a8a;--info:#6cb8ff;--pur:#a68bff;--bar:#c8f05a;--side:#0d1216}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(60% 40% at 85% -5%,rgba(95,220,143,.14),transparent 70%),radial-gradient(55% 45% at 5% 0%,rgba(30,140,150,.16),transparent 70%) var(--bg) fixed;color:var(--ink);font:15px/1.55 Outfit,Cairo,-apple-system,"Segoe UI",sans-serif;min-height:100vh;overflow-x:clip}
+body{margin:0;background:radial-gradient(55% 40% at 80% -5%,rgba(200,240,90,.09),transparent 70%),radial-gradient(45% 40% at 10% 0%,rgba(166,139,255,.07),transparent 70%) var(--bg) fixed;color:var(--ink);font:15px/1.55 Outfit,Cairo,-apple-system,"Segoe UI",sans-serif;min-height:100vh;overflow-x:clip}
 [dir=rtl] body{font-family:Cairo,Outfit,-apple-system,"Segoe UI",sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -66,19 +66,133 @@ a{color:var(--acc)}
 .drawer nav button.on{background:var(--panel2);border-color:var(--line)}
 .drawer nav button.on svg{color:var(--acc)}
 .drawer nav button .badge{position:static;margin-inline-start:auto;border:0}
+.drawer nav .sg{font-size:11.5px;font-weight:700;color:#5f6d75;padding:10px 16px 2px}
 .drawer nav hr{border:0;border-top:1px solid var(--line);width:100%;margin:8px 0}
 .menu{display:none}
 @media(max-width:1560px){.tabs button:not(.on) span{display:none}.tabs button{padding:0 12px}}
 @media(max-width:1240px){.tabs button span{display:none}.out span{display:none}.out{padding:0 12px}}
 @media(max-width:1060px){.tabs,.hacts .wide-only{display:none}.menu{display:grid}}
 @media(max-width:520px){.hacts .ib.qopt{display:none}}
+/* ---------- side menu, top bar, phone bar (the app's look) ---------- */
+#shell:not(.hidden){display:flex;min-height:100vh}
+.snav{position:sticky;top:0;height:100vh;width:252px;flex:none;overflow:auto;background:var(--side);border-inline-end:1px solid var(--line);padding:20px 14px 14px;display:flex;flex-direction:column;gap:3px;scrollbar-width:thin}
+.snav .brand{padding:0 8px 16px}
+.snav .sg{font-size:11.5px;font-weight:700;color:#5f6d75;padding:12px 12px 4px;letter-spacing:.3px}
+.snav>button{position:relative;display:flex;align-items:center;gap:11px;min-height:39px;padding:0 12px;border:0;border-radius:12px;background:none;color:#aab6bd;font-weight:500;font-size:14.5px;text-align:start;transition:background .15s,color .15s}
+.snav>button svg{width:19px;height:19px;color:#7d8a92}
+.snav>button:hover{background:#ffffff08;color:var(--ink)}
+.snav>button.on{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 15%,transparent),color-mix(in srgb,var(--acc) 4%,transparent));color:#fff;font-weight:700;box-shadow:inset 3px 0 0 var(--acc)}
+[dir=rtl] .snav>button.on{background:linear-gradient(270deg,color-mix(in srgb,var(--acc) 15%,transparent),color-mix(in srgb,var(--acc) 4%,transparent));box-shadow:inset -3px 0 0 var(--acc)}
+.snav>button.on svg{color:var(--acc)}
+.snav>button .badge{position:static;margin-inline-start:auto;border:0}
+.snav .me{margin-top:auto;padding-top:14px;display:flex;gap:6px;align-items:center}
+.mecard{flex:1;display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;border:1px solid transparent;background:var(--panel);text-align:start;color:var(--ink)}
+.mecard.on,.mecard:hover{border-color:var(--line)}
+.mecard .av{width:34px;height:34px;border-radius:50%;background:var(--pur);color:#111;display:grid;place-items:center;font-weight:800;flex:none}
+.mecard b{display:block;font-size:13.5px;line-height:1.2}.mecard small{color:var(--muted);font-size:11.5px}
+.mainw{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;padding:calc(14px + env(safe-area-inset-top)) 26px 14px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.top .tbrand{display:none}
+.ttl{flex:0 1 auto;min-width:0}
+.ttl small{display:block;color:var(--muted);font-size:13px}
+.ttl h1{margin:0;font-size:23px;line-height:1.2;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gs{position:relative;flex:1;max-width:460px;margin-inline:auto}
+.gs>span{position:absolute;top:50%;inset-inline-start:13px;transform:translateY(-50%);color:#6f7d85;display:grid}
+.gs>span svg{width:18px;height:18px}
+.gs input{width:100%;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--panel);padding:0 14px 0 40px;font-size:14px;outline:0}
+[dir=rtl] .gs input{padding:0 40px 0 14px}
+.gs input:focus{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
+.gsr{position:absolute;top:calc(100% + 6px);inset-inline:0;max-height:min(70vh,520px);overflow:auto;border-radius:16px;border:1px solid var(--line);background:var(--panel);box-shadow:0 20px 50px #000a;padding:6px;z-index:30}
+.gsr h4{margin:6px 10px 4px;font-size:11.5px;color:#5f6d75;font-weight:700}
+.gsr button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:11px;background:none;color:var(--ink);text-align:start}
+.gsr button:hover,.gsr button:focus-visible{background:var(--panel2)}
+.gsr button>svg{width:18px;height:18px;color:var(--muted)}
+.gsr .t1{flex:1;min-width:0}.gsr .t1 b{display:block;font-size:14px}.gsr .t1 small{color:var(--muted);font-size:12px}
+.gsr .none{padding:14px;color:var(--muted);text-align:center;font-size:14px}
+.tacts{display:flex;align-items:center;gap:8px;flex:none}
+.tacts .ib{border-radius:13px;background:var(--panel)}
+.bell{position:relative}
+.bellm{position:absolute;top:calc(100% + 8px);inset-inline-end:0;width:300px;border-radius:16px;border:1px solid var(--line);background:var(--panel);box-shadow:0 20px 50px #000a;padding:8px;z-index:30}
+.bellm h4{margin:4px 8px 6px;font-size:14px}
+.bellm button{display:flex;align-items:center;gap:11px;width:100%;padding:10px;border:0;border-radius:12px;background:none;color:var(--ink);text-align:start}
+.bellm button:hover{background:var(--panel2)}
+.bellm .bi{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+.bellm .bi svg{width:18px;height:18px}
+.bellm b{display:block;font-size:14px}.bellm small{color:var(--muted);font-size:12px}
+.bellm .none{padding:16px;color:var(--muted);text-align:center;font-size:14px}
+.newc{min-height:44px!important;border-radius:14px!important;padding:0 16px!important;white-space:nowrap}
+.tabbar{display:none}
+.tbar-sp{display:none}
+@media(max-width:1060px){
+ .snav{display:none}
+ .top{flex-wrap:wrap;padding:calc(12px + env(safe-area-inset-top)) 14px 10px;gap:10px}
+ .top .tbrand{display:flex;align-items:center;gap:8px;direction:ltr;text-decoration:none;color:inherit}
+ .top .tbrand .vpi{width:32px;height:32px}.top .tbrand b{font-size:17px;font-weight:800}
+ .top .tbrand b span{color:var(--acc)}
+ .ttl{display:none}
+ .tacts{margin-inline-start:auto}
+ .gs{order:5;flex:1 1 100%;max-width:none}
+ .tacts .wide-only,.newc{display:none!important}
+ .tabbar{display:flex;position:fixed;bottom:0;inset-inline:0;z-index:20;height:calc(70px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:color-mix(in srgb,var(--side) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);align-items:center;justify-content:space-around}
+ .tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:#7d8a92;font-size:11px;font-weight:600;min-width:58px}
+ .tabbar button svg{width:22px;height:22px}
+ .tabbar button.on{color:var(--acc)}
+ .tabbar button .badge{top:-6px;inset-inline-end:8px}
+ .tabbar .plus{width:54px;height:54px;min-width:54px;border-radius:18px;background:var(--acc);color:#111;margin-top:-26px;justify-content:center;box-shadow:0 8px 22px color-mix(in srgb,var(--acc) 35%,transparent)}
+ .tabbar .plus svg{width:26px;height:26px}
+ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+ footer{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+}
+/* ---------- dashboard, code window, quick add ---------- */
+.bstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+@media(min-width:900px){.bstats{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
+.bst{text-align:start;border-radius:20px;border:1px solid color-mix(in srgb,var(--c) 24%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 13%,transparent),var(--panel) 62%);padding:16px 18px;color:var(--ink);transition:transform .15s,border-color .15s}
+.bst:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--c) 50%,transparent)}
+.bst .bh{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#aab6bd;font-size:13px;font-weight:600}
+.bst .si{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 17%,transparent);color:var(--c)}
+.bst .si svg{width:18px;height:18px}
+.bst b{display:block;font-size:clamp(26px,3vw,34px);font-weight:800;line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums}
+.bst small{color:var(--c);font-size:12px;font-weight:600}
+.minis{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.minis button{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 14px;color:var(--muted);font-size:13px;font-weight:600}
+.minis button:hover{border-color:color-mix(in srgb,var(--c) 45%,var(--line))}
+.minis button b{color:var(--ink)}.minis button svg{width:16px;height:16px;color:var(--c)}
+.dgrid{display:grid;gap:16px;margin-bottom:16px}
+@media(min-width:1000px){.dgrid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}}
+.dgrid>.card{margin-bottom:0}
+.ctot{padding:12px 20px 0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.ctot b{font-size:28px;font-weight:800}.ctot span{color:var(--muted);font-size:13px}
+.ctot .up{color:var(--acc);font-weight:700}.ctot .dn{color:var(--bad);font-weight:700}
+.alog .ar{display:flex;gap:12px;padding:11px 20px;border-bottom:1px solid var(--line)}.alog .ar:last-child{border-bottom:0}
+.alog .dt{width:10px;height:10px;border-radius:50%;margin-top:7px;flex:none;background:var(--c);box-shadow:0 0 10px var(--c)}
+.alog b{display:block;font-size:14px;font-weight:600}.alog small{color:var(--muted);font-size:12px}
+.ht tr.clk{cursor:pointer}.ht tr.clk:hover td{background:#ffffff06}
+.lnk{border:0;background:none;padding:0;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;text-decoration:underline dotted color-mix(in srgb,var(--acc) 70%,transparent);text-underline-offset:5px}
+.lnk:hover{color:var(--acc)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.ccode{font-size:22px;letter-spacing:3px;direction:ltr}
+.cname{margin:2px 0 12px}.cname b{display:block;font-size:18px}.cname small{color:var(--muted)}
+.kvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.kv{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);background:var(--panel2);border-radius:14px;padding:10px 12px}
+.kv>svg{width:18px;height:18px;color:var(--acc);margin-top:3px}.kv small{display:block;color:var(--muted);font-size:12px}.kv b{font-size:14px}
+.cacts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.cacts .sp{flex:1}
+.cacts .l2{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;font-weight:600}.cacts .l2 svg{width:16px;height:16px}
+.sub2{display:flex;align-items:center;gap:8px;margin:18px 0 8px;font-size:15px}.sub2 svg{width:18px;height:18px;color:var(--acc)}
+.cdevs{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.cdev{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}.cdev:last-child{border-bottom:0}
+.cdev .t1{flex:1;min-width:0}.cdev b{display:block;font-size:14px}.cdev small{color:var(--muted);font-size:12px}
+.qgrid{display:grid;gap:4px 18px}@media(min-width:700px){.qgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.qgrid .s2{grid-column:1/-1}}
+.qgrid .inrow .btn.icon{width:44px;min-height:44px}
+.qdone{text-align:center;padding:26px 20px}.qdone h3{justify-content:center;border:0;padding:8px 0}
+.okc{width:64px;height:64px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}.okc svg{width:32px;height:32px}
+.bigcode{font-size:34px;font-weight:800;letter-spacing:6px;margin:4px 0 16px;direction:ltr}
 /* ---------- layout ---------- */
-main{max-width:1500px;margin:auto;padding:22px 16px calc(40px + env(safe-area-inset-bottom))}
+main{width:100%;max-width:1500px;margin:0 auto;padding:22px clamp(14px,2vw,26px) calc(40px + env(safe-area-inset-bottom))}
 .ro{display:flex;align-items:center;gap:14px;border-radius:22px;border:1px solid color-mix(in srgb,var(--info) 40%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--info) 12%,var(--panel)),var(--panel));padding:14px 18px;margin-bottom:16px}
 .ro .ri{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--info) 25%,transparent);color:var(--info);flex:none}
 .ro b{font-size:16px}.ro p{margin:2px 0 0;color:#cfdcdc;font-size:14px}
 .tagc{display:inline-block;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:2px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--info) 50%,transparent);color:var(--info);margin-inline-start:8px;vertical-align:2px}
-.intro{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;border-radius:28px;border:1px solid var(--line);background:radial-gradient(70% 120% at 100% 0%,rgba(198,242,91,.09),transparent 60%),linear-gradient(145deg,var(--panel2),var(--panel));padding:clamp(18px,3vw,28px);margin-bottom:18px}
+.intro{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(145deg,var(--panel2),var(--panel));padding:14px 18px;margin-bottom:16px}
+.intro h2{display:none!important}.intro .eyebrow{margin-bottom:6px}
 .intro .tx{flex:1 1 320px}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);border-radius:999px;padding:4px 13px}
 .eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc)}
@@ -124,6 +238,7 @@ main{max-width:1500px;margin:auto;padding:22px 16px calc(40px + env(safe-area-in
 .card>h3{margin:0;padding:15px 20px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
 .card>h3 svg{color:var(--acc)}
 .card>h3 .sp{flex:1}
+#qform>h3{margin:0;padding:15px 20px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}#qform>h3 svg{color:var(--acc)}#qform>h3 .sp{flex:1}
 .card>h3{flex-wrap:wrap}.card>h3 .chipseg{flex-wrap:nowrap}
 .intro>.row{margin:0;flex:0 1 auto;justify-content:flex-end;flex-wrap:wrap}.intro>.row>*{flex:0 0 auto}
 @media(max-width:600px){.intro>.row{flex:1 1 100%}.intro>.row>*{flex:1 1 auto}}
@@ -244,7 +359,7 @@ button.stat:hover{border-color:color-mix(in srgb,var(--acc) 40%,var(--line));tra
 .chart .gl{stroke:#1d3038;stroke-width:1}
 .chart .bx{fill:var(--bar);pointer-events:none}
 .chart .hit{fill:transparent}
-.chart g.on .bx{fill:#4fd08a}
+.chart g.on .bx{fill:#e4ff8a}
 .chart .vl{fill:var(--ink);font-size:12px;font-weight:700}
 .tip{position:absolute;pointer-events:none;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:7px 11px;font-size:13px;box-shadow:0 10px 30px #0008;white-space:nowrap;transform:translate(-50%,-100%);z-index:3}
 .tip b{display:block;font-size:15px}
@@ -326,7 +441,8 @@ button.stat:hover{border-color:color-mix(in srgb,var(--acc) 40%,var(--line));tra
 .toast{position:fixed;top:calc(80px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:50;background:var(--panel2);border:1px solid var(--line);padding:11px 18px;border-radius:999px;max-width:90vw;text-align:center;box-shadow:0 10px 30px #0008;display:none}
 .toast.bad{border-color:var(--bad)}
 .modal{position:fixed;inset:0;z-index:40;background:#000a;display:grid;place-items:center;padding:16px}
-.modal .card{width:min(440px,100%);margin:0}
+.modal .card{width:min(440px,100%);margin:0;max-height:calc(100vh - 32px);overflow:auto}
+.modal .card.wide{width:min(760px,100%)}
 footer{text-align:center;color:var(--muted);font-size:12.5px;padding:10px 16px 24px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .sld{display:grid;grid-template-columns:240px 1fr auto;gap:14px;align-items:start;padding:12px;margin-top:10px;border:1px solid var(--line);border-radius:16px;background:var(--panel2,#0d1a1b)}
@@ -395,16 +511,14 @@ table.ht{width:100%;border-collapse:collapse;font-size:14.5px}
 <div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()"><div class="card" id="mbox"></div></div>
 <div id="auth" class="auth hidden"></div>
 <div id="shell" class="hidden">
- <header class="hdr">
-  <div class="bar">
-   <a class="brand" href="#dash" onclick="go('dash');return false"><svg class="vpi" viewBox="0 0 512 512" aria-hidden="true"><use href="#vpIcon"/></svg><b>Viora<span>Player</span></b></a>
-   <nav class="tabs" id="tabs"></nav>
-   <div class="hacts" id="hacts"></div>
-  </div>
- </header>
+ <aside class="snav" id="side"></aside>
+ <div class="mainw">
+  <header class="top" id="top"></header>
+  <main><div id="robanner"></div><div id="view"></div></main>
+  <footer>VioraPlayer · Control Panel</footer>
+ </div>
+ <nav class="tabbar" id="tabbar"></nav>
  <div id="drawer" class="drawer hidden" onclick="if(event.target===this)closeDrawer()"><nav id="dnav"></nav></div>
- <main><div id="robanner"></div><div id="view"></div></main>
- <footer>VioraPlayer · Control Panel</footer>
 </div>
 
 <script>
@@ -442,7 +556,7 @@ const daysLeft=ts=>Math.max(0,Math.ceil((ts*1000-Date.now())/864e5));
 const nf=n=>Number(n||0).toLocaleString(loc());
 function twoTap(btn,fn){if(btn.dataset.armed){fn();return}btn.dataset.armed=1;const old=btn.innerHTML;btn.innerHTML=t('sure');setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.innerHTML=old}},3000)}
 window.copyText=s=>{(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast(t('copied'))).catch(()=>openModal(`<h3>${ic('copy')}${t('copy')}</h3><div class="in"><input class="field" value="${esc(s)}" onfocus="this.select()" readonly></div>`))};
-function openModal(h){$('mbox').innerHTML=h;$('modal').classList.remove('hidden')}
+function openModal(h,wide){$('mbox').className='card'+(wide?' wide':'');$('mbox').innerHTML=h;$('modal').classList.remove('hidden')}
 window.closeModal=()=>$('modal').classList.add('hidden');
 const role=()=>me?me.role:'guest';
 const ro=()=>role()==='guest';
@@ -601,6 +715,8 @@ ar:{reports:'لا يعمل',sReports:'بلاغات عدم العمل',repT:'بل
  e_username_taken:'اسم المستخدم مأخوذ',e_cant_demote_self:'لا يمكنك تخفيض دورك أو تعطيل حسابك',e_cant_delete_self:'لا يمكنك حذف حسابك',e_bad_password:'كلمة المرور الحالية غير صحيحة',e_empty:'اكتب العنوان',e_device_unknown:'لا يوجد جهاز بهذا المعرّف'}
 };
 TX.fr={"reports":"Ne fonctionne pas","sReports":"Signalements","repT":"Signalements « ne fonctionne pas »","repD":"Chaînes et films signalés par les clients depuis le lecteur (« Signaler un problème »). Les plus signalés d'abord.","noRep":"Aucun signalement. Tout fonctionne 🎉","repN":"{n} signalements","repDevs":"{n} appareils","r_noplay":"Ne se lance pas","r_freeze":"Se fige / mauvaise qualité","r_wrong":"Mauvaise chaîne ou mauvais son","repFixed":"Réglé","repFix":"Marquer réglé","fixedTag":"Réglé","k_live":"Chaîne","k_movie":"Film","k_episode":"Épisode","k_series":"Série","testLink":"Tester le lien","lastRep":"Dernier signalement","s_apk":"Application Android","s_apkD":"Fichier de l’app pour la page de téléchargement","apkT":"Fichier de l'application","apkTv":"TV et box TV","apkPh":"Téléphone","apkTwo":"Il y a deux fichiers : un pour les TV et box TV, un pour les téléphones. Envoyez chacun de la même façon ; le panneau reconnaît seul lequel c’est. Sans fichier téléphone, les téléphones reçoivent celui de la TV.","apkUploadedK":"Application {k} envoyée — version {v}","apkD":"Envoyez ici le dernier APK. La page de téléchargement donne toujours le dernier fichier envoyé, avec sa version et sa taille.","apkPick":"Choisir le fichier APK","apkUp":"Envoyer","apkVer":"Version de ce fichier","apkVerD":"La version de cet APK, ex. 2.9","apkNone":"Aucun fichier d'application envoyé.","apkCur":"Version {v} · {s} · envoyé {d}","apkDl":"{n} téléchargements","apkDel":"Supprimer le fichier","apkNotes":"Nouveautés (affichées dans le message de mise à jour)","apkForce":"Mise à jour obligatoire","apkForceD":"Activé : les clients ne peuvent pas utiliser une ancienne version sans mettre à jour","apkPage":"Page de téléchargement","apkPageD":"Envoyez ce lien aux clients pour installer l’app sur un téléphone, une Android TV ou une box TV.","apkVers":"Versions utilisées (30 derniers jours)","apkUploaded":"Application envoyée — version {v}","bkT":"Sauvegardes","bkD":"Une copie de la base de données (codes, appareils, réglages) est faite automatiquement une fois par jour ; les 20 dernières sont gardées.","bkLast":"Dernière sauvegarde : {d}","bkNever":"Aucune sauvegarde","bkNow":"Sauvegarder maintenant","bkRestore":"Restaurer","bkRestoreD":"La restauration remplace toutes les données actuelles par la copie. Une copie des données actuelles est faite avant.","bkFile":"Restaurer depuis un fichier…","bkDone":"Restauré. Reconnectez-vous.","bkNone":"Aucune sauvegarde pour le moment.","bkMan":"Manuelle","bkPre":"Avant restauration","bkAuto":"Automatique","e_bad_ver":"Écrivez la version en chiffres, ex. 1.5","e_bad_apk":"Ce n'est pas un fichier d'application Android (APK)","e_too_big":"Le fichier est trop volumineux","e_bad_backup":"Ce n'est pas un fichier de sauvegarde VioraPlayer","e_backup_failed":"La sauvegarde n'a pas pu être faite","a_report_fix":"Signalement marqué réglé","a_apk_upload":"Application envoyée","a_apk_delete":"Fichier d'application supprimé","a_backup":"Sauvegarde effectuée","a_backup_restore":"Sauvegarde restaurée","panel":"Panneau de contrôle","dash":"Tableau de bord","add":"Ajouter un appareil","staff":"Équipe","acts":"Gérer les activations","codes":"Mes codes","cust":"Codes clients","custT":"Codes clients","custD":"Codes créés par vos clients eux-mêmes sur la page client, avec leur propre playlist. Séparés de vos propres codes.","custOnT":"Codes clients ACTIVÉS","custOffT":"Codes clients DÉSACTIVÉS","custOnD":"Les clients peuvent créer des codes, et leurs codes fonctionnent dans l'application. Désactivez pour fermer la page et mettre en pause tous les codes clients d'un coup.","custOffD":"La page client est fermée et tous les codes clients sont en pause. Rien n'est supprimé : réactivez pour les retrouver.","copyLink":"Copier le lien","openPage":"Ouvrir la page","cTotal":"Codes clients","cWeek":"Actifs","cToday":"Nouveaux aujourd'hui","cBlocked":"Bloqués","cPending":"En attente","custOpts":"Options","custLogin":"Afficher sur l'écran de connexion","custLoginD":"Un QR code sur la connexion TV, et « Pas de code ? Acheter un code » sur le téléphone.","custPaid":"Activation payante requise","custPaidD":"Un nouveau code ne fonctionne qu'après votre activation ici.","custDev":"Appareils par code","custDay":"Codes par navigateur","custUrl":"Lien de la page client","custUrlD":"L'adresse du QR code dans l'application. Laissez vide pour utiliser ce site. Modifiez-la si vous déplacez la page vers un autre site.","linkedTv":"TV liée","custList":"Codes","custQ":"Rechercher nom, code ou serveur","noCust":"Aucun code client pour le moment.","devs":"{u}/{m} appareils","never":"jamais","activate":"Activer","pendingC":"En attente","custOff":"En pause","settings":"Réglages","expiring":"Appareils bientôt expirés","notify":"Notifications","feedback":"Avis","history":"Historique","account":"Compte","logout":"Déconnexion","menu":"Menu","login":"Se connecter","username":"Nom d'utilisateur","password":"Mot de passe","setupT":"Créer le compte administrateur","setupD":"Premier lancement : entrez la clé d'installation de api/config.php et choisissez vos identifiants admin.","setupKey":"Clé d'installation","lockedT":"L'installation est verrouillée","lockedD":"Ouvrez api/config.php sur votre serveur, remplacez SETUP_KEY (CHANGE-ME) par un secret à vous, puis rechargez cette page.","create":"Créer le compte","cc":"Centre de contrôle","roT":"Mode lecture seule","roTag":"Consultation","roD":"Vous pouvez parcourir toutes les pages. Enregistrer ou faire des actions sensibles demande un rôle plus élevé. Les codes et liens sont partiellement masqués.","resT":"Mode revendeur","resD":"Vous voyez et gérez uniquement les codes et appareils que vous avez créés.","dashT":"Vue d'ensemble","hello":"Bon retour, {n}","dashD":"Activations, appareils et abonnements en un coup d'œil.","sDevices":"Appareils","sActive":"Actifs","sOnline":"En ligne","sExpiring":"Expirent sous 7 jours","sExpired":"Expirés","sBlocked":"Bloqués","sCodes":"Codes de playlist","sFeedback":"Nouveaux avis","chartT":"Activations, 14 derniers jours","tableView":"Tableau","chartView":"Graphique","day":"jour","count":"activations","statusT":"État des appareils","soonT":"Expirent bientôt","noSoon":"Aucun appareil n'expire bientôt.","recentT":"Activité récente","noRecent":"Rien ne s'est encore passé.","newCode":"Nouveau code de playlist","addDevice":"Ajouter un appareil","sendNote":"Envoyer une notification","seen24":"{n} appareils ont ouvert l'application ces dernières 24 heures","addT":"Ajouter un appareil","addD":"Enregistrez un appareil par son ID, donnez-lui un lien de serveur et une durée d'activation.","editDevT":"Modifier l'appareil","editDevD":"Modifiez le lien, la durée ou l'état de cet appareil.","devDetails":"Détails de l'appareil","devName":"Nom de l'appareil (facultatif)","devNamePh":"ex. TV du salon","devNameD":"Vous aide à reconnaître l'appareil plus tard dans la liste.","devId":"ID de l'appareil","devIdD":"Affiché dans l'application sur l'écran d'activation et dans Réglages.","serverUrl":"URL du serveur / de la playlist (facultatif)","serverUrlD":"Si vide, la playlist du code lié ou l'URL de serveur par défaut des Réglages est utilisée.","linkCode":"Code de playlist lié (facultatif)","noCode":"Aucun code","durT":"Durée d'activation","durFrom":"La durée commence à l'enregistrement","trial":"Essai","days":"jours","month":"Mois","months":"Mois","year":"An","years":"Ans","lifetime":"À vie","customDate":"Date personnalisée","keep":"Garder l'expiration actuelle","expiresOn":"Expire le","statusT2":"État de l'appareil","statusD":"Choisissez l'état de l'appareil à l'enregistrement","stActive":"Actif","stActiveD":"Peut s'activer et regarder","stBlocked":"Désactivé","stBlockedD":"Ne peut pas regarder","blockVpn":"Bloquer l'utilisation de VPN","blockVpnD":"Si activé, l'application refuse la lecture quand un VPN ou proxy est actif.","save":"Enregistrer","cancel":"Annuler","saved":"Enregistré","actsT":"Gérer les activations","actsD":"Chaque appareil activé, avec son code de playlist, ses dates et sa connexion en direct.","groupBy":"Grouper par compte","all":"Tous","fActive":"Actifs","fOnline":"En ligne","fExpired":"Expirés","fBlocked":"Bloqués","cDevice":"Appareil","cAccount":"Compte lié","cActivated":"Date d'activation","cExpiry":"Date d'expiration","cConn":"Connexion","cStatus":"État","notBound":"Non lié","online":"En ligne","offline":"Hors ligne","active":"Actif","expired":"Expiré","blocked":"Bloqué","edit":"Modifier","del":"Supprimer","sure":"Appuyez encore","block":"Bloquer","unblock":"Débloquer","signOutDev":"Déconnecter","signedOut":"Appareil déconnecté","deleted":"Supprimé","noDevices":"Aucun appareil pour le moment.","nDevices":"{n} appareils","lastSeen":"Vu {t}","ver":"Appli {v}","expT":"Appareils proches de l'expiration","expD":"Appareils actifs dont l'activation se termine bientôt — renouvelez-les avant que les clients perdent l'accès.","within":"{n} sous {d} jours","remaining":"Restant","manage":"Gérer","dLeft":"{n} jours","today":"Aujourd'hui","noExp":"Aucun appareil n'expire sur cette période.","codesT":"Mes codes","codesD":"Les codes que vous créez vous-même, avec la ligne que vous vendez. Les codes créés par vos clients sont sur leur propre page.","editCode":"Modifier le code","listName":"Nom de la liste (référence)","listPh":"Premium EU","codeSrc":"Origine du code","random":"Aléatoire","custom":"Personnalisé","numCode":"Code numérique","gen":"Générer un code","digits":"{n} chiffres","codeType":"Type de code","general":"Général — n'importe quel appareil","generalD":"Fonctionne sur n'importe quel appareil dans l'application (jusqu'au maximum d'appareils)","specific":"Appareil précis","specificD":"Seul l'ID d'appareil ci-dessous peut utiliser ce code","maxDev":"Appareils max","maxDevD":"Combien d'appareils peuvent utiliser ce code général.","plSrc":"Source de la playlist","m3uUrl":"URL M3U","xtServer":"Serveur Xtream","xtUser":"Utilisateur Xtream","xtPass":"Mot de passe Xtream","adFree":"Sans pub","adFreeD":"Les appareils de ce code ne voient jamais de pub (abonnement payant).","codeActive":"Code actif","codeActiveD":"Désactivez pour bloquer tous les appareils de ce code.","note":"Note privée","savedCodes":"Codes enregistrés","search":"Rechercher…","noCodes":"Aucun code. Créez votre premier code avec le formulaire.","copy":"Copier","copied":"Copié","devCount":"{u}/{m} appareils","tGeneral":"Général","tSpecific":"Appareil","vpn":"VPN bloqué","devicesOf":"Appareils","staffT":"Équipe","staffD":"Ajoutez des personnes au panneau et choisissez ce qu'elles peuvent faire.","addStaff":"Ajouter un membre","editStaff":"Modifier le membre","email":"E-mail (facultatif)","role":"Rôle","team":"Liste de l'équipe","teamD":"Activez ou désactivez des comptes, changez rôles et mots de passe, ou retirez un membre.","r_super":"Super admin","r_admin":"Admin","r_reseller":"Revendeur","r_guest":"Invité","roleCan":"Ce que ce rôle peut faire","you":"Vous","status":"État","lastLogin":"Dernière connexion","enable":"Activer","disable":"Désactiver","disabled":"Désactivé","pwKeep":"laisser vide pour garder","rc_super":["Tout, y compris l'équipe et la sécurité","Modifier tous les réglages et clés API"],"rc_admin":["Codes, appareils et activations","Réglages, pubs, notifications et avis","Ne peut pas gérer l'équipe ni la sécurité"],"rc_reseller":["Créer et gérer ses propres codes et appareils","Voit seulement ce qu'il a créé"],"rc_guest":["Parcourir toutes les pages (lecture seule)","Codes, liens et ID partiellement masqués","Modifier son propre compte (e-mail et mot de passe)"],"superOnly":"Seul le super admin peut gérer ceci.","setT":"Réglages","setD":"Ce que l'application affiche, qui peut s'activer, pubs, chaînes locales et intégrations.","sections":"Sections","trLoad":"Charger depuis le panneau","trLoadD":"Lit votre solde et vos forfaits depuis le panneau IPTV.","trBal":"Solde","trPick":"Appuyez sur un forfait pour l'utiliser pour les essais","trNoPk":"Le panneau n'a renvoyé aucune liste de forfaits — tapez l'id du pack vous-même.","trFree":"Gratuit — les crédits n'ont pas changé ({b} → {a})","trCost":"Attention : les crédits ont baissé ({b} → {a}). Cette valeur sub n'est PAS une démo gratuite — changez-la avant d'activer les essais.","trNoBal":"Impossible de lire le solde — vérifiez-le vous-même dans le panneau.","trGuard":"Protection des crédits","trGuardD":"Après chaque essai, le serveur vérifie votre solde. S'il a baissé, les essais sont coupés aussitôt.","a_trial_guard":"La protection des crédits a coupé les essais","s_trial":"Essai gratuit","s_trialD":"Lignes d'essai automatiques","trOn":"Bouton Essai gratuit dans l'application","trOnD":"Les clients sans code appuient sur « Essai gratuit » et regardent tout de suite.","trMode":"Origine des lignes d'essai","trApi":"API du panneau IPTV (automatique)","trPool":"Mes lignes prêtes","trApiUrl":"Adresse de l'API du panneau","trKey":"Clé API revendeur","trKeyD":"Gardée sur votre serveur uniquement — jamais envoyée à l'application.","trSub":"Valeur sub pour la démo gratuite","trSubD":"Panneau 8K : 0 = démo d'1 jour (vérifiez avec le test).","trPack":"ID du forfait (pack)","trCountry":"Pays (facultatif)","trTest":"Test : créer 1 ligne d'essai","trTestD":"Crée une vraie ligne. Ouvrez ensuite votre panneau IPTV et vérifiez que c'est une démo gratuite d'1 jour et que vos crédits n'ont pas changé.","trTestOk":"Ça marche — ligne créée","trTestFail":"Le panneau a refusé","trPoolL":"Lignes d'essai prêtes (un lien m3u par ligne)","trPoolD":"Créez des démos gratuites d'1 jour dans votre panneau IPTV et collez leurs liens ici. Chaque client reçoit la suivante.","trLeft":"{n} restantes","trProt":"Limites et protection","trHours":"Durée de l'essai (heures)","trDaily":"Essais max par 24 h","trIpDays":"Même IP peut réessayer après (jours)","trPhone":"Demander un numéro WhatsApp","trPhoneD":"Un essai par numéro. Vous voyez les numéros ci-dessous.","trList":"Essais récents","trToday":"24 dernières h","trTotal":"Total des essais","trPaid":"Devenus payants","trNone":"Aucun essai pour le moment.","trPaidB":"Payant","trFail":"Échec","trTestB":"Test","trSaveFirst":"Enregistrez d'abord, puis testez.","trAllow":"Retirer — permet à cet appareil de réessayer","a_trial_start":"Essai gratuit lancé","a_trial_test":"API d'essai testée","s_slider":"Bannière d'accueil","s_sliderD":"Bannière animée en haut","sliderOn":"Afficher la bannière","sliderOnD":"Une bannière animée en haut de l'écran d'accueil de l'application.","slSrc":"Ce qu'elle affiche","slMix":"Les miennes + nouveautés","slCustom":"Seulement mes diapos","slAuto":"Seulement les nouveautés de la playlist","slSrcD":"« Nouveautés » utilise les films et séries les plus récents de la playlist de chaque client.","slInt":"Changer toutes les (secondes)","slCount":"Nouveautés à ajouter","slides":"Vos diapos","slidesD":"Utilisez une image large (environ 1280×720). Les diapos sans image ne sont pas enregistrées.","slImg":"URL de l'image","slTitle":"Titre","slText":"Courte description","slTag":"Badge (ex. Nouveau)","slTarget":"Au clic : nom d'un film / d'une série / d'une chaîne, ou un lien de flux (m3u8, m3u, mp4, mkv, mp3, ts…) — lu dans l'application","addSlide":"Ajouter une diapo","noSlides":"Aucune diapo. La bannière affichera les nouveautés.","slPrev":"Aperçu","s_app":"Application","s_appD":"Marque et liens","s_access":"Accès","s_accessD":"Activation et serveurs","s_prot":"Protection","s_protD":"VPN et piratage","s_ads":"Publicités","s_adsD":"AdMob · Unity · Pubs perso","s_local":"Contenu local","s_localD":"Chaînes, films et séries","s_int":"Intégrations","s_intD":"TMDB · Firebase","s_sec":"Sécurité","s_secD":"Sessions","appName":"Nom de l'application","appNameD":"Affiché dans l'application (écrans et messages). Change sans publier de nouvelle version.","appVer":"Version affichée aux utilisateurs","appVerD":"Mise à jour automatiquement quand une application plus récente se connecte. Vous pouvez la modifier.","seaT":"Thème de saison","seaD":"Habillez l'application pour une occasion : ciel violet et lanternes pour le Ramadan, feux d'artifice sur la ville pour le Nouvel An. Affiché seulement entre ces dates, pour tous ; les clients ne peuvent changer que la couleur.","seaNone":"Désactivé","seaRam":"Ramadan","seaNy":"Nouvel An","seaFrom":"Du","seaTo":"Au (inclus)","renewT":"Rappel de renouvellement","renewD":"Un bouton « Renouveler » apparaît dans l'application quand un abonnement va se terminer, et sur l'écran d'expiration.","renewOn":"Afficher le bouton Renouveler","renewOnD":"Désactivé : aucun rappel dans l'application","renewDays":"L'afficher à partir de (jours avant la fin)","renewDaysD":"Par exemple 5 : affiché les 5 derniers jours","renewLink":"Le bouton Renouveler ouvre","renewLinkD":"Un lien (boutique, Telegram…) ou un numéro WhatsApp","support":"URL / numéro du support dans l'application","supportD":"Un bouton support apparaît sur l'écran de connexion et dans Réglages → Nous contacter.","purchase":"Lien d'achat dans l'application","purchaseD":"Utilisé par le bouton « S'abonner » sur l'écran de connexion. Un lien WhatsApp convient bien.","announce":"Annonce sur l'écran d'accueil","announceD":"Laissez vide pour ne rien afficher.","privSrc":"Source de la politique de confidentialité","privText":"Texte manuel","privUrl":"Lien (URL)","privContent":"Contenu de la politique de confidentialité","privLink":"URL de la politique de confidentialité","legalT":"Pages légales et contact","legalD":"Ce que voient les clients en appuyant sur Politique de confidentialité, À propos et Nous contacter dans les réglages. Laissez une case vide pour afficher le texte par défaut.","aboutC":"À propos","contactC":"Nous contacter","contactCD":"Si vous avez aussi défini un lien de support ci-dessus, un bouton pour l'ouvrir apparaît sous ce texte.","defUrl":"URL de serveur par défaut","defUrlD":"Utilisée pour les appareils ajoutés sans code ni lien propre.","allowDev":"Activation par ID d'appareil","allowDevD":"Les clients peuvent s'activer avec seulement leur ID d'appareil une fois que vous l'avez enregistré.","showCode":"Afficher la case du code d'activation","showCodeD":"Le champ du code et le bouton Activer sur le premier écran de l'application.","showDemo":"Afficher « Essayer la démo » dans l'application","showDemoD":"Donne à chaque visiteur une ligne d'essai gratuite (Essai gratuit → lignes), une fois, pour la durée de l'essai. Sans lignes d'essai, ouvre la liste publique de chaînes gratuites.","showOwn":"Afficher la connexion « Lien M3U »","showXt":"Afficher la connexion « Xtream Codes »","showXtD":"Les clients peuvent se connecter avec leur serveur Xtream, nom d'utilisateur et mot de passe.","relay":"Lire dans le navigateur via le site","relayD":"Nécessaire pour la plupart des serveurs IPTV (http, sans CORS) : le flux passe par votre hébergement. Utilise la bande passante de votre hébergement ; l'application Android ne l'utilise jamais.","showOwnD":"Tout le monde peut ouvrir l'application avec son propre lien de playlist, sans code. Activez pour la vérification du store.","trialDays":"Durée de l'essai (jours)","trialDaysD":"Utilisée par la carte Essai lors de l'ajout d'appareils et de codes.","onlineWin":"Fenêtre « En ligne » (minutes)","onlineWinD":"Un appareil compte comme en ligne s'il s'est connecté pendant ce délai.","vpnCheck":"Détection de VPN","vpnCheckD":"Vérifie chaque IP (ip-api.com, gratuit pour un usage non commercial). Nécessaire pour tout blocage VPN.","vpnAll":"Bloquer le VPN pour tous","vpnAllD":"Refuser la lecture derrière un VPN ou proxy pour tous les appareils, pas seulement les codes cochés.","actLimit":"Tentatives d'activation par IP (15 min)","actLimitD":"Empêche de deviner les codes.","ipBlock":"Adresses IP bloquées","ipBlockD":"Une par ligne. Terminez par * pour bloquer une plage, ex. 41.200.*","adsOn":"Afficher des pubs dans l'application","adsOnD":"Interrupteur général de toutes les régies ci-dessous.","audience":"Qui voit les pubs","audAll":"Tout le monde (sauf codes sans pub)","audDemo":"Seulement les utilisateurs de la démo gratuite","formats":"Formats de pub","fBanner":"Bannière","fBannerD":"Une bande en bas de l’accueil et des listes (cachée pendant une vidéo en plein écran)","fInter":"Plein écran (interstitiel)","fInterD":"Affiché aux moments choisis ci-dessous","networks":"Régies publicitaires","networksD":"Activez les régies que vous utilisez et définissez leurs ID. Ordre = priorité : la première régie qui a une pub l'affiche ; la suivante prend le relais sinon.","appId":"ID de l'application","unitBanner":"ID du bloc bannière","unitInter":"ID du bloc interstitiel","unitRew":"ID du bloc avec récompense","unityApp":"Game ID (Android)","alApp":"Clé SDK","fbApp":"ID de l'application","n_admob":"Google AdMob","n_unity":"Unity Ads","n_applovin":"AppLovin MAX","n_facebook":"Meta Audience Network","n_web":"Régies web (Adsterra, Monetag…)","webD":"Fonctionne dans le navigateur ET dans l'application, sans AdMob. Créez un compte sur Adsterra, Monetag, PropellerAds ou HilltopAds, ajoutez votre site, puis collez ici les codes fournis.","webBan":"Code bannière (320×50 ou 468×60)","webFull":"Code pub plein écran (un code bannière 300×250)","webLink":"Direct Link / Smartlink (facultatif, ouvert par le bouton « Ouvrir »)","adTestIds":"ID de test Google","adNone":"rien — aucune régie n'est prête","adInBrowser":"Affiché dans le navigateur :","adInApp":"Affiché dans l'application Android :","adWTest":"AdMob a les ID de test de Google : ils affichent seulement « Test Ad » et ne rapportent rien. Si vous n'avez pas de compte AdMob, désactivez AdMob.","adWAppId":"L'App ID AdMob semble incorrect : il doit ressembler à ca-app-pub-1234567890~1234567890.","adWWeb":"Les régies web sont activées mais aucun code n'est collé.","adWHouse":"Vos pubs perso sont activées mais aucune pub n'a d'image.","adWOff":"Les pubs sont désactivées (le premier interrupteur).","n_house":"Vos propres pubs","houseD":"Vos images et liens. Elles fonctionnent aussi dans le navigateur.","nativeNote":"AdMob fonctionne dans l'application Android (surtout sur téléphone). Vos propres pubs fonctionnent sur téléphone et TV. La liste est essayée depuis le haut : si une pub n'est pas prête, la suivante est utilisée.","hSave":"Enregistrer la pub","hEdit":"Modifier","hNoTitle":"Pub sans titre","hOn":"Activée","hOff":"Désactivée","hNeedImg":"Ajoutez le lien de l'image (https://…)","hDelQ":"Supprimer cette pub ?","addHouse":"Ajouter une pub","hTitle":"Titre","hImg":"URL de l'image","hLink":"Lien au clic","schedule":"Moment et fréquence","firstDelay":"Première pub après (secondes)","interval":"Écart minimum entre pubs (minutes)","maxCount":"Pubs max","perPeriod":"par période de (minutes)","adDur":"Durée d'affichage (secondes)","skipAfter":"Bouton Passer après (secondes)","hoursFrom":"Afficher seulement de","hoursTo":"à","hoursD":"Laissez vide pour afficher les pubs toute la journée.","placements":"Quand afficher les pubs plein écran","p_open":"À l'ouverture de l'application","p_channel":"Au changement de chaîne","p_vod":"Avant un film","p_episode":"Entre les épisodes","adSum":"Jusqu'à {m} pubs toutes les {p} minutes, espacées d'au moins {i} minutes, chacune affichée {d} secondes.","lcClose":"Fermer","lcNeedName":"Écrivez le nom","lcNeedUrl":"Ajoutez le lien (https://…)","lcNeedEp":"Ajoutez au moins un épisode avec son lien","lcDelQ":"Supprimer cet élément ?","lcWho":"Qui voit votre contenu local","lcInDemo":"Dans la démo","lcInDemoD":"Les personnes qui essaient l'application sans code.","lcInCode":"Clients avec un code","lcInCodeD":"Activés par code, essai gratuit ou ID d'appareil.","lcOwnNote":"Les clients qui ajoutent leur propre lien M3U voient seulement leur liste ; le contenu local ne s'affiche jamais pour eux.","localD":"Les chaînes, films et séries ajoutés ici apparaissent dans l'application de vos clients, en plus de leur playlist (choisissez qui ci-dessous).","chName":"Nom","chGroup":"Groupe","chLogo":"URL du logo","chUrl":"URL du flux","lcAdd":"Ajouter du contenu","lcType":"Type","lcLive":"Chaîne","lcMovie":"Film","lcSeries":"Série","lcUntitled":"Sans titre","lcEps":"épisodes","lcHomeB":"Accueil","lcNameLive":"ex. VioraPlayer Infos","lcNameVod":"Titre","lcCat":"Catégorie","lcCatPh":"ex. Sport, Enfants, Drame","lcPoster":"URL de l'affiche","lcYear":"Année","lcMovieUrl":"Lien du film (mp4, m3u8, YouTube, page web…)","lcWeb":"Le lien est une page web","lcWebD":"Activez pour une page d'un autre site (pas un lien vidéo direct). Elle s'ouvre dans le lecteur de l'application : pas de pop-ups, et le spectateur n'est pas envoyé vers ce site. Les liens YouTube, Vimeo et Dailymotion sont reconnus automatiquement.","lcDesc":"Résumé / description","lcDescPh":"De quoi ça parle ? Affiché sur l'écran de détails.","lcDescLive":"Description","lcDescLivePh":"Facultatif, affiché avec la chaîne.","lcHome":"Afficher sur l'écran d'accueil","lcHomeD":"Apparaît dans la rangée « Sélectionné pour vous » de l'accueil.","lcEpisodes":"Épisodes","lcSeason":"Saison","lcEpN":"Épisode","lcEpTitle":"Titre de l'épisode (facultatif)","lcEpAdd":"Ajouter un épisode","lcEpImp":"Coller plusieurs épisodes depuis un texte M3U","addCh":"Ajouter une chaîne","importM3u":"Importer depuis un texte M3U","importD":"Collez les lignes #EXTINF d'un fichier M3U","importBtn":"Importer","imported":"{n} chaînes ajoutées","noLocal":"Rien d'ajouté pour le moment.","tmdb":"Clé API TMDB","tmdbD":"Ajoute affiches, notes et descriptions aux films et séries (themoviedb.org → Settings → API).","osApp":"OneSignal App ID","osKey":"Clé REST API OneSignal","osD":"Pour des notifications push qui arrivent même quand l'application est fermée (onesignal.com).","superOnlyKey":"Seul le super admin peut modifier les clés.","signOutDevs":"Déconnecter tous les appareils","signOutDevsD":"Chaque client devra s'activer à nouveau. À utiliser après une fuite.","signOutStaff":"Déconnecter toute l'équipe","signOutStaffD":"Tout le monde dans le panneau (sauf vous) devra se reconnecter.","done":"Fait","pwHint":"Changez votre mot de passe depuis","notT":"Notifications","notD":"Envoyez un message à tous les clients, à un appareil ou à tous ceux d'un code. Il apparaît dans la boîte de la cloche et en pop-up.","compose":"Nouvelle notification","nTitle":"Titre","nBody":"Message","nImg":"URL de l'image (facultatif)","nLink":"Lien (facultatif)","target":"Envoyer à","tAll":"Tout le monde","tDevice":"Un appareil","tCode":"Un code de playlist","validFor":"Visible pendant (jours)","push":"Envoyer aussi en push (Firebase)","pushD":"Arrive sur les téléphones même quand l'application est fermée.","pushOff":"Ajoutez la clé Firebase dans Réglages → Intégrations pour envoyer de vraies notifications push à l'application Android.","send":"Envoyer","sent":"Envoyé","sentPush":"Envoyé — push délivré aussi","sentNoPush":"Enregistré dans la boîte de l'application, mais le push a échoué — vérifiez la clé Firebase","history2":"Notifications envoyées","noNotes":"Rien d'envoyé pour le moment.","preview":"Aperçu","fbT":"Avis des clients","fbD":"Messages envoyés par les clients depuis l'application (Réglages → Envoyer un avis).","message":"Message","plUrl":"URL de la playlist","showUrl":"Afficher l'URL","hideUrl":"Masquer l'URL","openUrl":"Ouvrir l'URL","noFb":"Aucun avis pour le moment.","markRead":"Tout marquer comme lu","newTag":"Nouveau","histT":"Historique d'activité","histD":"Chaque modification faite dans le panneau : qui, quoi et quand.","cTime":"Heure","cWho":"Membre","cWhat":"Action","cDetail":"Détails","noLogs":"Aucune activité pour le moment.","a_login":"Connexion","a_logout":"Déconnexion","a_setup":"Panneau créé","a_code_add":"Code ajouté","a_code_edit":"Code modifié","a_code_delete":"Code supprimé","a_cust_active":"Code client activé","a_cust_blocked":"Code client bloqué","a_cust_delete":"Code client supprimé","a_device_add":"Appareil ajouté","a_device_edit":"Appareil modifié","a_device_delete":"Appareil supprimé","a_device_block":"Appareil bloqué","a_device_unblock":"Appareil débloqué","a_device_signout":"Appareil déconnecté","a_settings":"Réglages modifiés","a_staff_add":"Membre ajouté","a_staff_edit":"Membre modifié","a_staff_delete":"Membre retiré","a_account":"Compte mis à jour","a_notify":"Notification envoyée","a_notify_delete":"Notification supprimée","a_feedback_delete":"Avis supprimé","a_feedback_reply":"Réponse à un avis","clearAll":"Tout effacer","byCode":"Se termine avec son code de playlist","yourReply":"Votre réponse","reply":"Répondre au client","editReply":"Envoyer une autre réponse","replyPh":"Écrivez une réponse — le client la voit dans les notifications de l'application","replySent":"Réponse envoyée — le client la voit dans l'application","chSkipped":"Enregistré — {n} chaîne(s) sans lien de flux valide ont été ignorées","a_signout_all_devices":"Tous les appareils déconnectés","a_signout_all_staff":"Toute l'équipe déconnectée","accT":"Mon compte","accD":"Vos identifiants de connexion.","curPw":"Mot de passe actuel (requis pour enregistrer)","newPw":"Nouveau mot de passe (laisser vide pour garder)","justNow":"à l'instant","mAgo":"il y a {n} min","hAgo":"il y a {n} h","dAgo":"il y a {n} jours","unlimited":"Illimité","on":"Activé","e_net":"Serveur injoignable","e_server":"Erreur du serveur","e_bad_login":"Nom d'utilisateur ou mot de passe incorrect","e_rate_limited":"Trop de tentatives — patientez 15 minutes","e_csrf":"Session expirée — rechargez la page","e_bad_setup_key":"Clé d'installation incorrecte","e_setup_locked":"Installation verrouillée — changez d'abord SETUP_KEY","e_bad_username":"Nom d'utilisateur : 3 à 40 lettres, chiffres, . _ -","e_weak_password":"Le mot de passe doit contenir au moins 8 caractères","e_bad_fcm":"Ce n'est pas une clé de compte de service Firebase (JSON)","fcmT":"Notifications de l'application Android — clé de compte de service Firebase","fcmD":"Firebase → Paramètres du projet → Comptes de service → Générer une nouvelle clé privée. Ouvrez le fichier .json téléchargé, copiez tout et collez-le ici. Elle reste sur votre serveur.","e_bad_code":"Le code doit comporter 5 ou 6 chiffres","e_code_taken":"Ce code existe déjà","e_bad_device":"ID d'appareil : 6 à 64 lettres, chiffres ou tirets","e_bad_url":"Entrez un lien http(s) valide","e_bad_xtream":"Remplissez le serveur, l'utilisateur et le mot de passe Xtream","e_device_taken":"Cet ID d'appareil est déjà enregistré","e_no_free_code":"Aucun code libre trouvé — essayez 6 chiffres","e_forbidden":"Votre rôle ne permet pas cette action","e_account_disabled":"Ce compte est désactivé","e_bad_email":"Entrez un e-mail valide","e_username_taken":"Ce nom d'utilisateur est pris","e_cant_demote_self":"Vous ne pouvez pas abaisser ou désactiver votre propre compte","e_cant_delete_self":"Vous ne pouvez pas supprimer votre propre compte","e_bad_password":"Mot de passe actuel incorrect","e_empty":"Remplissez le titre","e_device_unknown":"Aucun appareil avec cet ID"};
+// the panel's new look: menu groups, top bar, search, alerts, dashboard, one code's window, export
+for(const [l,o] of Object.entries({"en": {"gSales": "Sales", "gFollow": "Follow-up", "gApp": "The app", "more": "More", "gsPh": "Search a code, a Device ID or a name…", "gsNone": "Nothing found", "alerts": "Alerts", "bExp": "{n} devices end within 7 days", "bFb": "{n} new messages", "bRep": "{n} “not working” reports", "bNone": "No new alerts", "gMorning": "Good morning", "gAfter": "Good afternoon", "gEvening": "Good evening", "gNight": "Good night", "pDash": "Dashboard", "n_expiring": "Ending soon", "n_feedback": "Messages", "n_reports": "Not working", "n_history": "History", "n_notify": "Notifications", "n_staff": "Staff", "n_account": "Account", "ofDevs": "of {n} devices", "todayN": "{n} opened the app today", "tapRenew": "Tap to renew", "sNew": "New messages & reports", "fbRep": "{a} messages · {b} reports", "actN": "activations in 30 days", "latestCodes": "Latest codes", "seeAll": "See all", "moreOpts": "More options", "codeMade": "Code created", "created": "Created", "noDevsYet": "No device uses this code yet.", "export": "Export", "close": "Close", "yes": "Yes", "no": "No", "openCode": "Open the code", "renewed": "Renewed until {d}", "noSoon": "Nothing ends soon", "colModel": "Model", "colLast": "Last seen", "colVer": "App version", "chartT": "Activations, last 30 days"}, "ar": {"gSales": "المبيعات", "gFollow": "المتابعة", "gApp": "التطبيق", "more": "المزيد", "gsPh": "ابحث عن كود أو معرّف جهاز أو اسم…", "gsNone": "لا توجد نتائج", "alerts": "التنبيهات", "bExp": "{n} جهاز ينتهي خلال 7 أيام", "bFb": "{n} ملاحظة جديدة", "bRep": "{n} بلاغ «لا يعمل»", "bNone": "لا توجد تنبيهات جديدة", "gMorning": "صباح الخير", "gAfter": "مساء الخير", "gEvening": "مساء الخير", "gNight": "تصبح على خير", "pDash": "لوحة المعلومات", "n_expiring": "قريبة الانتهاء", "n_feedback": "الملاحظات", "n_reports": "البلاغات", "n_history": "السجل", "n_notify": "الإشعارات", "n_staff": "الفريق", "n_account": "الحساب", "ofDevs": "من {n} جهاز", "todayN": "{n} فتحوا التطبيق اليوم", "tapRenew": "اضغط للتمديد", "sNew": "ملاحظات وبلاغات جديدة", "fbRep": "{a} ملاحظة · {b} بلاغ", "actN": "تفعيل خلال 30 يومًا", "latestCodes": "آخر الأكواد", "seeAll": "عرض الكل", "moreOpts": "خيارات أكثر", "codeMade": "تم إنشاء الكود", "created": "تاريخ الإنشاء", "noDevsYet": "لا يوجد جهاز يستعمل هذا الكود بعد.", "export": "تصدير", "close": "إغلاق", "yes": "نعم", "no": "لا", "openCode": "فتح الكود", "renewed": "تم التمديد حتى {d}", "noSoon": "لا شيء ينتهي قريبًا", "colModel": "الطراز", "colLast": "آخر ظهور", "colVer": "إصدار التطبيق", "chartT": "التفعيلات خلال آخر 30 يومًا"}, "fr": {"gSales": "Ventes", "gFollow": "Suivi", "gApp": "L’application", "more": "Plus", "gsPh": "Rechercher un code, un Device ID ou un nom…", "gsNone": "Aucun résultat", "alerts": "Alertes", "bExp": "{n} appareils expirent sous 7 jours", "bFb": "{n} nouveaux messages", "bRep": "{n} signalements « ne fonctionne pas »", "bNone": "Aucune nouvelle alerte", "gMorning": "Bonjour", "gAfter": "Bon après-midi", "gEvening": "Bonsoir", "gNight": "Bonne nuit", "pDash": "Tableau de bord", "n_expiring": "Bientôt expirés", "n_feedback": "Messages", "n_reports": "Signalements", "n_history": "Historique", "n_notify": "Notifications", "n_staff": "Équipe", "n_account": "Compte", "ofDevs": "sur {n} appareils", "todayN": "{n} ont ouvert l’app aujourd’hui", "tapRenew": "Appuyez pour prolonger", "sNew": "Nouveaux messages et signalements", "fbRep": "{a} messages · {b} signalements", "actN": "activations en 30 jours", "latestCodes": "Derniers codes", "seeAll": "Tout voir", "moreOpts": "Plus d’options", "codeMade": "Code créé", "created": "Créé le", "noDevsYet": "Aucun appareil n’utilise ce code.", "export": "Exporter", "close": "Fermer", "yes": "Oui", "no": "Non", "openCode": "Ouvrir le code", "renewed": "Prolongé jusqu’au {d}", "noSoon": "Rien n’expire bientôt", "colModel": "Modèle", "colLast": "Dernière connexion", "colVer": "Version de l’app", "chartT": "Activations, 30 derniers jours"}}))Object.assign(TX[l],o);
 let L=localStorage.getItem('vp_admin_lang')||'en';if(!TX[L])L='en';
 // the three languages, as their buttons show them
 const LANGS=[['ar','العربية'],['en','English'],['fr','Français']];
@@ -647,18 +763,59 @@ const VIEWS=['dash','add','staff','acts','codes','cust','seasons','ads','app','s
 let view='dash',devFilter=null;
 const hidden=k=>role()==='reseller'&&['cust','seasons','ads','app','settings','notify','feedback','reports','history'].includes(k);
 const badge=k=>{const n=counts[k]||0;return n?`<span class="badge ${k==='feedback'||k==='reports'?'bad':''}">${n>99?'99+':n}</span>`:''};
+// the side menu, in three groups; the phone's bar holds the most used pages and "more"
+const GROUPS=[['gSales',[['dash','dash'],['codes','grid'],['acts','list'],['cust','globe'],['add','addc']]],
+ ['gFollow',[['expiring','hour','expiring'],['feedback','bug','feedback'],['reports','flag','reports'],['history','hist']]],
+ ['gApp',[['notify','bell'],['ads','ad'],['seasons','star'],['app','phone'],['settings','gear'],['staff','users']]]];
+const lab=k=>t('n_'+k)||t(k);
+const greet=()=>{const h=new Date().getHours();return t(h<5?'gNight':h<12?'gMorning':h<18?'gAfter':'gEvening')};
+let pageTitle='';
+const setTitle=h=>{pageTitle=h;const e=$('ttlh');if(e)e.innerHTML=h};
 function drawBar(){
- $('tabs').innerHTML=NAV.filter(([k])=>!hidden(k)).map(([k,i])=>`<button class="${k===view?'on':''}" onclick="go('${k}')" title="${t('n_'+k)||t(k)}">${ic(i)}<span>${t('n_'+k)||t(k)}</span></button>`).join('');
- $('hacts').innerHTML=QUICK.filter(([k])=>!hidden(k)).map(([k,i,b],n)=>`<button class="ib ${n?'qopt':''} ${k===view?'on':''}" onclick="go('${k}')" title="${t(k)}" aria-label="${t(k)}">${ic(i)}${b?badge(b):''}</button>`).join('')
-  +LANGB('wide-only')
-  +`<button class="ib wide-only ${view==='account'?'on':''}" onclick="go('account')" title="${t('account')}" aria-label="${t('account')}">${ic('user')}</button>`
-  +`<button class="out wide-only" onclick="logout()" title="${t('logout')}">${ic('logout')}<span>${t('logout')}</span></button>`
-  +`<button class="ib menu" onclick="openDrawer()" aria-label="${t('menu')}">${ic('menu')}</button>`;
+ const it=([k,i,b])=>hidden(k)?'':`<button class="${k===view?'on':''}" onclick="go('${k}')">${ic(i)}<span>${lab(k)}</span>${b?badge(b):''}</button>`;
+ $('side').innerHTML=`<a class="brand" href="#dash" onclick="go('dash');return false"><svg class="vpi" viewBox="0 0 512 512" aria-hidden="true"><use href="#vpIcon"/></svg><b>Viora<span>Player</span></b></a>`
+  +GROUPS.map(([g,l])=>{const h=l.map(it).join('');return h?`<div class="sg">${t(g)}</div>${h}`:''}).join('')
+  +`<div class="me"><button class="mecard ${view==='account'?'on':''}" onclick="go('account')"><span class="av">${esc(String(me.admin||'?').charAt(0).toUpperCase())}</span><span><b>${esc(me.admin)}</b><small>${t('r_'+role())}</small></span></button><button class="ib" onclick="logout()" title="${t('logout')}" aria-label="${t('logout')}">${ic('logout')}</button></div>`;
+ drawTop();
+ const tb=(k,i,b)=>`<button class="${k===view?'on':''}" onclick="go('${k}')">${ic(i)}${lab(k)}${b?badge(b):''}</button>`;
+ $('tabbar').innerHTML=tb('dash','dash')+tb('codes','grid')+(can('codes')?`<button class="plus" onclick="quickAdd()" aria-label="${t('newCode')}">${ic('plus')}</button>`:'')+tb('expiring','hour','expiring')
+  +`<button onclick="openDrawer()">${ic('menu')}${t('more')}</button>`;
 }
+// built once (so typing in the search box is not lost every minute); its title and bell follow the page
+function drawTop(){
+ const el=$('top'),alerts=(counts.expiring||0)+(hidden('feedback')?0:(counts.feedback||0)+(counts.reports||0));
+ if(el.dataset.l!==L){el.dataset.l=L;
+  el.innerHTML=`<a class="tbrand" href="#dash" onclick="go('dash');return false"><svg class="vpi" viewBox="0 0 512 512" aria-hidden="true"><use href="#vpIcon"/></svg><b>Viora<span>Player</span></b></a>
+  <div class="ttl"><small id="ttlg"></small><h1 id="ttlh"></h1></div>
+  <div class="gs" id="gs"><span>${ic('search')}</span><input id="gsq" type="search" placeholder="${t('gsPh')}" autocomplete="off" aria-label="${t('gsPh')}" oninput="gSearch(this.value)" onfocus="if(this.value)gSearch(this.value)" onkeydown="if(event.key==='Escape'){this.value='';gSearch('')}"><div class="gsr hidden" id="gsr" role="listbox"></div></div>
+  <div class="tacts"><div class="bell"><button class="ib" id="bellb" onclick="bellOpen(event)" aria-label="${t('alerts')}">${ic('bell')}<span id="bellN"></span></button><div class="bellm hidden" id="bellm"></div></div>
+  ${LANGB('wide-only')}<span id="newcB"></span></div>`}
+ $('ttlg').textContent=greet()+' 👋';
+ setTitle(pageTitle||lab(view));
+ $('bellN').innerHTML=alerts?`<span class="badge bad">${alerts>99?'99+':alerts}</span>`:'';
+ $('newcB').innerHTML=can('codes')?`<button class="btn gold newc" onclick="quickAdd()">${ic('plus')}<span>${t('newCode')}</span></button>`:'';
+}
+window.bellOpen=e=>{e.stopPropagation();const m=$('bellm');if(!m.classList.contains('hidden')){m.classList.add('hidden');return}
+ const row=(k,i,c,n,txt)=>n?`<button onclick="$('bellm').classList.add('hidden');go('${k}')"><span class="bi" style="--c:${c}">${ic(i)}</span><span><b>${txt}</b><small>${lab(k)}</small></span></button>`:'';
+ const h=row('expiring','hour','var(--warn)',counts.expiring,t('bExp',{n:nf(counts.expiring)}))
+  +(hidden('feedback')?'':row('feedback','bug','var(--bad)',counts.feedback,t('bFb',{n:nf(counts.feedback)}))+row('reports','flag','var(--pur)',counts.reports,t('bRep',{n:nf(counts.reports)})));
+ m.innerHTML=`<h4>${t('alerts')}</h4>`+(h||`<div class="none">${t('bNone')}</div>`);m.classList.remove('hidden');$('gsr').classList.add('hidden')};
+document.addEventListener('click',e=>{if(!e.target.closest('.bell'))$('bellm')?.classList.add('hidden');if(!e.target.closest('.gs'))$('gsr')?.classList.add('hidden')});
+// one search for codes and devices, from any page
+let gsT=0,gsN=0;
+window.gSearch=q=>{clearTimeout(gsT);const r=$('gsr');q=q.trim();if(q.length<2){r.classList.add('hidden');return}
+ gsT=setTimeout(async()=>{const n=++gsN,e=encodeURIComponent(q);
+  const [c,d]=await Promise.all([api('codes',null,'&q='+e).catch(()=>null),api('devices',null,'&q='+e).catch(()=>null)]);if(n!==gsN)return;
+  const cs=c?numify(c.items).slice(0,6):[],ds=d?numify(d.items).slice(0,6):[];
+  r.innerHTML=(cs.length?`<h4>${t('n_codes')}</h4>`+cs.map(x=>`<button onclick="$('gsr').classList.add('hidden');openCode(${x.id})">${ic('grid')}<span class="t1"><b class="mono">${esc(x.code)}</b><small>${esc(x.name||'—')} · ${x.expires_at?fmtDate(x.expires_at):t('unlimited')}</small></span><span class="hst ${codeState(x)}">${t('f_'+codeState(x))}</span></button>`).join(''):'')
+   +(ds.length?`<h4>${t('n_acts')}</h4>`+ds.map(x=>`<button onclick="$('gsr').classList.add('hidden');devFind('${jsq(x.device_id)}')">${devIc(x.model,x.name)}<span class="t1"><b>${esc(x.model||x.name||x.device_id)}</b><small class="mono">${esc(x.device_id)}${x.code?' · '+esc(x.code):''}</small></span>${statusChip(devState(x))}</button>`).join(''):'')
+   ||`<div class="none">${t('gsNone')}</div>`;
+  r.classList.remove('hidden');$('bellm').classList.add('hidden')},250)};
+window.devFind=id=>{devFilter=null;go('acts');setTimeout(()=>{const f=$('dq');if(f){f.value=id;loadDevices()}},0)};
 window.openDrawer=()=>{
- const b=(k,i,bd)=>hidden(k)?'':`<button class="${k===view?'on':''}" onclick="go('${k}')">${ic(i)}${t(k)}${bd?badge(bd):''}</button>`;
- $('dnav').innerHTML=NAV.map(([k,i])=>b(k,i)).join('')+'<hr>'+QUICK.map(([k,i,bd])=>b(k,i,bd)).join('')+'<hr>'+b('account','user')
-  +`${[['ar','العربية'],['en','English'],['fr','Français']].filter(x=>x[0]!==L).map(([k,n])=>`<button onclick="setLang('${k}')">${ic('globe')}${n}</button>`).join('')}<button onclick="logout()">${ic('logout')}${t('logout')}</button>`;
+ const b=(k,i,bd)=>hidden(k)?'':`<button class="${k===view?'on':''}" onclick="go('${k}')">${ic(i)}${lab(k)}${bd?badge(bd):''}</button>`;
+ $('dnav').innerHTML=GROUPS.map(([g,l])=>{const h=l.map(([k,i,bd])=>b(k,i,bd)).join('');return h?`<div class="sg">${t(g)}</div>${h}`:''}).join('')+'<hr>'+b('account','user')
+  +`${LANGS.filter(x=>x[0]!==L).map(([k,n])=>`<button onclick="setLang('${k}')">${ic('globe')}${n}</button>`).join('')}<button onclick="logout()">${ic('logout')}${t('logout')}</button>`;
  $('drawer').classList.remove('hidden');
 };
 window.closeDrawer=()=>$('drawer').classList.add('hidden');
@@ -668,7 +825,7 @@ window.go=(v,keep)=>{
  view=VIEWS.includes(base)&&!hidden(base)?base:'dash';
  if(!keep&&view==='add'&&arg!=='edit'){df=null;cf=null}
  applySea();
- history.replaceState(null,'','#'+view);closeDrawer();closeModal();drawBar();
+ history.replaceState(null,'','#'+view);closeDrawer();closeModal();pageTitle='';drawBar();
  $('robanner').innerHTML=ro()?`<div class="ro"><div class="ri">${ic('eye')}</div><div><b>${t('roT')}</b><span class="tagc">${t('roTag')}</span><p>${t('roD')}</p></div></div>`
   :role()==='reseller'?`<div class="ro"><div class="ri">${ic('user')}</div><div><b>${t('resT')}</b><p>${t('resD')}</p></div></div>`:'';
  ({dash:renderDash,add:renderAdd,staff:renderStaff,acts:renderActs,codes:renderCodes,cust:renderCust,seasons:()=>hSet('seasons','hsea'),ads:()=>hSet('ads','ads'),app:()=>hSet('app','happ'),settings:renderSettings,expiring:renderExpiring,notify:renderNotify,feedback:renderFeedback,reports:renderReports,history:renderHistory,account:renderAccount})[view]();
@@ -679,7 +836,7 @@ const SEA_DECO={ramadan:'🏮<i>🏮</i>🏮',newyear:'✨<i>🎆</i>✨',hallow
 const seaOf=(th,f,to)=>{if(!th||th==='none')return '';const n=Date.now()/1000;if(f&&n<Date.parse(f+'T00:00:00')/1000)return '';if(to&&n>Date.parse(to+'T23:59:59')/1000)return '';return th};
 const seaNow=()=>{const z=me&&me.season;return z?seaOf(z.theme,z.from,z.to):''};
 function applySea(){const s=seaNow();if(s)document.documentElement.dataset.sea=s;else delete document.documentElement.dataset.sea}
-const intro=(icon,h,p,extra='')=>{const z=seaNow();return `<section class="intro"><div class="tx"><span class="eyebrow">${z?t('seaOn_'+z):t('cc')}</span><h2>${ic(icon)}${h}</h2><p>${p}</p></div>${z?`<div class="deco" aria-hidden="true">${SEA_DECO[z]}</div>`:''}${extra}</section>`};
+const intro=(icon,h,p,extra='')=>{const z=seaNow();setTitle(view==='dash'?t('pDash'):h);return `<section class="intro"><div class="tx">${z?`<span class="eyebrow">${t('seaOn_'+z)}</span>`:''}<h2>${ic(icon)}${h}</h2><p>${p}</p></div>${z?`<div class="deco" aria-hidden="true">${SEA_DECO[z]}</div>`:''}${extra}</section>`};
 const statusChip=s=>`<span class="chip ${s==='active'?'ok':s==='expired'?'warn':'bad'}"><span class="dot"></span>${t(s)}</span>`;
 const effExp=d=>d.eff_expires!==undefined?d.eff_expires:d.expires_at;
 const devState=d=>d.status==='active'&&effExp(d)&&effExp(d)<Date.now()/1000?'expired':d.status;
@@ -720,37 +877,47 @@ function durExpiry(obj){
 let chartMode='chart';
 async function renderDash(){
  $('view').innerHTML=intro('dash',t('hello',{n:esc(me.admin)}),t('dashD'))+'<div class="empty">…</div>';
- const s=await api('stats').catch(()=>null);if(!s||view!=='dash')return;
+ const [s,cl]=await Promise.all([api('stats').catch(()=>null),api('codes').catch(()=>null)]);if(!s||view!=='dash')return;
  counts={expiring:s.expiring,feedback:s.feedback,reports:s.reports};drawBar();
- const st=(v,k,i,c,act,g)=>`<button class="stat ${g?'g':''}" style="--c:${c}" onclick="${act}"><span class="si">${ic(i)}</span><span>${t(k)}</span><b>${nf(v)}</b></button>`;
- const tot=Math.max(1,s.active+s.expired+s.blocked);
- const seg=(n,c)=>n?`<i style="width:${n/tot*100}%;background:${c}"></i>`:'';
- const qa=[can('devices')?`<button class="btn gold" onclick="go('add')">${ic('addc')}${t('addDevice')}</button>`:'',can('codes')?`<button class="btn" onclick="cf=null;addTab='code';go('add')">${ic('grid')}${t('newCode')}</button>`:'',can('notify')?`<button class="btn" onclick="go('notify')">${ic('bell')}${t('sendNote')}</button>`:''].join('');
- $('view').innerHTML=intro('dash',t('hello',{n:esc(me.admin)}),t('dashD'),qa?`<div class="row">${qa}</div>`:'')+`
- <div class="stats">
-  ${st(s.devices,'sDevices','phone','var(--acc)',"devFilter=null;go('acts')",1)}${st(s.active,'sActive','check','var(--ok)',"devFilter={status:'active'};go('acts')")}
-  ${st(s.online,'sOnline','wifi','var(--info)',"devFilter={status:'online'};go('acts')")}${st(s.expiring,'sExpiring','hour','var(--warn)',"go('expiring')")}
-  ${st(s.expired,'sExpired','clock','var(--warn)',"devFilter={status:'expired'};go('acts')")}${st(s.blocked,'sBlocked','ban','var(--bad)',"devFilter={status:'blocked'};go('acts')")}
-  ${st(s.codes,'sCodes','grid','var(--acc)',"go('codes')")}${hidden('feedback')?'':st(s.feedback,'sFeedback','bug','var(--bad)',"go('feedback')")}
+ const big=(k,v,sub,c,i,act)=>`<button class="bst" style="--c:${c}" onclick="${act}"><span class="bh"><span>${k}</span><span class="si">${ic(i)}</span></span><b>${nf(v)}</b><small>${sub}</small></button>`;
+ const fb=hidden('feedback')?-1:s.feedback+s.reports;
+ const ser=s.series||[],sum=ser.reduce((x,r)=>x+r.n,0),hf=Math.floor(ser.length/2),a1=ser.slice(0,hf).reduce((x,r)=>x+r.n,0),a2=ser.slice(ser.length-hf).reduce((x,r)=>x+r.n,0);
+ const pct=a1?Math.round((a2-a1)/a1*100):null;
+ const mini=(k,v,c,i,act)=>`<button style="--c:${c}" onclick="${act}">${ic(i)}${t(k)} <b>${nf(v)}</b></button>`;
+ const tot=Math.max(1,s.active+s.expired+s.blocked),seg=(n,c)=>n?`<i style="width:${n/tot*100}%;background:${c}"></i>`:'';
+ const dot=a=>/del|clear|block|ban/.test(a)?'var(--bad)':/login|sign/.test(a)?'var(--info)':/notify|send/.test(a)?'var(--pur)':/renew|extend/.test(a)?'var(--warn)':'var(--acc)';
+ const codes=cl?numify(cl.items).slice(0,6):[];
+ const soon=`<div class="card"><h3>${ic('hour')}${t('soonT')}<span class="sp"></span><button class="btn sm" onclick="go('expiring')">${t('manage')}</button></h3><div class="items">${s.soon.length?numify(s.soon).map(d=>{const n=daysLeft(d.expires_at);return `<div class="it"><div class="top"><div style="flex:1;min-width:0"><div class="nm model">${devIc(d.model,d.name)}${esc(d.model||d.name||d.device_id)}</div><div class="sub">${esc(d.device_id)}${d.code?' · '+esc(d.code):''}</div></div><span class="chip ${n<=1?'bad':'warn'}">${ic('cal')}${n?t('dLeft',{n}):t('today')}</span></div></div>`}).join(''):`<div class="empty">${t('noSoon')||'—'}</div>`}</div></div>`;
+ const acts=hidden('history')?'':`<div class="card"><h3>${ic('hist')}${t('recentT')}<span class="sp"></span><button class="btn sm" onclick="go('history')">${t('history')}</button></h3><div class="alog">${s.logs.length?numify(s.logs).slice(0,6).map(l=>`<div class="ar"><span class="dt" style="--c:${dot(l.action)}"></span><div style="flex:1;min-width:0"><b>${esc(t('a_'+l.action)||l.action)}</b><small>${esc(l.detail||'')}${l.detail?' · ':''}${esc(l.admin)} · ${ago(l.at)}</small></div></div>`).join(''):`<div class="empty">—</div>`}</div></div>`;
+ $('view').innerHTML=intro('dash',t('hello',{n:esc(me.admin)}),t('dashD'))+`
+ <div class="bstats">
+  ${big(t('sActive'),s.active,t('ofDevs',{n:nf(s.devices)}),'var(--acc)','check',"devFilter={status:'active'};go('acts')")}
+  ${big(t('sOnline'),s.online,t('todayN',{n:nf(s.today)}),'var(--info)','wifi',"devFilter={status:'online'};go('acts')")}
+  ${big(t('sExpiring'),s.expiring,t('tapRenew'),'var(--warn)','hour',"go('expiring')")}
+  ${fb>=0?big(t('sNew'),fb,t('fbRep',{a:nf(s.feedback),b:nf(s.reports)}),'var(--bad)','bug',s.feedback?"go('feedback')":"go('reports')"):big(t('sCodes'),s.codes,'','var(--pur)','grid',"go('codes')")}
  </div>
- <div class="grid2"><div>
+ <div class="minis">${mini('sCodes',s.codes,'var(--pur)','grid',"go('codes')")}${mini('sDevices',s.devices,'var(--acc)','phone',"devFilter=null;go('acts')")}${mini('sExpired',s.expired,'var(--warn)','clock',"devFilter={status:'expired'};go('acts')")}${mini('sBlocked',s.blocked,'var(--bad)','ban',"devFilter={status:'blocked'};go('acts')")}</div>
+ <div class="dgrid">
   <div class="card"><h3>${ic('chart')}<span>${t('chartT')}</span><span class="sp"></span><span class="chipseg" id="cmode"><button onclick="chartMode='chart';drawChart()">${t('chartView')}</button><button onclick="chartMode='table';drawChart()">${t('tableView')}</button></span></h3>
+   <div class="ctot"><b>${nf(sum)}</b><span>${t('actN')}</span>${pct===null?'':`<span class="${pct>=0?'up':'dn'}">${pct>=0?'↑':'↓'} ${nf(Math.abs(pct))}%</span>`}</div>
    <div class="chart" id="chart"></div></div>
+  ${acts||soon}
+ </div>
+ <div class="dgrid">
+  ${acts?soon:''}
   <div class="card"><h3>${ic('dash')}${t('statusT')}<span class="sp"></span><small>${t('seen24',{n:nf(s.today)})}</small></h3><div class="in">
    <div class="meter" role="img" aria-label="${t('statusT')}">${seg(s.active,'var(--ok)')}${seg(s.expired,'var(--warn)')}${seg(s.blocked,'var(--bad)')}</div>
    <div class="legend"><span><i style="background:var(--ok)"></i>${ic('check')}${t('active')} · <b>${nf(s.active)}</b></span><span><i style="background:var(--warn)"></i>${ic('clock')}${t('expired')} · <b>${nf(s.expired)}</b></span><span><i style="background:var(--bad)"></i>${ic('ban')}${t('blocked')} · <b>${nf(s.blocked)}</b></span></div></div></div>
- </div><div>
-  <div class="card"><h3>${ic('hour')}${t('soonT')}<span class="sp"></span><button class="btn sm" onclick="go('expiring')">${t('manage')}</button></h3><div class="items">${s.soon.length?numify(s.soon).map(d=>{const n=daysLeft(d.expires_at);return `<div class="it"><div class="top"><div style="flex:1">${d.model?`<div class="nm model">${devIc(d.model,d.name)}${esc(d.model)}</div><div class="sub">${esc(d.name||'')}</div>`:`<div class="nm model">${devIc('',d.name)}${esc(d.name||d.device_id)}</div>`}<div class="sub">${esc(d.device_id)}${d.code?' · '+esc(d.code):''}</div></div><span class="chip ${n<=1?'bad':'warn'}">${ic('cal')}${n?t('dLeft',{n}):t('today')}</span></div></div>`}).join(''):`<div class="empty">${t('noSoon')}</div>`}</div></div>
-  ${hidden('history')?'':`<div class="card"><h3>${ic('hist')}${t('recentT')}<span class="sp"></span>${can('history')&&s.logs.length?`<button class="btn sm bad" onclick="twoTap(this,clearLogs)">${ic('trash')}${t('clearAll')}</button>`:''}<button class="btn sm" onclick="go('history')">${t('history')}</button></h3><div class="items">${s.logs.length?numify(s.logs).map(l=>`<div class="it"><div class="top"><div style="flex:1;min-width:0"><div class="nm">${esc(t('a_'+l.action)||l.action)}</div><div class="sub">${esc(l.detail||'')}</div></div><div class="sub" style="text-align:end">${esc(l.admin)}<br>${ago(l.at)}</div>${can('history')?`<button class="btn sm icon bad" onclick="delLog(${l.id},this)" title="${t('del')}" aria-label="${t('del')}">${ic('x')}</button>`:''}</div></div>`).join(''):`<div class="empty">${t('noRecent')}</div>`}</div></div>`}
- </div></div>`;
- window.chartData=s.series;drawChart();
+ </div>
+ ${codes.length?`<div class="card"><h3>${ic('grid')}${t('latestCodes')}<span class="sp"></span><button class="btn sm" onclick="go('codes')">${t('seeAll')}</button></h3><div class="htbl"><table class="ht"><thead><tr><th>${t('hCode')}</th><th>${t('hName')}</th><th>${t('hDevs')}</th><th>${t('hEnds')}</th><th>${t('cStatus')}</th></tr></thead><tbody>${codes.map(c=>{const k=codeState(c);return `<tr class="clk" onclick="openCode(${c.id})"><td class="cd">${esc(c.code)}</td><td>${esc(c.name||'—')}</td><td>${c.type==='device'?`<span class="mono">${esc(c.device_id)}</span>`:`${nf(c.used)}/${nf(c.max_devices)}`}</td><td>${c.expires_at?fmtDate(c.expires_at):t('unlimited')}</td><td><span class="hst ${k}">${t('f_'+k)}</span></td></tr>`}).join('')}</tbody></table></div></div>`:''}`;
+ window.chartData=ser;drawChart();
 }
 window.drawChart=()=>{
  const el=$('chart');if(!el)return;const data=window.chartData||[];
  document.querySelectorAll('#cmode button').forEach((b,i)=>b.classList.toggle('on',(i===0)===(chartMode==='chart')));
  const lab=d=>new Date(d+'T12:00:00').toLocaleDateString(loc(),{day:'numeric',month:'short'});
  if(chartMode==='table'){el.innerHTML=`<table class="minitbl"><thead><tr><th>${t('day')}</th><th>${t('count')}</th></tr></thead><tbody>${data.map(r=>`<tr><td>${lab(r.d)}</td><td>${nf(r.n)}</td></tr>`).join('')}</tbody></table>`;return}
- const W=Math.max(280,el.clientWidth-36),H=220,pl=34,pr=8,pt=18,pb=26,n=data.length,every=W<520?4:2,max=Math.max(0,...data.map(r=>r.n));
+ const W=Math.max(280,el.clientWidth-36),H=220,pl=34,pr=8,pt=18,pb=26,n=data.length,every=n>20?(W<520?7:4):(W<520?4:2),max=Math.max(0,...data.map(r=>r.n));
  const top=max<=4?4:Math.ceil(max/4)*4,slot=(W-pl-pr)/n,bw=Math.min(24,slot*.6),y=v=>pt+(H-pt-pb)*(1-v/top);
  const rtl=L==='ar',xs=i=>pl+slot*(rtl?n-1-i:i)+slot/2;
  let peak=-1;data.forEach((r,i)=>{if(r.n&&(peak<0||r.n>data[peak].n))peak=i});
@@ -775,8 +942,8 @@ let codeF='all',codeSel=new Set(),addTab='code';
 const codeState=c=>{const n=Date.now()/1000;return c.status==='blocked'?'blocked':c.expires_at&&c.expires_at<n?'expired':c.expires_at&&c.expires_at<n+7*86400?'ending':'active'};
 const hostOfU=u=>{try{return new URL(u).host}catch{return ''}};
 async function renderCodes(){
- $('view').innerHTML=intro('grid',t('codesT'),t('codesD'),can('codes')?`<div class="row"><button class="btn gold" onclick="cf=null;addTab='code';go('add')">${ic('plus')}${t('newCode')}</button></div>`:'')+`
- <div class="hbar"><input class="field" id="cq" placeholder="${t('hCodeQ')}" oninput="loadCodes()"><div class="chipseg" id="cflt"></div><span class="sp"></span><small id="ccount"></small></div>
+ $('view').innerHTML=intro('grid',t('codesT'),t('codesD'))+`
+ <div class="hbar"><input class="field" id="cq" placeholder="${t('hCodeQ')}" oninput="loadCodes()"><div class="chipseg" id="cflt"></div><span class="sp"></span><small id="ccount"></small><button class="btn sm" onclick="exportCodes()">${ic('dl')}${t('export')}</button></div>
  <div class="card"><div class="htbl" id="clist"><div class="empty">…</div></div></div><div class="hbulk hidden" id="cbulk"></div>`;
  codeSel.clear();loadCodes();
 }
@@ -823,7 +990,7 @@ function drawCodes(){
  const list=codeList();$('ccount').textContent=t('nCodes',{n:nf(list.length)});
  const ib=(i,lab,fn,cls='')=>`<button class="btn sm icon ${cls}" onclick="${fn}" title="${lab}" aria-label="${lab}">${ic(i)}</button>`;
  el.innerHTML=list.length?`<table class="ht"><thead><tr>${w?`<th class="ck"><input type="checkbox" aria-label="${t('selAll')}" onchange="selAllCodes(this.checked)" ${list.every(c=>codeSel.has(+c.id))?'checked':''}></th>`:''}<th>${t('hCode')}</th><th>${t('hName')}</th><th>${t('plSrc')}</th><th>${t('hEnds')}</th><th>${t('hDevs')}</th><th>${t('cStatus')}</th><th></th></tr></thead><tbody>${list.map(c=>{const k=codeState(c),on=codeSel.has(+c.id);return `<tr class="${on?'sel':''}">${w?`<td class="ck"><input type="checkbox" ${on?'checked':''} onchange="selCode(${c.id},this.checked)" aria-label="${esc(c.code)}"></td>`:''}
-  <td class="cd">${esc(c.code)}</td><td>${esc(c.name||'—')}${c.note?`<small>${esc(c.note)}</small>`:''}</td>
+  <td class="cd"><button class="lnk" onclick="openCode(${c.id})" title="${t('openCode')}">${esc(c.code)}</button></td><td>${esc(c.name||'—')}${c.note?`<small>${esc(c.note)}</small>`:''}</td>
   <td class="mu">${c.source==='xtream'?'Xtream':'M3U'}${hostOfU(c.source==='xtream'?c.xt_server:c.m3u_url)?' · '+esc(hostOfU(c.source==='xtream'?c.xt_server:c.m3u_url)):''}</td>
   <td>${c.expires_at?fmtDate(c.expires_at):t('unlimited')}</td>
   <td>${c.type==='device'?`<span class="mono">${esc(c.device_id)}</span>`:`${nf(c.used)}/${nf(c.max_devices)}`}</td>
@@ -849,6 +1016,69 @@ window.editCode=id=>{const c=codesCache.find(x=>+x.id===+id);if(!c)return;addTab
   orig_exp:c.expires_at||null,dur:'keep',date:dateVal(c.expires_at)};go('add:edit')};
 window.quickCode=async(id,status)=>{const c=codesCache.find(x=>+x.id===+id);if(!c)return;await api('code_save',{...c,status}).catch(()=>{});loadCodes()};
 window.delCode=async id=>{await api('code_delete',{id}).catch(()=>{});toast(t('deleted'));codeSel.delete(+id);if(cf&&+cf.id===+id)cf=null;loadCodes()};
+
+/* ---------- one code on its own page (a window over the page) ---------- */
+const codeById=async id=>{const j=await api('codes').catch(()=>null);if(!j)return null;const c=numify(j.items).find(x=>+x.id===+id);
+ if(c){const i=codesCache.findIndex(x=>+x.id===+id);if(i>=0)codesCache[i]=c;else codesCache.push(c)}return c};
+window.openCode=async id=>{
+ openModal('<div class="empty">…</div>',1);
+ const [c,d]=await Promise.all([codeById(id),api('devices',null,'&code_id='+(+id)).catch(()=>null)]);if(!c){closeModal();return}
+ const devs=d?numify(d.items):[],k=codeState(c),w=can('codes'),host=hostOfU(c.source==='xtream'?c.xt_server:c.m3u_url);
+ const kv=(l,v,i)=>`<div class="kv">${ic(i)}<div><small>${l}</small><b>${v}</b></div></div>`;
+ $('mbox').innerHTML=`<h3>${ic('grid')}<span class="mono ccode">${esc(c.code)}</span>${ro()?'':`<button class="btn sm icon" onclick="copyText('${jsq(c.code)}')" title="${t('copy')}" aria-label="${t('copy')}">${ic('copy')}</button>`}<span class="hst ${k}">${t('f_'+k)}</span><span class="sp"></span><button class="btn sm icon" onclick="closeModal()" aria-label="${t('close')}">${ic('x')}</button></h3>
+ <div class="in">
+  <div class="cname"><b>${esc(c.name||'—')}</b>${c.note?`<small>${esc(c.note)}</small>`:''}</div>
+  <div class="kvs">${kv(t('hEnds'),c.expires_at?fmtDate(c.expires_at)+(k==='expired'?'':' · '+t('dLeft',{n:nf(daysLeft(c.expires_at))})):t('unlimited'),'cal')}
+   ${kv(t('hDevs'),c.type==='device'?`<span class="mono">${esc(c.device_id)}</span>`:nf(c.used)+' / '+nf(c.max_devices),'phone')}
+   ${kv(t('plSrc'),(c.source==='xtream'?'Xtream':'M3U')+(host?' · '+esc(host):''),'link')}
+   ${kv(t('created'),fmtDate(c.created_at),'clock')}
+   ${kv(t('adFree'),t(c.ad_free?'yes':'no'),'ad')}${kv(t('blockVpn'),t(c.block_vpn?'yes':'no'),'shield')}</div>
+  ${w?`<div class="cacts"><span class="l2">${ic('refresh')}${t('renewBy')}</span>${[1,3,6,12].map(m=>`<button class="btn sm" onclick="renewCode(${c.id},${m})" ${c.expires_at?'':'disabled'}>${t(m===12?'plusY':m===1?'plus1M':'plusM',{n:m})}</button>`).join('')}</div>
+  <div class="cacts"><button class="btn sm" onclick="editCode(${c.id})">${ic('edit')}${t('edit')}</button><button class="btn sm" onclick="codeStatus(${c.id},'${c.status==='blocked'?'active':'blocked'}')">${ic(c.status==='blocked'?'check':'ban')}${t(c.status==='blocked'?'unblock':'block')}</button><span class="sp"></span><button class="btn sm bad" onclick="twoTap(this,()=>delCode(${c.id}).then(()=>{closeModal();if(view==='dash')renderDash()}))">${ic('trash')}${t('del')}</button></div>`:''}
+  <h4 class="sub2">${ic('phone')}${t('devicesOf')} · ${nf(devs.length)}</h4>
+  <div class="cdevs">${devs.length?devs.map(x=>`<div class="cdev">${devIc(x.model,x.name)}<div class="t1"><b>${esc(x.model||x.name||x.device_id)}</b><small><span class="mono">${esc(x.device_id)}</span> · ${ago(x.last_seen)}</small></div>${connChip(x)}${statusChip(devState(x))}</div>`).join(''):`<div class="empty" style="padding:14px">${t('noDevsYet')}</div>`}</div>
+ </div>`;
+};
+async function afterCodeChange(){if(view==='codes')await loadCodes();else if(view==='dash')renderDash()}
+window.renewCode=async(id,m)=>{const c=await codeById(id);if(!c||!c.expires_at)return;const d=new Date(Math.max(Date.now()/1000,c.expires_at)*1000);d.setMonth(d.getMonth()+m);
+ try{await api('code_save',{...c,expires_at:Math.floor(d/1000)});toast(t('renewed',{d:fmtDate(Math.floor(d/1000))}));await afterCodeChange();openCode(id)}catch{}};
+window.codeStatus=async(id,st)=>{const c=await codeById(id);if(!c)return;try{await api('code_save',{...c,status:st});await afterCodeChange();openCode(id)}catch{}};
+
+/* ---------- a new code from anywhere: a small window ---------- */
+window.quickAdd=()=>{if(!can('codes'))return;cf=blankCode();openModal('<div id="qform"></div>',1);$('mbox').classList.add('compact');drawQuick();genCode()};
+window.qfSet=(k,v)=>{cf[k]=v;drawQuick()};
+function drawQuick(){
+ const f=cf,el=$('qform');if(!el||!f)return;
+ const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l,i])=>`<button type="button" class="${f[k]===v?'on':''}" onclick="qfSet('${k}','${v}')">${i?ic(i):''}${l}</button>`).join('')}</div>`;
+ el.innerHTML=`<h3>${ic('plus')}${t('newCode')}<span class="sp"></span><button class="btn sm icon" onclick="closeModal()" aria-label="${t('close')}">${ic('x')}</button></h3><div class="in"><div class="qgrid">
+ <div><label class="l" for="q_name">${t('listName')}</label><input id="q_name" class="field" placeholder="${t('listPh')}" value="${esc(f.name)}" oninput="cf.name=this.value"></div>
+ <div><label class="l" for="c_code">${t('numCode')}</label><div class="inrow"><input id="c_code" class="field code-in" readonly value="${esc(f.code)}"><button type="button" class="btn gold icon" onclick="genCode()" title="${t('gen')}" aria-label="${t('gen')}">${ic('dice')}</button></div></div>
+ <div><label class="l">${t('plSrc')}</label>${seg('source',[['m3u','M3U','link'],['xtream','Xtream','key']])}
+  ${f.source==='m3u'?`<input class="field" style="margin-top:8px" inputmode="url" placeholder="https://…" value="${esc(f.m3u_url)}" oninput="cf.m3u_url=this.value" aria-label="${t('m3uUrl')}">`
+  :`<input class="field" style="margin-top:8px" inputmode="url" placeholder="${t('xtServer')} — http://server:8080" value="${esc(f.xt_server)}" oninput="cf.xt_server=this.value" aria-label="${t('xtServer')}"><div class="inrow" style="margin-top:8px"><input class="field" placeholder="${t('xtUser')}" value="${esc(f.xt_user)}" oninput="cf.xt_user=this.value" autocomplete="off" aria-label="${t('xtUser')}"><input class="field" placeholder="${t('xtPass')}" value="${esc(f.xt_pass)}" oninput="cf.xt_pass=this.value" autocomplete="off" aria-label="${t('xtPass')}"></div>`}</div>
+ <div><label class="l">${t('maxDev')}</label><div class="step"><button type="button" onclick="cf.max_devices=Math.max(1,cf.max_devices-1);$('q_max').value=cf.max_devices" aria-label="-">−</button><input id="q_max" inputmode="numeric" value="${f.max_devices}" oninput="cf.max_devices=Math.max(1,Math.min(9999,parseInt(this.value)||1))" aria-label="${t('maxDev')}"><button type="button" onclick="cf.max_devices=Math.min(9999,cf.max_devices+1);$('q_max').value=cf.max_devices" aria-label="+">+</button></div></div>
+ <div class="s2"><label class="l">${t('durT')}</label>${durCards(f,'qfSet')}</div></div>
+ <div class="row endrow" style="margin-top:14px"><button type="button" class="btn" onclick="addTab='code';go('add',true)">${ic('gear')}${t('moreOpts')}</button><button type="button" class="btn gold" id="q_save" onclick="saveQuick()">${ic('save')}${t('save')}</button></div></div>`;
+}
+window.saveQuick=async()=>{
+ const f=cf;if(!f)return;if(f.dur==='custom'&&!f.date){const n=new Date();f.date=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')}
+ $('q_save').disabled=true;
+ try{await api('code_save',{...f,expires_at:durExpiry(f)});const c=f.code;cf=null;
+  openModal(`<div class="in qdone"><div class="okc">${ic('check')}</div><h3>${t('codeMade')}</h3><div class="bigcode mono">${esc(c)}</div><div class="row" style="justify-content:center"><button class="btn gold" onclick="copyText('${jsq(c)}')">${ic('copy')}${t('copy')}</button><button class="btn" onclick="closeModal()">${t('close')}</button></div></div>`);
+  afterCodeChange()}catch{if($('q_save'))$('q_save').disabled=false}
+};
+
+/* ---------- lists to a file (opens in Excel) ---------- */
+function csvOut(name,head,rows){
+ const q=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[",\r\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}; // no formulas from the data
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[head,...rows].map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+ a.download=name+'-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+const csvD=ts=>ts?new Date(ts*1000).toISOString().slice(0,10):'';
+// the host only, never a full link or a password
+window.exportCodes=()=>csvOut('codes',[t('hCode'),t('hName'),t('codeType'),t('hDevs'),t('plSrc'),t('hEnds'),t('cStatus'),t('note')],
+ codeList().map(c=>[c.code,c.name,t(c.type==='device'?'specific':'general'),c.type==='device'?c.device_id:c.used+'/'+c.max_devices,(c.source==='xtream'?'Xtream ':'M3U ')+hostOfU(c.source==='xtream'?c.xt_server:c.m3u_url),c.expires_at?csvD(c.expires_at):t('unlimited'),t('f_'+codeState(c)),c.note||'']));
+window.exportDevs=()=>csvOut('devices',['Device ID',t('colModel'),t('hName'),t('hCode'),t('cStatus'),t('hEnds'),t('colLast'),t('colVer')],
+ devCache.map(d=>[d.device_id,d.model||'',d.name||'',d.code||'',t(devState(d)),effExp(d)?csvD(effExp(d)):t('unlimited'),csvD(d.last_seen),d.app_version||'']));
 
 /* ================= customer codes (made by customers on /my) ================= */
 let custSet=null,custItems=[];
@@ -943,7 +1173,7 @@ async function renderActs(){
  $('view').innerHTML=intro('list',t('actsT'),t('actsD'),can('devices')?`<button class="btn gold" onclick="go('add')">${ic('addc')}${t('addDevice')}</button>`:'')+`<div class="card">
   <div class="lhead"><input class="field" id="dq" placeholder="${t('search')}" oninput="loadDevices()">
    <span class="chipseg">${[['',t('all')],['active',t('fActive')],['online',t('fOnline')],['expired',t('fExpired')],['blocked',t('fBlocked')]].map(([k,l])=>`<button class="${(f.status||'')===k?'on':''}" onclick="devFilter={...(devFilter||{}),status:'${k}'};renderActs()">${l}</button>`).join('')}</span>
-   <button class="btn sm ${groupAcc?'gold':''}" onclick="groupAcc=!groupAcc;renderActs()">${ic('users')}${t('groupBy')}</button></div>
+   <button class="btn sm ${groupAcc?'gold':''}" onclick="groupAcc=!groupAcc;renderActs()">${ic('users')}${t('groupBy')}</button><button class="btn sm" onclick="exportDevs()">${ic('dl')}${t('export')}</button></div>
   ${f.code_id?`<div class="lhead"><span class="chip info">${ic('key')}${esc(f.code)}</span><button class="btn sm" onclick="devFilter=null;renderActs()">${ic('x')}${t('all')}</button></div>`:''}
   <div id="dlist"><div class="empty">…</div></div></div>`;
  loadDevices();

@@ -107,12 +107,12 @@ case 'stats':
   $od = own('d'); $oc = own('c');
   $cnt = function ($sql, $p = []) { return (int)q($sql, $p)->fetchColumn(); };
   $days = [];
-  $from = strtotime('today') - 13 * 86400;
+  $from = strtotime('today') - 29 * 86400; // the dashboard's chart: the last 30 days
   foreach (q("SELECT activated_at FROM devices d WHERE activated_at>=?$od", [$from])->fetchAll() as $r) {
     $k = date('Y-m-d', (int)$r['activated_at']); $days[$k] = ($days[$k] ?? 0) + 1;
   }
   $series = [];
-  for ($i = 0; $i < 14; $i++) { $k = date('Y-m-d', $from + $i * 86400); $series[] = ['d' => $k, 'n' => $days[$k] ?? 0]; }
+  for ($i = 0; $i < 30; $i++) { $k = date('Y-m-d', $from + $i * 86400); $series[] = ['d' => $k, 'n' => $days[$k] ?? 0]; }
   $out = ['ok' => true,
     'codes' => $cnt("SELECT COUNT(*) FROM codes c WHERE c.origin!='customer'$oc"),
     'devices' => $cnt("SELECT COUNT(*) FROM devices d WHERE 1$od"),
@@ -205,8 +205,8 @@ case 'code_delete':
 case 'devices':
   $now = time(); $win = max(60, cfg_int('online_window'));
   $like = '%' . ($_GET['q'] ?? '') . '%';
-  $where = '(d.name LIKE ? OR d.device_id LIKE ? OR IFNULL(c.code,\'\') LIKE ? OR IFNULL(c.name,\'\') LIKE ?)';
-  $p = [$like, $like, $like, $like];
+  $where = '(d.name LIKE ? OR d.device_id LIKE ? OR IFNULL(c.code,\'\') LIKE ? OR IFNULL(c.name,\'\') LIKE ? OR IFNULL(d.model,\'\') LIKE ?)';
+  $p = [$like, $like, $like, $like, $like];
   if ($cid = (int)($_GET['code_id'] ?? 0)) { $where .= ' AND d.code_id=?'; $p[] = $cid; }
   $st = $_GET['status'] ?? '';
   $E = '(CASE WHEN d.expires_at IS NULL THEN c.expires_at WHEN c.expires_at IS NULL THEN d.expires_at WHEN c.expires_at<d.expires_at THEN c.expires_at ELSE d.expires_at END)';
