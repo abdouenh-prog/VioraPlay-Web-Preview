@@ -756,16 +756,16 @@ async function boot(){
 async function refreshCounts(){const s=await api('stats').catch(()=>null);if(!s)return;counts={expiring:s.expiring,feedback:s.feedback,reports:s.reports};drawBar()}
 
 /* ================= shell ================= */
-const NAV=[['dash','dash'],['add','addc'],['codes','grid'],['acts','list'],['cust','globe'],['seasons','star'],['ads','ad'],['app','phone'],['settings','gear']];
+const NAV=[['dash','dash'],['add','addc'],['codes','grid'],['acts','list'],['cust','globe'],['ads','ad'],['app','phone'],['settings','gear']];
 const QUICK=[['expiring','hour','expiring'],['notify','bell'],['feedback','bug','feedback'],['history','hist'],['staff','users']];
-const VIEWS=['dash','add','staff','acts','codes','cust','seasons','ads','app','settings','expiring','notify','feedback','reports','history','account'];
+const VIEWS=['dash','add','staff','acts','codes','cust','ads','app','settings','expiring','notify','feedback','reports','history','account'];
 let view='dash',devFilter=null;
-const hidden=k=>role()==='reseller'&&['cust','seasons','ads','app','settings','notify','feedback','reports','history'].includes(k);
+const hidden=k=>role()==='reseller'&&['cust','ads','app','settings','notify','feedback','reports','history'].includes(k);
 const badge=k=>{const n=counts[k]||0;return n?`<span class="badge ${k==='feedback'||k==='reports'?'bad':''}">${n>99?'99+':n}</span>`:''};
 // the side menu, in three groups; the phone's bar holds the most used pages and "more"
 const GROUPS=[['gSales',[['dash','dash'],['codes','grid'],['acts','list'],['cust','globe'],['add','addc']]],
  ['gFollow',[['expiring','hour','expiring'],['feedback','bug','feedback'],['reports','flag','reports'],['history','hist']]],
- ['gApp',[['notify','bell'],['ads','ad'],['seasons','star'],['app','phone'],['settings','gear'],['staff','users']]]];
+ ['gApp',[['notify','bell'],['ads','ad'],['app','phone'],['settings','gear'],['staff','users']]]];
 const lab=k=>t('n_'+k)||t(k);
 const greet=()=>{const h=new Date().getHours();return t(h<5?'gNight':h<12?'gMorning':h<18?'gAfter':'gEvening')};
 let pageTitle='';

@@ -41,7 +41,7 @@ function sign_in(array $r): void {
 }
 function me_payload(array $r): array {
   return ['ok' => true, 'admin' => $r['username'], 'role' => $r['role'], 'email' => $r['email'], 'csrf' => $_SESSION['csrf'], 'app_name' => cfg()['app_name'], 'trial_days' => cfg_int('trial_days'),
-    'season' => ['theme' => (string)cfg()['season_theme'], 'from' => (string)cfg()['season_from'], 'to' => (string)cfg()['season_to']]];
+    'season' => ['theme' => 'none', 'from' => (string)cfg()['season_from'], 'to' => (string)cfg()['season_to']]];
 }
 
 switch ($a) {

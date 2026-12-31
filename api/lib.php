@@ -344,7 +344,7 @@ function app_config(?array $device, ?array $code): array {
     'privacy' => $c['privacy_mode'] === 'url' ? ['url' => $c['privacy_url']] : ['text' => $c['privacy_text']],
     'about' => $c['about_text'], 'contact' => $c['contact_text'],
     // the occasion theme (Ramadan, match day) and the dates it shows between
-    'season' => in_array($c['season_theme'], ['ramadan', 'newyear'], true) ? ['theme' => $c['season_theme'], 'from' => $c['season_from'] !== '' ? (int)strtotime($c['season_from'] . ' 00:00:00') : 0, 'to' => $c['season_to'] !== '' ? (int)strtotime($c['season_to'] . ' 00:00:00') : 0] : null,
+    'season' => null, // the Seasons page was removed from the panel: the app keeps its everyday look
     'show_demo' => $c['show_demo'] === '1', 'show_own' => $c['show_own'] === '1', 'show_xtream' => $c['show_xtream'] === '1', 'cust' => $c['cust_on'] === '1' && $c['cust_login'] === '1', 'cust_url' => $c['cust_url'], 'show_code' => $c['show_code'] !== '0', 'relay' => $c['stream_relay'] === '1',
     // who sees your local content: the free demo, activated customers (code / trial / device). Never someone's own link.
     'allow_device_activation' => $c['allow_device_activation'] === '1',
