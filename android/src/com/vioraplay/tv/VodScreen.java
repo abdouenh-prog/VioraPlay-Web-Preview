@@ -935,6 +935,12 @@ final class VodScreen extends VodBase {
         return super.dispatchKeyEvent(e);
     }
 
+    /** the remote rests on a title: its details (and a series' episodes) are asked for already, so its page opens filled */
+    private String peekId = "";
+    private final Runnable peek = new Runnable() { @Override public void run() {
+        if (mode == 0 && !peekId.isEmpty()) host.js("window.nativeVod&&nativeVod('peek'," + JSONObject.quote(peekId) + ",0,0)");
+    } };
+
     private void focusGrid(int pos) {
         if (shown.length == 0) { focusRow(catList, catSel); return; }
         focusGridAt(Math.max(0, Math.min(pos, shown.length - 1)));
@@ -1093,6 +1099,13 @@ final class VodScreen extends VodBase {
                 int pos = grid.getChildAdapterPosition(v);
                 pos = pos < 0 || slots.isAd(pos) ? -1 : slots.item(pos);
                 if (pos >= 0 && pos < shown.length) { gridPos = pos; openDetails(shown[pos]); }
+            } });
+            card.setOnFocusChangeListener(new OnFocusChangeListener() { @Override public void onFocusChange(View v, boolean has) {
+                ui.removeCallbacks(peek);
+                if (!has) return;
+                int pos = grid.getChildAdapterPosition(v);
+                pos = pos < 0 || slots.isAd(pos) ? -1 : slots.item(pos);
+                if (pos >= 0 && pos < shown.length) { peekId = t.get(shown[pos], 0); ui.postDelayed(peek, 700); }
             } });
             return new RecyclerView.ViewHolder(card) { };
         }

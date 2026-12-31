@@ -232,7 +232,7 @@ public class MainActivity extends Activity implements Engine.Ui {
         if (vSpin != null) { vSpin.setVisibility(View.VISIBLE); vSpin.bringToFront(); }
         ui.postDelayed(new Runnable() { @Override public void run() {
             if (seq != playSeq || player == null || vodS == null) return;
-            player.play(url, at, false, softDecoding());
+            player.play(url, at, false, softDecoding() || reopens >= 2); // the last try decodes in software: some boxes fail a film in hardware
             ui.removeCallbacks(spinWatch);
             ui.post(spinWatch);
         } }, 1200L * reopens);

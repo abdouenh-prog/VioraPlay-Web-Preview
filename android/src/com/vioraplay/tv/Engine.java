@@ -1043,8 +1043,19 @@ final class Engine {
     }
 
     /** the seasons and episodes of one show, when it is opened */
-    private void xtEpisodes(final Catalog.Item x, final Runnable after) {
-        if (x.xt == 0 || !x.eps.isEmpty()) { after.run(); return; }
+    /** a series whose episodes are being asked for: who waits for them (one request, however many ask) */
+    private final java.util.HashMap<String, ArrayList<Runnable>> epsWaiting = new java.util.HashMap<>();
+    private void xtEpisodes(final Catalog.Item x, final Runnable after0) {
+        if (x.xt == 0 || !x.eps.isEmpty()) { after0.run(); return; }
+        ArrayList<Runnable> w = epsWaiting.get(x.id);
+        if (w != null) { w.add(after0); return; } // asked already (the remote rested on it): this waits for that answer
+        final ArrayList<Runnable> waiting = new ArrayList<>();
+        waiting.add(after0);
+        epsWaiting.put(x.id, waiting);
+        final Runnable after = new Runnable() { @Override public void run() {
+            epsWaiting.remove(x.id);
+            for (Runnable r : waiting) r.run();
+        } };
         final String[] xp = xtCreds();
         final JSONObject ac = acct;
         bg.execute(new Runnable() { @Override public void run() {
@@ -1409,6 +1420,7 @@ final class Engine {
     void onVod(String ev, String id, double a, double b) {
         switch (ev) {
             case "info": info(id); break;
+            case "peek": peek(id); break;
             case "fav": setFav(id, a == 1); break;
             case "play": { Catalog.Item x = item(id); if (x != null) addHist(favId(x)); break; }
             case "prog": {
@@ -1566,6 +1578,15 @@ final class Engine {
         } });
         else if (kept.optBoolean("found")) bg.execute(new Runnable() { @Override public void run() { addPhotos(kept, tk, tm, send[0]); } });
         if (epsWait[0]) xtEpisodes(x, new Runnable() { @Override public void run() { epsWait[0] = false; send[0].run(); } });
+    }
+
+    /** made ready before the page is opened: a series' episodes and the title's details, in the background */
+    private final java.util.Set<String> peeked = new java.util.HashSet<>();
+    private void peek(String id) {
+        final Catalog.Item x = item(id);
+        if (x == null || !peeked.add(id) || peeked.size() > 300) return;
+        if (x.type == Catalog.SERIES && x.xt != 0 && x.eps.isEmpty()) xtEpisodes(x, new Runnable() { @Override public void run() { } });
+        if (!tmc.has(tmKey(x))) { final JSONObject ac = acct; bg.execute(new Runnable() { @Override public void run() { tmFind(x, ac); } }); }
     }
 
     private JSONObject buildInfo(Catalog.Item x, JSONObject m, java.util.HashMap<Integer, JSONArray> names) {

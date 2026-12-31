@@ -1,6 +1,7 @@
 package com.vioraplay.tv;
 
 import android.content.Context;
+import android.net.Uri;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -416,7 +417,7 @@ final class LiveScreen extends LiveBase {
         nowName.setText((k + 1) + "  " + d.name[k]);
         nowGroup.setText(d.group[k]);
         updateFavBtn();
-        tryUrls = tries(d.url[k]);
+        tryUrls = tries(getContext(), d.url[k]);
         tryAt = 0;
         startTry();
         int pw = indexIn(shown, was), pn = indexIn(shown, k);
@@ -434,13 +435,13 @@ final class LiveScreen extends LiveBase {
         placeVideo();
         host.play(tryUrls[tryAt]);
         ui.removeCallbacks(slow);
-        ui.postDelayed(slow, tryAt == tryUrls.length - 1 ? 20000 : 10000);
+        ui.postDelayed(slow, tryAt == tryUrls.length - 1 ? 20000 : 8000);
     }
 
     private final Runnable slow = new Runnable() { @Override public void run() { failed(); } };
 
     /** Called by the activity when the player shows a picture, waits, or fails. */
-    @Override void onReady() { ui.removeCallbacks(slow); msg.setVisibility(GONE); }
+    @Override void onReady() { ui.removeCallbacks(slow); msg.setVisibility(GONE); worked(getContext(), tryUrls, tryAt); }
     @Override void failed() {
         ui.removeCallbacks(slow);
         if (tryUrls != null && tryAt + 1 < tryUrls.length) { tryAt++; startTry(); return; }
@@ -452,6 +453,22 @@ final class LiveScreen extends LiveBase {
     }
 
     /** The same channel in the other format (Xtream .ts / .m3u8), tried when the first does not start. */
+    /** the format (.ts / .m3u8 / none) that played last on each server: tried first next time, so a server whose
+     *  .ts does not open does not cost the wait for it on every channel */
+    private static String fmtOf(String u) { String p = u.replaceAll("[?#].*$", "").toLowerCase(java.util.Locale.US); return p.endsWith(".m3u8") ? "m3u8" : p.endsWith(".ts") ? "ts" : "-"; }
+    private static String hostOf(String u) { try { return String.valueOf(Uri.parse(u).getHost()); } catch (Exception e) { return ""; } }
+    static void worked(Context c, String[] urls, int at) {
+        if (urls == null || at < 0 || at >= urls.length || urls.length < 2) return;
+        c.getSharedPreferences("player", Context.MODE_PRIVATE).edit().putString("fmt@" + hostOf(urls[at]), fmtOf(urls[at])).apply();
+    }
+    static String[] tries(Context c, String url) {
+        String[] t = tries(url);
+        if (t.length < 2) return t;
+        String want = c.getSharedPreferences("player", Context.MODE_PRIVATE).getString("fmt@" + hostOf(url), "");
+        for (int i = 1; i < t.length; i++) if (fmtOf(t[i]).equals(want)) { String x = t[i]; System.arraycopy(t, 0, t, 1, i); t[0] = x; break; }
+        return t;
+    }
+
     static String[] tries(String url) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?i)^(https?://[^?#]+?/\\d+)\\.ts(\\?[^#]*)?$").matcher(url);
         if (m.find()) return new String[]{url, m.group(1) + ".m3u8" + (m.group(2) == null ? "" : m.group(2))};

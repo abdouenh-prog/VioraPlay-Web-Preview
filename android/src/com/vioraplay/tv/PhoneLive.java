@@ -472,7 +472,7 @@ final class PhoneLive extends LiveBase {
         nowGroup.setText((k + 1) + "  ·  " + d.group[k]);
         ctlName.setText((k + 1) + "  " + d.name[k]);
         paintHeart();
-        tryUrls = LiveScreen.tries(d.url[k]);
+        tryUrls = LiveScreen.tries(getContext(), d.url[k]);
         tryAt = 0;
         startTry();
         int pw = indexIn(shown, was), pn = indexIn(shown, k);
@@ -489,12 +489,12 @@ final class PhoneLive extends LiveBase {
         placeVideo();
         host.play(tryUrls[tryAt]);
         ui.removeCallbacks(slow);
-        ui.postDelayed(slow, tryAt == tryUrls.length - 1 ? 20000 : 10000);
+        ui.postDelayed(slow, tryAt == tryUrls.length - 1 ? 20000 : 8000);
     }
 
     private final Runnable slow = new Runnable() { @Override public void run() { failed(); } };
 
-    @Override void onReady() { ui.removeCallbacks(slow); msg.setVisibility(GONE); paintPlay(); }
+    @Override void onReady() { ui.removeCallbacks(slow); msg.setVisibility(GONE); paintPlay(); LiveScreen.worked(getContext(), tryUrls, tryAt); }
 
     @Override void failed() {
         ui.removeCallbacks(slow);
