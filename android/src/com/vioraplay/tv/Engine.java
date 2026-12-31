@@ -1480,6 +1480,35 @@ final class Engine {
         return j != null && j.optBoolean("found") ? j : null;
     }
 
+    /** names without photos (the provider's details give names only): their photos are asked for by name
+     *  (people.php: TMDB, else Wikipedia), put in, kept, and the page is sent again. Runs in the background. */
+    private void addPhotos(JSONObject m, final String k, final JSONObject[] tm, final Runnable send) {
+        if (m.optBoolean("photos")) return;
+        JSONArray names = new JSONArray();
+        for (String f : new String[]{"director", "cast"}) {
+            JSONArray l = m.optJSONArray(f);
+            if (l != null) for (int i = 0; i < l.length() && names.length() < 12; i++) {
+                JSONObject d = l.optJSONObject(i);
+                if (d != null && d.optString("photo").isEmpty() && !d.optString("name").isEmpty()) names.put(d.optString("name"));
+            }
+        }
+        if (names.length() == 0) return;
+        Net.Res r = Net.post("people.php", o("names", names));
+        if (r.j == null || !r.j.optBoolean("ok")) return; // asked again next time
+        JSONObject ph = r.j.optJSONObject("photos");
+        final JSONObject n;
+        try { n = new JSONObject(m.toString()); } catch (Exception e) { return; }
+        put(n, "photos", true);
+        if (ph != null) for (String f : new String[]{"director", "cast"}) {
+            JSONArray l = n.optJSONArray(f);
+            if (l != null) for (int i = 0; i < l.length(); i++) {
+                JSONObject d = l.optJSONObject(i);
+                if (d != null && d.optString("photo").isEmpty()) put(d, "photo", ph.optString(d.optString("name")));
+            }
+        }
+        post(new Runnable() { @Override public void run() { tmSet(k, n); tm[0] = n; send.run(); } });
+    }
+
     private JSONArray seasonNames(int tmId, int sn, String lang) {
         String k = "sea|" + tmId + "|" + sn + "|" + lang;
         JSONObject c = tmc.optJSONObject(k);
@@ -1528,11 +1557,14 @@ final class Engine {
             }
         } };
         send[0].run(); // at once
+        final String tk = tmKey(x);
         if (kept == null) bg.execute(new Runnable() { @Override public void run() {
             final JSONObject m = tmFind(x, ac);
             if (m == null) return;
             post(new Runnable() { @Override public void run() { tm[0] = m; send[0].run(); } });
+            addPhotos(m, tk, tm, send[0]);
         } });
+        else if (kept.optBoolean("found")) bg.execute(new Runnable() { @Override public void run() { addPhotos(kept, tk, tm, send[0]); } });
         if (epsWait[0]) xtEpisodes(x, new Runnable() { @Override public void run() { epsWait[0] = false; send[0].run(); } });
     }
 

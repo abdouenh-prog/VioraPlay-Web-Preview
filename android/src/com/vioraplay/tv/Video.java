@@ -45,7 +45,7 @@ final class Video {
     private long lastMove, started;
     private String lastUrl = "";
     /** a video that shows nothing after this long does not open: the screen says so, it does not wait for ever */
-    static final long OPEN_LIMIT = 20000;
+    static final long OPEN_LIMIT = 20000, VOD_LIMIT = 45000;
     private String info = "";
 
     Video(Context c, android.widget.FrameLayout box, android.view.SurfaceView pic, android.view.SurfaceView subs, Events ev) {
@@ -156,7 +156,7 @@ final class Video {
             final org.videolan.libvlc.RendererItem rr = isLive ? null : renderer;
             final Media m = new Media(l, Uri.parse(url));
             m.setHWDecoderEnabled(!soft, false);
-            int cache = isLive ? (Device.light(c) ? 2000 : 1500) : 3000;
+            int cache = isLive ? (Device.light(c) ? 2000 : 1500) : (Device.light(c) ? 2500 : 2000); // less to fill: it starts sooner
             m.addOption(":network-caching=" + cache);
             m.addOption(":live-caching=" + cache);
             m.addOption(":http-reconnect");
@@ -264,7 +264,8 @@ final class Video {
         if (mp == null) return;
         long now = System.currentTimeMillis();
         if (want && ready && now - lastMove > 15000) { want = false; saidError = true; ev.error(true); return; }
-        if (want && !ready && now - started > OPEN_LIMIT) { Diag.note("a video did not open in " + (OPEN_LIMIT / 1000) + " s"); want = false; saidError = true; ev.error(false); return; }
+        long limit = live ? OPEN_LIMIT : VOD_LIMIT; // a film or an episode can take long on a slow server: the ring waits for it
+        if (want && !ready && now - started > limit) { Diag.note("a video did not open in " + (limit / 1000) + " s"); want = false; saidError = true; ev.error(false); return; }
         ui.postDelayed(this, 2000);
     } };
 

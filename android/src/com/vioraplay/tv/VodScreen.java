@@ -1081,12 +1081,11 @@ final class VodScreen extends VodBase {
             pw.addView(img, new LayoutParams(-1, -1));
             Bar pb = new Bar(c);
             pw.addView(pb, new LayoutParams(-1, px(5), Gravity.BOTTOM));
-            TextView name = text(c, "", 12.5f, ink, false);
-            name.setMaxLines(2);
-            name.setEllipsize(TextUtils.TruncateAt.END);
-            name.setPadding(px(2), px(6), px(2), 0);
-            name.setLineSpacing(px(1), 1f);
-            card.addView(name, new LinearLayout.LayoutParams(-1, px(36)));
+            TextView name = Fonts.tv(new FitText(c, px(12.5f))); // a long name gets smaller, shown whole on two lines
+            name.setTextColor(ink);
+            name.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
+            name.setPadding(px(2), px(5), px(2), 0);
+            card.addView(name, new LinearLayout.LayoutParams(-1, px(38)));
             TextView yr = text(c, "", 11, muted, false);
             yr.setPadding(px(2), px(1), 0, 0);
             card.addView(yr);
@@ -1109,7 +1108,7 @@ final class VodScreen extends VodBase {
             Bar pb = (Bar) pw.getChildAt(2);
             pb.setVisibility(pm != null && pm > 10 ? VISIBLE : GONE);
             if (pm != null) pb.set(pm / 1000f);
-            ((TextView) card.getChildAt(1)).setText(nm);
+            ((TextView) card.getChildAt(1)).setText(VodBase.noYear(nm, t.get(r, 4))); // the year shows under it
             ((TextView) card.getChildAt(2)).setText(t.get(r, 4));
         }
     }

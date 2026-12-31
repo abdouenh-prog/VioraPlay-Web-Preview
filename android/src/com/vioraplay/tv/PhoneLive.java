@@ -484,7 +484,7 @@ final class PhoneLive extends LiveBase {
 
     private void startTry() {
         msg.setText(s("loading", "Loading…"));
-        msg.setVisibility(VISIBLE);
+        msg.setVisibility(GONE); // the coloured ring over the picture says it
         videoBox.setVisibility(VISIBLE);
         placeVideo();
         host.play(tryUrls[tryAt]);

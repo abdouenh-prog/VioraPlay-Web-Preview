@@ -53,9 +53,9 @@ public class MainActivity extends Activity implements Engine.Ui {
     private android.view.SurfaceView surface, subsView;
     private View shutter, vSpin;
     private final Runnable spinWatch = new Runnable() { @Override public void run() {
-        boolean on = vodS != null && player != null && player.waiting() && !inPip;
+        boolean on = (vodS != null || live != null) && player != null && player.waiting() && !inPip;
         if (vSpin != null && (vSpin.getVisibility() == View.VISIBLE) != on) { vSpin.setVisibility(on ? View.VISIBLE : View.GONE); if (on) vSpin.bringToFront(); }
-        if (vodS != null && player != null && player.has()) ui.postDelayed(this, 300);
+        if ((vodS != null || live != null) && player != null && player.has()) ui.postDelayed(this, 300);
         else if (vSpin != null) vSpin.setVisibility(View.GONE);
     } };
     private final Runnable openShutter = new Runnable() { @Override public void run() { if (shutter != null) shutter.setVisibility(View.GONE); } };
@@ -190,6 +190,7 @@ public class MainActivity extends Activity implements Engine.Ui {
             @Override public void firstFrame() { ui.removeCallbacks(openShutter); shutter.setVisibility(View.GONE); }
             @Override public void error(boolean cut) {
                 if (cut && reconnect()) return;
+                if (!cut && reopen()) return; // a film that did not open yet: tried again quietly, the ring stays
                 ui.removeCallbacks(spinWatch); // it gave up: the message shows, not the ring
                 if (vSpin != null) vSpin.setVisibility(View.GONE);
                 if (live != null) live.failed(); else if (vodS != null) vodS.failed();
@@ -215,6 +216,28 @@ public class MainActivity extends Activity implements Engine.Ui {
         startUrl(curUrl, at, false);
     } };
     private final Runnable steady = new Runnable() { @Override public void run() { retries = 0; } }; // played 30 s: a fresh count
+
+    /** a film or an episode that has not opened yet (VLC gave up, or the server is slow): opened again from the
+     *  start, quietly, while the ring turns, for up to a minute and a half in all; only then the message */
+    private int reopens;
+    private long openedAt;
+    private boolean reopen() {
+        if (player == null || live != null || vodS == null || curUrl == null || castItem != null) return false;
+        if (reopens >= 2 || System.currentTimeMillis() - openedAt > 90000) return false;
+        reopens++;
+        Diag.note("a film did not open: tried again (" + reopens + ")");
+        final int seq = playSeq;
+        final String url = curUrl;
+        final double at = player.pos() / 1000.0;
+        if (vSpin != null) { vSpin.setVisibility(View.VISIBLE); vSpin.bringToFront(); }
+        ui.postDelayed(new Runnable() { @Override public void run() {
+            if (seq != playSeq || player == null || vodS == null) return;
+            player.play(url, at, false, softDecoding());
+            ui.removeCallbacks(spinWatch);
+            ui.post(spinWatch);
+        } }, 1200L * reopens);
+        return true;
+    }
 
     private boolean reconnect() {
         if (player == null || !seenReady || retries >= 6 || curUrl == null) return false;
@@ -284,6 +307,7 @@ public class MainActivity extends Activity implements Engine.Ui {
     private void startUrl(String url, double startSec, boolean forceHls) {
         ensurePlayer();
         player.renderer(vodS != null ? castItem : null); // a TV is only for films and episodes
+        reopens = 0; openedAt = System.currentTimeMillis();
         seenReady = false; retries = 0; curUrl = url;
         ui.removeCallbacks(steady);
         ui.removeCallbacks(openShutter);
@@ -796,10 +820,10 @@ public class MainActivity extends Activity implements Engine.Ui {
     @Override public void openLive(String cfg) { Diag.at("live list"); openLiveScreen(cfg); }
     @Override public void openVod(String kind, String cfg) { Diag.at(kind + " list"); openVodScreen(kind, cfg); }
     @Override public void vodInfo(String id, String json) { if (vodS != null) vodS.onInfo(id, json); }
-    private android.widget.ProgressBar spin;
+    private View spin;
     @Override public void busy(boolean on) {
         if (on && spin == null) {
-            spin = new android.widget.ProgressBar(this);
+            spin = new Part.Spin(this, Part.Spin.APP); // the app's colours, not the system's green
             int sz = (int) (48 * getResources().getDisplayMetrics().density);
             root.addView(spin, new FrameLayout.LayoutParams(sz, sz, android.view.Gravity.CENTER));
             spin.setTranslationZ(50);

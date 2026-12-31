@@ -1467,11 +1467,12 @@ final class PhoneVod extends VodBase {
         LayoutParams hl = new LayoutParams(px(28), px(28), Gravity.TOP | Gravity.RIGHT);
         hl.setMargins(0, px(5), px(5), 0);
         pic.addView(hb, hl);
-        TextView nm = text(c, "", 12, ink, true);
-        nm.setSingleLine(true);
-        nm.setEllipsize(TextUtils.TruncateAt.END);
+        TextView nm = Fonts.tv(new FitText(c, px(12))); // a long name gets smaller, shown whole on two lines
+        nm.setTextColor(ink);
+        nm.setTypeface(Fonts.bold());
+        nm.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
         nm.setPadding(px(2), px(7), px(2), 0);
-        card.addView(nm);
+        card.addView(nm, new LinearLayout.LayoutParams(-1, px(37)));
         TextView yr = text(c, "", 10.5f, muted, false);
         yr.setPadding(px(2), px(3), px(2), 0);
         card.addView(yr);
@@ -1502,9 +1503,9 @@ final class PhoneVod extends VodBase {
         hv.color(f ? 0xFFFF5D6C : Color.WHITE);
         hv.fill(f);
         hb.setVisibility(f || hb.isClickable() ? VISIBLE : GONE);
-        ((TextView) card.getChildAt(1)).setText(name);
-        Integer pm = contPm.get(t.get(row, 0));
         String yr = t.get(row, 4);
+        ((TextView) card.getChildAt(1)).setText(noYear(name, yr)); // the year shows under it
+        Integer pm = contPm.get(t.get(row, 0));
         ((TextView) card.getChildAt(2)).setText(yr.isEmpty() ? t.get(row, 2) : yr);
         // a thin bar under the picture for a title being watched
         if (pic.getChildCount() > 4) pic.removeViewAt(4);
