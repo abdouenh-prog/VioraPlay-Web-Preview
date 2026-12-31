@@ -68,6 +68,9 @@ final class Icons {
         DATA.put("list", "M9 6h11M9 12h11M9 18h11M4.5 6h0.01M4.5 12h0.01M4.5 18h0.01");
         DATA.put("cast", "M3 9V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M3 13a7 7 0 0 1 7 7M3 17a3 3 0 0 1 3 3M3 20.5h.5");
         DATA.put("pip", rect(3, 5, 18, 14, 2) + rect(12, 11, 7, 6, 1));
+        // the picture: fill the screen (arrows out to the corners) / back inside it (arrows in)
+        DATA.put("fill", rect(2, 4, 20, 16, 2.5f) + "M10 10L6.5 7.5M6.5 10.5V7.5h3M14 14l3.5 2.5M17.5 13.5v3h-3");
+        DATA.put("fit", rect(2, 4, 20, 16, 2.5f) + "M6.5 7.5L10 10M7 10.5h3v-3M17.5 16.5L14 14M17 13.5h-3v3");
         DATA.put("pause", "M9 6v12M15 6v12");
         DATA.put("tri", "M8 5.5v13l10.5-6.5z");
         DATA.put("cc", rect(3, 5, 18, 14, 2) + "M10.5 10.2a2.2 2.2 0 1 0 0 3.6M17 10.2a2.2 2.2 0 1 0 0 3.6");

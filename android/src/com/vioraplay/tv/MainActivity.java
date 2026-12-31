@@ -165,6 +165,7 @@ public class MainActivity extends Activity implements Engine.Ui {
 
     private void ensurePlayer() {
         if (player != null) return;
+        Video.loadFill(this);
         player = new Video(this, videoBox, surface, subsView, new Video.Events() {
             @Override public void ready() {
                 seenReady = true;

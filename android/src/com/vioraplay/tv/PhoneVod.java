@@ -480,6 +480,9 @@ final class PhoneVod extends VodBase {
         pip.setMarginStart(px(6));
         LinearLayout.LayoutParams castL = new LinearLayout.LayoutParams(px(36), px(36));
         castL.setMarginStart(px(6));
+        LinearLayout.LayoutParams fillL = new LinearLayout.LayoutParams(px(36), px(36));
+        fillL.setMarginStart(px(6));
+        ctlTop.addView(round(c, Video.fill ? "fit" : "fill", "fill", 0x40000000), fillL); // the picture fills the screen, or not
         ctlTop.addView(round(c, "cast", "cast", 0x40000000), castL); // play on a TV on the same Wi-Fi
         ctlTop.addView(round(c, "pip", "pip", 0x40000000), pip);
         LinearLayout mid = new LinearLayout(c);
@@ -1665,9 +1668,20 @@ final class PhoneVod extends VodBase {
                 case "pBack": leavePlayer(); break;
                 case "pip": host.pip(); break;
                 case "cast": host.cast(L); break;
+                case "fill": toggleFill(v); break;
             }
         } });
         return b;
+    }
+
+    /** the button over the player: the picture fills the whole screen (its edges cut) or fits inside it */
+    private void toggleFill(View b) {
+        Video.setFill(getContext(), !Video.fill);
+        FrameLayout f = (FrameLayout) b;
+        f.removeAllViews();
+        f.addView(new Icons.View24(getContext(), Video.fill ? "fit" : "fill", Color.WHITE), new LayoutParams(px(19), px(19), Gravity.CENTER));
+        host.fitVideo();
+        if (!full && Video.fill) setFull(true); // filling is for the whole screen: the phone turns sideways
     }
 
     private TextView chip(Context c, String s) {

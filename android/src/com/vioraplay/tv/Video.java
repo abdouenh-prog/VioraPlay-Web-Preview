@@ -59,17 +59,27 @@ final class Video {
     }
 
     /** The picture as big as the box allows, its shape kept (black bars where the shapes differ). */
+    /** the viewer's choice (the button over the player): the picture fills the whole screen, its edges cut, no black bars */
+    static boolean fill;
+    static void loadFill(Context c) { fill = c.getSharedPreferences("player", Context.MODE_PRIVATE).getBoolean("fill", false); }
+    static void setFill(Context c, boolean on) { fill = on; c.getSharedPreferences("player", Context.MODE_PRIVATE).edit().putBoolean("fill", on).apply(); }
+
     void fit() {
         int bw = box.getWidth(), bh = box.getHeight();
         if (bw <= 0 || bh <= 0) return;
-        final MediaPlayer p = mp;
-        final int fw = bw, fh = bh;
-        if (p != null) ask(new Runnable() { @Override public void run() { p.getVLCVout().setWindowSize(fw, fh); } });
         int w = bw, h = bh;
+        // filling only when the video takes the whole screen: a small player keeps its picture inside its frame
+        android.view.View root = box.getRootView();
+        boolean whole = root != null && bw >= root.getWidth() - 2 && bh >= root.getHeight() - 2;
         if (picW > 0 && picH > 0) {
             double r = (double) picW / picH;
-            if (bw / (double) bh > r) w = (int) Math.round(bh * r); else h = (int) Math.round(bw / r);
+            boolean wider = bw / (double) bh > r;
+            if (fill && whole) { if (wider) h = (int) Math.round(bw / r); else w = (int) Math.round(bh * r); }
+            else if (wider) w = (int) Math.round(bh * r); else h = (int) Math.round(bw / r);
         }
+        final MediaPlayer p = mp;
+        final int fw = fill && whole ? w : bw, fh = fill && whole ? h : bh;
+        if (p != null) ask(new Runnable() { @Override public void run() { p.getVLCVout().setWindowSize(fw, fh); } });
         setSize(pic, w, h);
         setSize(subs, w, h);
     }

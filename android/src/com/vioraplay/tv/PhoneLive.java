@@ -262,11 +262,11 @@ final class PhoneLive extends LiveBase {
         ctlName.setEllipsize(TextUtils.TruncateAt.END);
         ctlName.setPadding(px(10), 0, px(6), 0);
         ctlTop.addView(ctlName, new LinearLayout.LayoutParams(0, -2, 1));
-        String[] tk = {"pip", "full", "search"};
+        String[] tk = {"fill", "pip", "full", "search"};
         for (String k : tk) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(36), px(36));
             lp.setMarginStart(px(8));
-            ctlTop.addView(round(c, k, k), lp);
+            ctlTop.addView(round(c, k.equals("fill") && Video.fill ? "fit" : k, k), lp);
         }
         ctlMid = new LinearLayout(c);
         ctlMid.setGravity(Gravity.CENTER);
@@ -888,6 +888,13 @@ final class PhoneLive extends LiveBase {
                 case "back": back(); break;
                 case "pip": host.pip(); break;
                 case "full": if (playing >= 0) setFull(!full); break;
+                case "fill": // the picture fills the whole screen (its edges cut) or fits inside it
+                    Video.setFill(getContext(), !Video.fill);
+                    ((FrameLayout) v).removeAllViews();
+                    ((FrameLayout) v).addView(new Icons.View24(getContext(), Video.fill ? "fit" : "fill", Color.WHITE), new LayoutParams(px(18), px(18), Gravity.CENTER));
+                    if (Video.fill && !full && playing >= 0) setFull(true);
+                    host.fitVideo();
+                    break;
                 case "search": openSearch(); break;
                 case "prev": zap(-1); break;
                 case "next": zap(1); break;
